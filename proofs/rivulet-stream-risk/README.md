@@ -10,7 +10,7 @@ threshold / knapsack policies on validation.
 
 ## Data
 
-Synthetic payment rail. Not a card-network extract.
+The script generates the payment stream and marks a small share of rows as attacks.
 
 ## Leakage
 

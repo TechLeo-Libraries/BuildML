@@ -11,7 +11,7 @@ guardrails on the same train split.
 
 ## Data
 
-Synthetic KB and tickets. Not a live helpdesk.
+The script generates support tickets and uses a small set of example help articles.
 
 ## Leakage
 

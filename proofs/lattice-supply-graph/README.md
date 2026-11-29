@@ -9,7 +9,7 @@ logistic late-delivery risk scorer on the same node split.
 
 ## Data
 
-Synthetic supplier communities. Not a TMS extract.
+The script generates supplier communities and routes between warehouses and hubs.
 
 ## Leakage
 

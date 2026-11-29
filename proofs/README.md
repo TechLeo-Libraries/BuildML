@@ -5,13 +5,9 @@ holdout evaluation. Each script writes a JSON result under `results/`.
 Start with [the shorter examples](../examples/) if you want code you can
 copy into your own project.
 
-They are checkout-only. Scripts import `proofs._lib` and expect the repo
-root on `sys.path`. A zip of one folder will not run. For a public table
-you can paste without the harness, use
+Run the scripts from a full repository checkout so they can import
+`proofs._lib`. For a stand-alone script with a public dataset, use
 [`examples/breast_cancer_classical_loop.py`](../examples/breast_cancer_classical_loop.py).
-
-They are not smoke tests. They are not a claim that every industry wheel
-installs on your machine.
 
 ## How to run
 
@@ -26,8 +22,7 @@ python proofs/breast-cancer-classical/script.py
 python proofs/breast-cancer-classical/baseline_industry.py
 ```
 
-The harness re-runs many proofs at once. Use it when you are checking the
-suite, not when you are learning a domain:
+To run several workflows at once, use the harness.
 
 ```bash
 python -m proofs._lib.run_all --smoke

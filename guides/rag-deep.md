@@ -6,13 +6,11 @@ pip install buildml
 # optional LangChain adapter: pip install "buildml[rag-advanced]"
 ```
 
-You have documents, not a modelling table. You want to chunk them,
-index them, retrieve, and optionally generate an answer with
-citations. That is `session.rag.*`. It is not a hosted vector
-database, not `session.nlp.fit_classifier` on a text column, not
-tabular learning-to-rank (`session.ranking.fit`), and not recommender
-CF (`session.recommender.fit`). Shared metric names (nDCG, MRR) use
-different protocols. Do not mix those numbers.
+Use `session.rag` to split documents into passages, build an index, and
+retrieve passages for a question. With a chat provider configured, you
+can use the retrieved passages to generate an answer with citations.
+Evaluate retrieval against relevance judgments for that document
+collection.
 
 Without an extra, `embedder="auto"` resolves to hashing (lexical,
 deterministic). Retrieve defaults to `dense` because the "dense"

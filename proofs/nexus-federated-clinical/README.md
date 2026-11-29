@@ -10,7 +10,7 @@ tune FedAvg).
 
 ## Data
 
-Synthetic labs with site shift only. No PHI.
+The example generates lab measurements with different distributions across simulated sites.
 
 ## Leakage
 

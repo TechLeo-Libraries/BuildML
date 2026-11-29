@@ -9,7 +9,7 @@ train cursor, and selects a review threshold on validation.
 
 ## Data
 
-Synthetic payments portfolio. Not a real card network.
+The script generates a payments portfolio with a denser cluster of fraud in one community.
 
 ## Leakage
 

@@ -9,8 +9,8 @@ selects threshold / knapsack impression capacity on validation only.
 
 ## Data
 
-Synthetic graded ad judgments. Not a real auction log. CTR proxy is derived
-from query x ad judgment pairs.
+The generated query and ad pairs have graded relevance labels. The script
+uses those pairs to derive a click-through-rate proxy.
 
 ## Leakage
 

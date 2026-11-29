@@ -1,21 +1,17 @@
 # Safe install and runtime verification
 
-Use isolated environments to reduce conflicts between optional native
-packages and a working classical setup, and verify which workflows run in your environment before
-you rely on them.
+Install optional backends in a project virtual environment. Add one
+group of packages at a time and run the workflow you plan to use.
 
-This guide pairs with `scripts/verify_runtime_stability.py` (subprocess
-use-case probes: `ok` / `fail` / `crash` / `skip`). That is different from
-`scripts/probe_industry_extras.py`, which only checks whether industry modules
-**import**.
+Use `scripts/probe_industry_extras.py` to check whether optional modules
+import. Use `scripts/verify_runtime_stability.py` to try operations in
+separate processes and see whether they pass, fail, crash, or skip.
 
 ## Why staged install matters
 
-`pip install` can succeed while a later `import torch` or industry ANN call
-hard-crashes the process (Windows access violation or DLL initialization
-failure). BuildML cannot catch those faults inside the same Python process.
-Use a clean virtual environment, install in stages, and run the runtime probe
-after each stage.
+A package can install successfully and still fail when it loads a DLL
+or runs a native operation. Testing after each group of packages helps
+you identify which install introduced the problem.
 
 ## Recommended platform matrix
 

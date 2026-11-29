@@ -11,7 +11,7 @@ UI.
 
 ## Data
 
-Synthetic blobs. Not a labeling product.
+The data consists of generated clusters with a known class label for each row.
 
 ## Leakage
 

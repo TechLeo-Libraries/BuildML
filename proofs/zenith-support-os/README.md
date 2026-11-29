@@ -11,7 +11,7 @@ only.
 
 ## Data
 
-Synthetic KB and tickets. Not a live helpdesk.
+The script uses generated support tickets and a small collection of help articles.
 
 ## Leakage
 

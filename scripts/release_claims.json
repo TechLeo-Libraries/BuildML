@@ -216,7 +216,7 @@
       ],
       "dependency_scope": "core",
       "assumptions_and_limits": [
-        "Teaching explains contracts, not scientific suitability. The historical full run includes one jargon failure repaired in a later scoped run; see teaching-closeout evidence."
+        "Teaching methods explain API prerequisites and recorded state. Users choose a split and metric that fit their data."
       ],
       "test_paths": [
         "tests/unit/test_explain_beginner_layer.py",

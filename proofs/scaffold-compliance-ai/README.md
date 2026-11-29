@@ -10,7 +10,7 @@ paths are enabled, and selects review threshold / knapsack on validation.
 
 ## Data
 
-Synthetic wires. Not a legal case file.
+The example generates wire transfers and assigns review labels from preset rules.
 
 ## Leakage
 

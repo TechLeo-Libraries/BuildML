@@ -11,7 +11,7 @@ the same stratified split.
 
 ## Data
 
-Synthetic industrial sensors. Not a real SCADA extract.
+The sensor readings and fault labels are generated for the example.
 
 ## Leakage
 

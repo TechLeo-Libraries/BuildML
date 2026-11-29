@@ -9,7 +9,7 @@ scorer for calibrated approve scores.
 
 ## Data
 
-Synthetic warranty claims. Not a real OEM extract.
+The generated warranty claims include both case features and approval outcomes.
 
 ## Leakage
 

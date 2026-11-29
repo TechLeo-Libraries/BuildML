@@ -11,7 +11,7 @@ thresholds / knapsack on validation.
 
 ## Data
 
-Synthetic catalog, judgments, and propensity. Not a retail extract.
+The script generates catalog interactions, relevance judgments, and purchase outcomes.
 
 ## Leakage
 

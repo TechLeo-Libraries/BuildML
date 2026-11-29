@@ -9,7 +9,7 @@ a train-only margin-sampling loop with a simulated oracle.
 
 ## Data
 
-Tabular inspection proxies. Not a plant annotation UI.
+The inspection features and defect labels are generated for the example.
 
 ## Leakage
 

@@ -6,17 +6,17 @@ pip install buildml
 # optuna_search: pip install "buildml[optuna]"
 ```
 
-After a split and a fit, these calls inspect the model and choose among
-estimators without putting Session test inside an inner loop.
+Use these methods to compare estimators, tune a model, or inspect a
+fitted model's errors.
 
-`compare_models` ranks on **test** unless you pass `partition="validation"`.
-The highest-ranked candidate becomes the Session's fitted model. `cv_score` and search cut
-folds from train only. Session-global prep before those calls is refused
-([leakage and recipes](leakage-cv-recipes.md)).
+Pass `partition="validation"` to `compare_models` while choosing a model.
+The default is `test`, and the highest-ranked candidate becomes the
+Session's fitted model. Use validation to choose thresholds, features,
+and model families. Assess the fixed choice on test.
 
-Use validation to select thresholds, features, and model families.
-Use test to assess the final choice. BuildML cannot stop you from using test results to select a model in your
-own notebook. It can refuse CV after Session-global fitted preprocessing.
+`cv_score` and search make folds from the training partition. Start with
+unprocessed rows and use a recipe to fit each fold separately. See
+[leakage and recipes](leakage-cv-recipes.md).
 
 `error_slices(by=["region", "tier"], partition="validation")` reports observed
 combinations only, including missing group values as a distinct segment. Unused

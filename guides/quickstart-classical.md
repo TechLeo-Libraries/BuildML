@@ -8,22 +8,19 @@ This guide introduces tabular classification and regression. A Session
 holds the data, column roles, split, fitted preprocessing plans, and model.
 Train-fitted preprocessing and fitting require a split.
 
-Additional examples with missing and categorical data are in
-[classical end-to-end](classical-end-to-end.md). Run
+Start with the small table below. Then run
 [`examples/classical_loan_loop.py`](../examples/classical_loan_loop.py)
-(120 rows, calibration and threshold on validation). The snippet below
-is a short table so you can read every cell. The proof on German Credit (OpenML `credit-g` when cached) is
-[loan-approval-classical](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/loan-approval-classical). Wisconsin
-breast cancer is
-[breast-cancer-classical](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/breast-cancer-classical) or
+to inspect calibration and tune a threshold on a larger synthetic
+dataset. For a public dataset available through scikit-learn, try
 [`examples/breast_cancer_classical_loop.py`](../examples/breast_cancer_classical_loop.py).
+See [classical end-to-end](classical-end-to-end.md) for a longer
+walkthrough with missing values and categorical columns.
 
 ## A first loop
 
-You have ages, incomes, and an approval label. Some ages are missing.
-The example learns imputation and scaling parameters from training rows,
-then evaluates the model on separate rows. The small synthetic dataset
-demonstrates the API; its metrics do not establish real lending performance.
+This synthetic loan table has ages, incomes, and an approval label.
+Some ages are missing. Fit imputation and scaling on the training rows,
+then evaluate the model on the holdout.
 
 ```python
 import pandas as pd

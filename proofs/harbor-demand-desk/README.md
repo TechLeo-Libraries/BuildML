@@ -10,7 +10,7 @@ the frozen forecast.
 
 ## Data
 
-Single synthetic store series. Not a retail extract.
+The script generates one store sales series.
 
 ## Leakage
 

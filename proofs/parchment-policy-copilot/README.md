@@ -9,7 +9,7 @@ and fits case-based reasoning on prior escalation decisions.
 
 ## Data
 
-Tiny synthetic handbook. Not a real policy corpus.
+The handbook uses short policy examples written for this script.
 
 ## Leakage
 

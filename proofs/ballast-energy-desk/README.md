@@ -8,7 +8,7 @@ knapsack allocation picks generation / DR blocks on validation.
 
 ## Data
 
-Single synthetic load series. Not an ISO extract.
+The script generates one hourly load series.
 
 ## Leakage
 

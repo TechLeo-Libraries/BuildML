@@ -10,7 +10,7 @@ split.
 
 ## Data
 
-Claim notes reuse synthetic ticket language. Not a real P&C extract.
+The generated claim notes reuse phrases from the synthetic support tickets.
 
 ## Leakage
 
@@ -39,7 +39,3 @@ python proofs/folio-claims-nlp/script.py
 
 `ticket-routing-nlp`, `case-memory-claims`, `warranty-cbr-memory`,
 `policy-rules-neuro-symbolic`, `claim-severity-regression`.
-
-## Limitations
-
-Claim notes reuse synthetic ticket language. Not a real P&C extract.

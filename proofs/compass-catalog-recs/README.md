@@ -10,8 +10,7 @@ node split.
 
 ## Data
 
-Synthetic catalog interactions. Not a real retail extract. The co-purchase
-graph is derived from the same interactions table.
+The co-purchase graph comes from the generated catalog interactions.
 
 ## Leakage
 

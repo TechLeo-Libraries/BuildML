@@ -11,7 +11,7 @@ validation only.
 
 ## Data
 
-Synthetic uplift DGP. Not a real CRM extract.
+The generated customer records include purchase history, a promotion indicator, and simulated spending.
 
 ## Leakage
 
