@@ -5,8 +5,9 @@ holdout evaluation. Each script writes a JSON result under `results/`.
 Start with [the shorter examples](../examples/) if you want code you can
 copy into your own project.
 
-Run the scripts from a full repository checkout so they can import
-`proofs._lib`. For a stand-alone script with a public dataset, use
+The proof scripts are checkout-only. Run them from the repository root
+so they can import `proofs._lib`. For a stand-alone script with a public
+dataset, use
 [`examples/breast_cancer_classical_loop.py`](../examples/breast_cancer_classical_loop.py).
 
 ## How to run
