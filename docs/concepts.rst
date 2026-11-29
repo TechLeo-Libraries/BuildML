@@ -1,32 +1,25 @@
 Concept guide
 =============
 
-This page explains the concepts behind BuildML's data roles, preprocessing,
-and evaluation workflow. Shorter explanations are available through
-``session.learn("leakage")`` and the other topics in
-``buildml.explain.CONCEPT_NOTES``.
-
-A Session keeps data, preprocessing plans, fitted models, and operation
-history together. It checks training-partition requirements, supports
-preprocessing within cross-validation folds, and provides explanations
-and reports for the recorded workflow.
+Choose which columns a model can use, how you will split the rows, and
+what you will measure before you train. These choices determine what a
+holdout score tells you. You can look up the same concepts from a Session,
+for example with ``session.learn("leakage")``.
 
 Roles
 -----
 
-A role says how a column may be used. Dtype is not enough. An integer
-can be a measurement, a category, an identifier, a group key, or a
-stand-in for time. Columns you do not name default to ``feature``.
-Only the names you pass to ``set_roles`` change.
+A role says how BuildML should use a column. An integer column might
+hold a measurement, a category, a customer ID, or a timestamp. Untagged
+columns start as ``feature``. Later calls to ``set_roles`` update the
+columns you name.
 
 Review target, feature, identifier, group, time, weight, and ignored
 roles before you do anything target-aware. Supervised ``fit`` requires
 exactly one ``target``.
 
-Do not continue when a feature would be unavailable at prediction time,
-was created after the outcome, or is a direct proxy for the target.
-BuildML validates role names and uses them to pick target and features.
-It cannot infer what a field means in the real world.
+Use features that will be available when you make the prediction. Set
+aside fields recorded after the outcome and fields that directly reveal it.
 
 In a Session: ``session.learn("column-roles")``.
 
@@ -39,16 +32,16 @@ prediction point you are simulating. ``impute``, ``encode``, ``scale``,
 vocabularies, scale parameters, synthetic samples, and estimator
 parameters are learned from training rows.
 
-Random ``split`` assumes independent, exchangeable rows. That is the
-wrong tool for repeated customers, households, devices, locations,
-matched records, or predicting the future when related rows or periods
-cross the boundary. In those cases, design the boundary yourself, then
-call ``group_split``, ``time_split``, or ``inject_split``.
+Use a random ``split`` when rows can be assigned independently and their
+order does not matter. Keep repeated records from the same person,
+device, or location together with ``group_split``. Use ``time_split``
+for future predictions, or ``inject_split`` when you have already
+decided the memberships.
 ``group_split``'s sizes count groups, not rows.
 ``time_split`` holds out the most recent rows.
 ``inject_split`` takes positional indices (``0`` to ``n-1``), not
-DataFrame labels, and refuses overlap. BuildML cannot prove that groups
-or time windows were defined correctly.
+DataFrame labels, and refuses overlap. Check the resulting groups or
+time windows against how you expect to use the model.
 
 Use validation for model, feature, hyperparameter, calibration, and
 threshold choices. Use test once those choices are fixed. Reading test

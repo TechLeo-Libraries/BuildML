@@ -1,7 +1,7 @@
 # lattice-supply-graph
 
-This script composes `session.graph`, `session.kg`, and classical
-`session.fit` on one synthetic supplier network. It is not a product BuildML ships.
+Use a synthetic supplier network to predict missing routes and score late-
+delivery risk. The two tasks use separate evaluations.
 
 The script fits classical inductive graph features on a stratified node
 split, TransE link prediction on warehouse-route-hub triples, and a
@@ -9,7 +9,7 @@ logistic late-delivery risk scorer on the same node split.
 
 ## Data
 
-Synthetic supplier communities. Not a TMS extract.
+The script generates supplier communities and routes between warehouses and hubs.
 
 ## Leakage
 

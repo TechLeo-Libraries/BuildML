@@ -5,8 +5,9 @@ pip install buildml
 # STL / ADF / changepoints: pip install "buildml[timeseries]"
 ```
 
-A `time` role, a target, and `time_split` are required, as in the forecasting workflow. Default scope is train. No forecast model is fitted here.
-That is `session.forecast`.
+Inspect a series for trend, seasonality, and autocorrelation. Assign a
+`time` role and a target, then call `time_split`. The example analyzes
+the training rows.
 
 [TS analysis deep](timeseries-analysis-deep.md) ·
 Runnable example: [`examples/timeseries_analyze_loop.py`](../examples/timeseries_analyze_loop.py) ·

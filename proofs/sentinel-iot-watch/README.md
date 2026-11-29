@@ -1,8 +1,8 @@
 # sentinel-iot-watch
 
-This script composes `session.anomaly`, `session.online`, and
-`session.forecast` on synthetic factory telemetry plus a plant-load series.
-It is not a product BuildML ships.
+Try three jobs on synthetic factory data: flag unusual sensor readings,
+update a fault classifier as new readings arrive, and forecast future plant
+load.
 
 The script flags sensor faults with validation-only anomaly thresholds,
 streams SGD `partial_fit` from the train cursor only, and forecasts plant

@@ -387,15 +387,13 @@ def test_domain_quickstart_contracts_match_resolvers() -> None:
             assert phrase in text or phrase in flat, f"{name} is missing {phrase!r}"
 
 
-def test_sphinx_contributor_notes_are_in_toctree() -> None:
-    """Contributor notes stay reachable without a visible nav entry."""
+def test_sphinx_keeps_user_migration_guidance_and_excludes_release_procedures() -> None:
+    """Keep user migration help in the site and maintainer notes outside it."""
     index = (ROOT / "docs" / "index.rst").read_text(encoding="utf-8")
-    assert "pypi-2x-publish" in index
     assert "session-facade-migration" in index
-    hidden = index.split(".. toctree::")[-1]
-    assert ":hidden:" in hidden
-    assert "pypi-2x-publish" in hidden
-    assert "session-facade-migration" in hidden
+    assert "pypi-2x-publish" not in index
+    assert not (ROOT / "docs" / "pypi-2x-publish.md").exists()
+    assert not list((ROOT / "review" / "release").glob("*.md"))
 
 
 def test_sphinx_guide_wrappers_include_markdown() -> None:

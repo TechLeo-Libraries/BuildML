@@ -156,6 +156,9 @@ support (`inner_lr=0.05`, `inner_steps=5`), meta-update across
 episodes. learn2learn when it imports; otherwise a native first-order
 SGD loop, disclosed in the matrix. The implementation uses first-order updates.
 
+Refit older plans trained with native first-order MAML to use the corrected
+initialization.
+
 ```python
 import numpy as np
 import pandas as pd

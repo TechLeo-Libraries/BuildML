@@ -129,7 +129,7 @@ def _tier_b_slugs() -> list[str]:
     return re.findall(r'"([a-z0-9-]+)"', match.group(1))
 
 
-def test_composition_proofs_say_they_are_not_shipped_products() -> None:
+def test_composition_proofs_describe_the_data_and_how_to_run() -> None:
     missing = []
     for slug in _tier_b_slugs():
         text = re.sub(
@@ -137,9 +137,9 @@ def test_composition_proofs_say_they_are_not_shipped_products() -> None:
             " ",
             (PROOFS / slug / "README.md").read_text(encoding="utf-8"),
         )
-        if "not a product BuildML ships" not in text:
+        if "synthetic" not in text.lower() or f"python proofs/{slug}/script.py" not in text:
             missing.append(slug)
-    assert not missing, f"composition READMEs missing honesty line: {missing}"
+    assert not missing, f"composition READMEs missing data or run instructions: {missing}"
 
 
 def test_recommender_example_uses_resolver_defaults() -> None:

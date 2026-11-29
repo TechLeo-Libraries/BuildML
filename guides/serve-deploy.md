@@ -5,9 +5,10 @@ pip install "buildml[serve]"
 # Torch export packs also need buildml[torch]; ONNX checker: buildml[onnx]
 ```
 
-Local managed serving for classical pipeline bundles and TorchScript
-artifacts, plus operator-owned recipes for TorchServe, TensorRT
-(`trtexec`), and Kubernetes torchrun Jobs / serve Deployments. Identity management and cluster operation must be configured separately.
+Use BuildML's local server to send requests to a saved classical pipeline
+or TorchScript model. The deployment recipes cover TorchServe, TensorRT,
+and Kubernetes. Set up identity management and operate the cluster in
+your deployment environment.
 
 Related: [artifacts](artifacts-checkpoints-bundles.md), [torch-deep](torch-deep.md),
 [features](../docs/features.rst).
@@ -16,7 +17,8 @@ Related: [artifacts](artifacts-checkpoints-bundles.md), [torch-deep](torch-deep.
 
 ## Why localhost-first
 
-Exposing ML scores without auth is a common incident. Defaults:
+The local server binds to `127.0.0.1` by default. If you need to accept
+requests from other machines, configure authentication and TLS first.
 
 - Bind `127.0.0.1`
 - Optional API-key / Bearer **and/or** HTTP Basic middleware (either may authorize)
