@@ -1,8 +1,7 @@
 # vector-control-deck
 
-This script composes `session.rl` (imitation, optional gym), classical
-`session.fit`, and `session.decision` on one synthetic expert-action table.
-It is not a product BuildML ships.
+Learn actions from synthetic demonstrations, compare a classical baseline,
+and use validation scores to choose when to intervene.
 
 The script fits behavioral cloning on train expert rows, optionally runs a
 short Gymnasium REINFORCE probe (skips if missing), trains a classical

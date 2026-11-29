@@ -37,8 +37,8 @@ For an editable installation, follow the source checkout instructions below.
 Extras by job
 -------------
 
-The core install is NumPy, Pandas, PyArrow, and scikit-learn. Install
-only what the workflow uses.
+The core install includes NumPy, pandas, PyArrow, and scikit-learn.
+Choose the extra for the workflow you want to run.
 
 .. list-table::
    :header-rows: 1
@@ -52,7 +52,7 @@ only what the workflow uses.
      - matplotlib / seaborn; Sweetviz / profiling
    * - Local EDA app
      - ``buildml[dashboard]``
-     - Industry EDA App on localhost
+     - Interactive EDA app on localhost
    * - Polars / DuckDB
      - ``buildml[engines]``
      - engine adapters for ingest and prep
@@ -102,8 +102,9 @@ Methods name the missing extra when an optional dependency is absent
 If an extra fails to install
 ----------------------------
 
-``buildml[production]`` is best-effort. It is not a guarantee that every
-nested industry wheel installs on every platform.
+``buildml[production]`` collects optional backends. Python version,
+operating system, and the availability of upstream wheels determine
+which backends it installs.
 
 On **Python 3.13**, especially Windows, some nested pins are skipped
 with environment markers when upstream wheels are missing or broken
@@ -114,10 +115,11 @@ remains. Core sklearn paths still install. Check the domain
 capability matrix (``session.automl.capability_matrix()``, and the same
 pattern on other facades).
 
-Python **3.11** supports a wider selection of optional backends. Check the
-requirements of the specific backend before choosing a Python version.
-Always use a project virtual environment. The staged-install guide is
-``guides/safe-install-and-runtime.md``.
+Python **3.11** supports a wider selection of optional backends. Check
+the backend's requirements before choosing a Python version, and use a
+project virtual environment. See the
+`staged installation guide <https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/safe-install-and-runtime.md>`_
+for the order to install and test each extra.
 
 From a source checkout:
 

@@ -1,8 +1,7 @@
 # kiln-process-tda
 
-This script composes `session.tda`, `session.unsupervised`, and
-`session.anomaly` on one synthetic kiln process-cloud table. It is not a
-product BuildML ships.
+Synthetic kiln readings shift between two operating regimes. Compare
+topological and density-based features to see how that shift shows up.
 
 In-spec vs drifted regimes differ in topology and density. TDA
 persistence-image heads run when `ripser`/`persim` extras are present;
