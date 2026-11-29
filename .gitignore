@@ -76,6 +76,7 @@ industry-probe.json
 industry-probe.md
 
 # Local draft / release scratch (never commit)
+/reports/
 requirements-*-tmp.txt
 .release-notes*
 _tmp_*.txt

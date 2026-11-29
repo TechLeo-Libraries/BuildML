@@ -1,68 +1,5 @@
 {
   "schema_version": 1,
-  "title": "BuildML claim-to-evidence acceptance register",
-  "baseline_head": "83d1b14571ad9ec44e30d986f256bb552488bda4",
-  "candidate_commit": null,
-  "candidate_manifest": null,
-  "scope": "Material capability claims in README/PyPI long-description source, docs/features.rst and EDA guide/report behavior. Related assertions are grouped; this is not acceptance of every repository sentence.",
-  "status": "awaiting_frozen_candidate_and_independent_acceptance",
-  "assurance_statement": "Release confidence is supported by reproducible checks of documented workflows and environments, with validation coverage and remaining limitations recorded explicitly.",
-  "status_definitions": {
-    "pending_frozen_candidate_review": "Source and regression references mapped; historical execution attached. Independent acceptance of an identified candidate is required."
-  },
-  "evidence": {
-    "prior-full-suite": {
-      "path": "artifacts/implementation-audit/release-final.xml",
-      "kind": "historical_junit",
-      "environment": "Windows; Python 3.12; existing .venv",
-      "binding": "Pre-freeze evidence; not bound to a final candidate",
-      "sha256_at_register_creation": "3ef9b3fdda6996b3f37129e86d85b7ab085181f305aeff03c4c02e7b0e3331e4"
-    },
-    "teaching-closeout": {
-      "path": "artifacts/documentation-audit/teaching-closeout.log",
-      "kind": "historical_scoped_rerun",
-      "scope": "44 beginner/teaching tests after jargon correction",
-      "sha256_at_register_creation": "78c97c20f541b52581d5c3abc25b2d89c6a7a721a64572a9cb06ab80b048d79f"
-    },
-    "repair-report": {
-      "path": "artifacts/documentation-audit/REPAIR_REPORT.md",
-      "kind": "coordinator_report",
-      "sha256_at_register_creation": "dc718d13454685a2d46d47b1949c1c67371c7bea480fac9574ff28e96a47951e"
-    },
-    "implementation-review": {
-      "path": "artifacts/implementation-audit/REPORT.md",
-      "kind": "implementation_audit_report",
-      "sha256_at_register_creation": "2edef2bb2c0587384f20e30715bc42832adbb1fdd661d3be26e2e7f33775b30c"
-    },
-    "documentation-review": {
-      "path": "artifacts/documentation-verification/REPORT.md",
-      "kind": "documentation_audit_report",
-      "sha256_at_register_creation": "5269496e31eca64a95f3ca0dc8d257e189eebcca09b521e22ba764f44174f83b"
-    },
-    "artifact-manifest": {
-      "path": "artifacts/documentation-audit/release-final/verification-manifest.json",
-      "kind": "historical_artifact_hashes",
-      "sha256_at_register_creation": "2c3211d0ca6d4afb938da6dd63fa60b45b5b41b37f6a4f2886a19dd023afe94a"
-    },
-    "eda-acceptance-local": {
-      "path": "artifacts/release-review/eda-tests.log",
-      "kind": "scoped_rerun",
-      "scope": "12 EDA regression tests; pre-freeze run",
-      "sha256_at_register_creation": "e01a6abf40d9f16988df2302acd371cd53d3b37038387030f1c31994f8528368"
-    },
-    "conformal-acceptance-local": {
-      "path": "artifacts/probabilistic-acceptance.log",
-      "kind": "scoped_rerun",
-      "scope": "34 passed, 3 skipped; probabilistic and teaching regressions after finite-cutoff fix",
-      "sha256_at_register_creation": "8b81ec6c5f20cfd29ddf7a036af47dade4d4013d354d71f63e35c0ab80e0caf9"
-    },
-    "fresh-wheel-local": {
-      "path": "artifacts/release-review/fresh-install.json",
-      "kind": "installed_artifact_acceptance",
-      "scope": "Six checks passed in fresh Windows Python 3.12 environment; independent core dependency installation; other matrix cells pending",
-      "sha256_at_register_creation": "a621333746920e8cac0111fa1dc966a1b92fb9ec73e3f22e117af4863aa37bec"
-    }
-  },
   "claims": [
     {
       "id": "BML-CORE-001",
@@ -87,23 +24,6 @@
         "tests/integration/test_classical_parity_flow.py",
         "tests/unit/test_session_facades.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 18,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -127,23 +47,6 @@
         "tests/integration/test_import_and_ingest.py",
         "tests/unit/test_data_mode.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 11,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -166,23 +69,6 @@
         "tests/unit/test_group_time_splits.py",
         "tests/unit/test_splits_and_leakage.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 10,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -209,23 +95,6 @@
         "tests/unit/test_preprocess_role_skip.py",
         "tests/unit/test_preprocess_scope_teaching.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 27,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -253,23 +122,6 @@
         "tests/unit/test_optuna_search.py",
         "tests/unit/test_selection_cv.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 32,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 6
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -293,23 +145,6 @@
         "tests/integration/test_classical_parity_flow.py",
         "tests/unit/test_model_reporting_milestone4.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 5,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -340,23 +175,6 @@
         "tests/unit/test_checkpoint_native_sidecar.py",
         "tests/unit/test_checkpoint_sidecar_layout.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 15,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 10
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -381,23 +199,6 @@
         "tests/unit/test_engine_prep.py",
         "tests/unit/test_engines.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 9,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 12
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -415,7 +216,7 @@
       ],
       "dependency_scope": "core",
       "assumptions_and_limits": [
-        "Teaching explains contracts, not scientific suitability. The historical full run includes one jargon failure repaired in a later scoped run; see teaching-closeout evidence."
+        "Teaching methods explain API prerequisites and recorded state. Users choose a split and metric that fit their data."
       ],
       "test_paths": [
         "tests/unit/test_explain_beginner_layer.py",
@@ -425,23 +226,6 @@
         "tests/unit/test_teaching_examples.py",
         "tests/unit/test_teaching_surface_sync.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 68,
-          "failed": 1,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -467,23 +251,6 @@
       "test_paths": [
         "tests/unit/test_eda_audit_regressions.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 11,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": [
         "tests/unit/test_eda_audit_regressions.py::test_train_scope_excludes_holdout_from_quality_and_target",
         "tests/unit/test_eda_audit_regressions.py::test_export_discloses_train_analysis_and_heldout_drift"
@@ -511,23 +278,6 @@
         "tests/unit/test_eda_audit_regressions.py",
         "tests/unit/test_eda_depth.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 17,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": [
         "tests/unit/test_eda_audit_regressions.py::test_continuous_features_remain_in_analysis_and_detect_drift",
         "tests/unit/test_eda_audit_regressions.py::test_no_eligible_drift_is_unavailable_not_reassuring"
@@ -554,23 +304,6 @@
       "test_paths": [
         "tests/unit/test_eda_audit_regressions.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 11,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": [
         "tests/unit/test_eda_audit_regressions.py::test_missing_labels_are_not_an_extra_class",
         "tests/unit/test_eda_audit_regressions.py::test_nonfinite_features_and_target_are_disclosed_and_excluded"
@@ -604,23 +337,6 @@
         "tests/unit/test_eda_sheet_coverage.py",
         "tests/unit/test_reporting_shell.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 64,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -645,23 +361,6 @@
         "tests/unit/test_unsupervised_r2_depth.py",
         "tests/unit/test_unsupervised_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 28,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -686,23 +385,6 @@
         "tests/unit/test_ensemble_reporting_high.py",
         "tests/unit/test_ensemble_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 19,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -728,23 +410,6 @@
         "tests/unit/test_automl_reporting_high.py",
         "tests/unit/test_automl_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 25,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 4
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -769,23 +434,6 @@
         "tests/unit/test_forecasting_r3_depth.py",
         "tests/unit/test_forecasting_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 19,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -808,23 +456,6 @@
         "tests/unit/test_timeseries_r3_depth.py",
         "tests/unit/test_timeseries_teaching_wiring.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 7,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -849,23 +480,6 @@
         "tests/unit/test_anomaly_m2_depth.py",
         "tests/unit/test_anomaly_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 23,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 4
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -890,23 +504,6 @@
         "tests/unit/test_semisupervised_m2_depth.py",
         "tests/unit/test_semisupervised_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 17,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -931,23 +528,6 @@
         "tests/unit/test_selfsupervised_slice.py",
         "tests/unit/test_selfsupervised_torch.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 24,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -972,23 +552,6 @@
         "tests/unit/test_activelearning_m2_depth.py",
         "tests/unit/test_activelearning_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 26,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1013,23 +576,6 @@
         "tests/unit/test_online_m2_depth.py",
         "tests/unit/test_online_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 19,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1054,23 +600,6 @@
         "tests/unit/test_multitask_m2_depth.py",
         "tests/unit/test_multitask_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1095,23 +624,6 @@
         "tests/unit/test_metalearning_r65_industry.py",
         "tests/unit/test_metalearning_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 17,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1136,23 +648,6 @@
         "tests/unit/test_federated_m2_depth.py",
         "tests/unit/test_federated_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 19,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1177,23 +672,6 @@
         "tests/unit/test_probabilistic_m2_depth.py",
         "tests/unit/test_probabilistic_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 10,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1217,23 +695,6 @@
         "tests/unit/test_causal_industry_depth.py",
         "tests/unit/test_causal_m2_depth.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 15,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1258,23 +719,6 @@
         "tests/unit/test_graph_m2_depth.py",
         "tests/unit/test_graph_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 12,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1299,23 +743,6 @@
         "tests/unit/test_symbolic_m2_depth.py",
         "tests/unit/test_symbolic_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 20,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1340,23 +767,6 @@
         "tests/unit/test_cbr_m2_depth.py",
         "tests/unit/test_cbr_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 19,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1382,23 +792,6 @@
         "tests/unit/test_rl_slice.py",
         "tests/unit/test_rl_tabular.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 31,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 18
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1424,23 +817,6 @@
         "tests/unit/test_tda_r5_industry.py",
         "tests/unit/test_tda_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 6,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 13
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1465,23 +841,6 @@
         "tests/unit/test_recommender_m2_depth.py",
         "tests/unit/test_recommender_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 20,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1506,23 +865,6 @@
         "tests/unit/test_ranking_m2_depth.py",
         "tests/unit/test_ranking_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1547,23 +889,6 @@
         "tests/unit/test_kg_m2_depth.py",
         "tests/unit/test_kg_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1589,23 +914,6 @@
         "tests/unit/test_optimize_m2_depth.py",
         "tests/unit/test_optimize_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1627,23 +935,6 @@
       "test_paths": [
         "tests/unit/test_fairness_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 14,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1668,23 +959,6 @@
         "tests/unit/test_synthetic_m2_depth.py",
         "tests/unit/test_synthetic_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1709,23 +983,6 @@
         "tests/unit/test_nlp_m2_depth.py",
         "tests/unit/test_nlp_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 64,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1753,23 +1010,6 @@
         "tests/unit/test_rag_r4_depth.py",
         "tests/unit/test_rag_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 38,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1792,23 +1032,6 @@
         "tests/unit/test_ai_phase_c.py",
         "tests/unit/test_ai_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 5,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1834,23 +1057,6 @@
         "tests/unit/test_dl_phase_c.py",
         "tests/unit/test_dl_torch_slice.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 22,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1873,23 +1079,6 @@
         "tests/unit/test_pass_o_speech_ddp_serve.py",
         "tests/unit/test_speech_asr_default_high.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 17,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 1
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1911,23 +1100,6 @@
       "test_paths": [
         "tests/unit/test_pass_r_pretrained_serve_k8s.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 11,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 2
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1951,23 +1123,6 @@
         "tests/unit/test_pass_o_speech_ddp_serve.py",
         "tests/unit/test_pass_r_pretrained_serve_k8s.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 24,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 3
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -1990,23 +1145,6 @@
         "tests/integration/test_import_and_ingest.py",
         "tests/unit/test_documentation_copy.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 18,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -2032,23 +1170,6 @@
         "tests/unit/test_documentation_copy.py",
         "tests/unit/test_teaching_examples.py"
       ],
-      "recorded_evidence": {
-        "reference": "prior-full-suite",
-        "selected_test_file_counts": {
-          "passed": 32,
-          "failed": 0,
-          "errors": 0,
-          "skipped": 0
-        },
-        "interpretation": "Historical file-level counts, not per-claim acceptance or coverage of all branches."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "acceptance": {
-        "independent_reviewer": null,
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": []
-      },
       "test_selectors": []
     },
     {
@@ -2067,6 +1188,10 @@
       "implementation_paths": [
         "buildml/probabilistic/conformal.py"
       ],
+      "dependency_scope": "core",
+      "assumptions_and_limits": [
+        "With n calibration observations, the requested alpha must permit a finite order-statistic cutoff; otherwise the method rejects instead of silently returning a misleading bounded interval. Coverage assumptions still require exchangeability and an appropriate calibration design; time/group dependence is not resolved by the numeric cutoff check."
+      ],
       "test_paths": [
         "tests/unit/test_conformal_acceptance.py",
         "tests/unit/test_probabilistic_m2_depth.py"
@@ -2075,25 +1200,7 @@
         "tests/unit/test_conformal_acceptance.py::test_unattainable_finite_coverage_is_rejected",
         "tests/unit/test_conformal_acceptance.py::test_smallest_supported_alpha_uses_largest_score",
         "tests/unit/test_conformal_acceptance.py::test_nonfinite_calibration_scores_are_rejected"
-      ],
-      "dependency_scope": "core",
-      "recorded_evidence": {
-        "reference": "conformal-acceptance-local",
-        "interpretation": "Scoped regressions; human acceptance pending."
-      },
-      "verification_status": "pending_frozen_candidate_review",
-      "assumptions_and_limits": [
-        "With n calibration observations, the requested alpha must permit a finite order-statistic cutoff; otherwise the method rejects instead of silently returning a misleading bounded interval. Coverage assumptions still require exchangeability and an appropriate calibration design; time/group dependence is not resolved by the numeric cutoff check."
-      ],
-      "acceptance": {
-        "independent_reviewer": "statistical_acceptance (see STATISTICAL_REVIEW.md, STAT01 and STAT02)",
-        "human_reviewer": null,
-        "decision": "pending",
-        "evidence": [
-          "review/release/STATISTICAL_REVIEW.md",
-          "artifacts/probabilistic-acceptance.log"
-        ]
-      }
+      ]
     }
   ]
 }

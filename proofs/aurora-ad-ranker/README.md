@@ -1,7 +1,7 @@
 # aurora-ad-ranker
 
-This script composes `session.ranking`, classical `session.fit`, and
-`session.decision` on one synthetic sponsored-ad table. It is not a product BuildML ships.
+Rank ads within each query, then use a click score to decide which
+impressions to serve under a capacity limit. The ad judgments are synthetic.
 
 The script fits LambdaRank / pointwise LTR with `group_split` by
 `query_id`, trains a logistic CTR scorer on query x ad judgment pairs, and
@@ -9,8 +9,8 @@ selects threshold / knapsack impression capacity on validation only.
 
 ## Data
 
-Synthetic graded ad judgments. Not a real auction log. CTR proxy is derived
-from query x ad judgment pairs.
+The generated query and ad pairs have graded relevance labels. The script
+uses those pairs to derive a click-through-rate proxy.
 
 ## Leakage
 

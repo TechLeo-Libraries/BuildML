@@ -1,8 +1,7 @@
 # BuildML guides
 
-These are the tutorials. Markdown here is the source. Read the Docs
-renders the same files at
-[buildml.readthedocs.io](https://buildml.readthedocs.io/).
+Choose a quickstart for the task you want to run. Use the detailed guide
+when you need more examples, supported backends, or help with an error.
 
 ```bash
 pip install buildml
@@ -13,31 +12,21 @@ Apache-2.0 · [TechLeo-Libraries/BuildML](https://github.com/TechLeo-Libraries/B
 
 ## Start here
 
-Start with installation and a basic Session workflow.
-
 | | Read | What you should be able to do |
 | --- | --- | --- |
-| 1 | [Installation](../docs/installation.rst), then [a first Session](../docs/usage.rst) | Install, run ingest → roles → split → prepare → fit → evaluate |
-| 2 | [Concepts](../docs/concepts.rst) and the [workflow guide](../docs/workflow-guide.rst) | Know why the order exists, and when random split is the wrong split |
-| 3 | [Classical quickstart](quickstart-classical.md), then [leakage and recipes](leakage-cv-recipes.md) | Repeat the loop on messier data; understand why CV refuses Session-global fitted preprocessing |
+| 1 | [Installation](../docs/installation.rst), then [a first Session](../docs/usage.rst) | Install BuildML and fit your first model |
+| 2 | [Concepts](../docs/concepts.rst) and the [workflow guide](../docs/workflow-guide.rst) | Choose a split and decide what to evaluate |
+| 3 | [Classical quickstart](quickstart-classical.md), then [leakage and recipes](leakage-cv-recipes.md) | Prepare data with missing values and fit preprocessing inside each cross-validation fold |
 
 If machine-learning vocabulary is new, start a Session and run
 `session.learn()`, then `session.explain("split")`. The
 [EDA / Teaching Studio](eda-teaching-studio.md#teaching-methods-explain-learn-workflow-and-walkthrough)
-page is the long form of that. Domain work lives on `session.<domain>.*`.
+guide shows how to use those methods during a run.
 
-After that, pick a domain from the map below. Quickstarts introduce a complete example. Detailed guides cover additional
-use cases, error handling, and related methods.
-Run a script from [`examples/`](https://github.com/TechLeo-Libraries/BuildML/tree/main/examples). Then run one proof from
-the [evidence index](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md).
-
----
-
-## Session domain → guide map
-
-Pick a domain from the quickstart table below. Each row describes a supported task. The detailed guide explains
-additional workflows, validation checks, and limitations. Method lists live on `session.explain("<name>")` and the
-[package reference](../docs/package.rst).
+For code you can run from a checkout, open the
+[examples](https://github.com/TechLeo-Libraries/BuildML/tree/main/examples).
+The [proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md)
+contains longer workflows that save their results.
 
 ---
 
@@ -108,7 +97,7 @@ additional workflows, validation checks, and limitations. Method lists live on `
 | [Graph deep](graph-deep.md) | Node classify: NetworkX classical + pure-Torch GCN + PyG GCN/SAGE/GAT, inductive/transductive, graph bundles |
 | [Symbolic deep](symbolic-deep.md) | Declared/tree/list rules, traces, neuro-symbolic overlay/features/repair, symbolic bundles |
 | [CBR deep](cbr-deep.md) | Train-only case memory, metrics/reuse/retain, CBR≠RAG, CBR bundles |
-| [Validation evidence](validation-evidence.md) | Real benchmarks, backend/platform evidence, scale and statistical limits |
+| [How BuildML is tested](validation-evidence.md) | Tested environments and checks you can run on your setup |
 | [Imitation + RL deep](imitation-rl-deep.md) | BC, bandits, offline DM/IPS, tabular TD control, REINFORCE-lite, SB3 industry, capability matrix |
 | [TDA deep](tda-deep.md) | Local VR (ripser), images/landscapes/silhouettes, train-only head, TDA bundles |
 | [Recommenders deep](recommenders-deep.md) | Train-only CF/content, known-item protocol, Precision@K/Recall@K/nDCG@K/MAP@K, bundles |

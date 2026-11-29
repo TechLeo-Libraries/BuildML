@@ -1,18 +1,13 @@
 A first Session
 ===============
 
-For tabular classification and regression, BuildML uses this order:
-ingest, assign roles, split, prepare on training rows, fit, then evaluate
-on a named partition. Train-fitted preprocessing and fitting raise an
-error when no split exists.
+Load a table into a Session, assign roles to the columns, and split the
+rows. Fit preprocessing and a model on the training partition, then
+evaluate on the partition you want to inspect.
 
-Each Python example on this page includes its own imports and data.
-The small datasets demonstrate API usage rather than provide evidence
-about real lending, fraud, or property markets. For a complete tutorial,
-see :doc:`quickstart-classical`; for additional cases and persistence,
-see :doc:`classical-end-to-end`. The :doc:`guide-index` lists all domains.
-Runnable scripts are also available in the repository's ``examples/``
-directory.
+Each example has its own imports and small demonstration dataset, so you
+can run it on its own. For a longer walkthrough with missing values,
+categories, and saved models, see :doc:`classical-end-to-end`.
 
 Loan approval
 -------------

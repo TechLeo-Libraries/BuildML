@@ -1,16 +1,13 @@
 Workflow guide
 ==============
 
-This guide describes a workflow for tabular machine learning. Choose the
-steps that match your data, estimator, and evaluation requirements. Each
-Python example is independent and includes its own setup.
+Use this guide to plan a tabular modeling project, from the first look
+at the data to scoring new rows. Each example can run on its own.
 
-Column roles determine which data can be used as features and targets.
-Splitting defines the training and holdout rows before preprocessing or
-fitting learns parameters from the training partition.
-Evaluation uses the partition you specify. BuildML checks operation
-prerequisites, while the evaluation design must account for relationships
-between rows, such as repeated observations from the same customer.
+Start by deciding what you want to predict and which rows should be
+held out. If you have several rows per customer, for example, keep a
+customer's rows together when evaluating how well the model works on
+new customers.
 
 1. Load and inspect the data
 ----------------------------
@@ -20,9 +17,9 @@ Use ``Session.ingest`` with a DataFrame or a supported path. Read
 recommended mode and engine, and warnings. Use ``dry_run=True`` or
 ``read_nrows`` before a large load.
 
-Do not force memory mode merely to silence a warning. Changing mode
-after ingestion records policy metadata. It does not move an already
-materialized frame out of memory.
+If the report recommends a different engine or load mode, choose it
+before ingestion. Changing the mode on an existing Session leaves
+already loaded data in memory.
 
 2. Assign and review column roles
 ---------------------------------
@@ -45,8 +42,8 @@ will not exist at scoring time out of features.
    session = Session.ingest(frame)
    session.set_roles({"customer_id": "id", "event_time": "time", "amount": "feature", "outcome": "target"})
 
-Stop if the prediction time, observation unit, or target definition is
-still ambiguous.
+Before splitting, write down what one row represents, when a
+prediction would be made, and what counts as the outcome.
 
 3. Define partitions
 --------------------
@@ -56,20 +53,18 @@ validation when choices will be repeated. For groups, time, or
 membership decided outside BuildML, call ``group_split``,
 ``time_split``, or ``inject_split``.
 
-Check counts, class support, chronology, group isolation, and
-duplicates. BuildML enforces disjoint memberships and train-only fit
-scope. It cannot detect related entities or future leakage from values
-alone.
+Review the split for row counts, class counts, and duplicate records.
+For a group split, check that related rows stay together. For a time
+split, check that evaluation rows come after training rows.
 
 4. Explore the training data
 ----------------------------
 
 The plotting examples require ``pip install "buildml[viz]"``.
 
-Run EDA after roles are assigned. Prefer training or development
-evidence for choices. Reserve final test interpretation. A full-dataset
-report is descriptive. It is not automatically valid model-selection
-evidence.
+Run EDA after assigning roles. Inspect the training partition when
+choosing features or transformations. Save test results for evaluating
+the finished model.
 
 .. code-block:: python
 
@@ -94,9 +89,9 @@ evidence.
 The descriptive findings use the training partition. The drift section
 still compares training and test distributions and reports that scope.
 
-Read each finding's evidence, partition, denominator, severity, and
-limit. Investigate collection errors before you treat a statistical
-association as a feature opportunity.
+Check which rows each finding covers and how many observations it uses.
+An unexpected association is a reason to look at how the data was
+collected before adding a feature.
 
 5. Fit preprocessing on training data
 -------------------------------------
@@ -183,9 +178,10 @@ The ranking metric must reflect error costs. Stop when the partition is
 too small, a candidate has incompatible inputs, or the score difference
 is within observed variation.
 
-When hyperparameters or selection parameters are tuned with CV, use
-``nested_cv_score`` for the post-selection estimate. Do not treat
-``grid_search`` inner means as untouched generalization claims.
+When you tune with cross-validation, use ``nested_cv_score`` to assess
+the full selection procedure. The inner scores in ``grid_search``
+help you choose settings. The outer folds estimate performance after
+that choice.
 
 7. Evaluate the fixed choice
 ----------------------------
@@ -214,19 +210,19 @@ choices are fixed. Install ``buildml[viz]`` to include the plots below.
        export_html="artifacts/evaluation.html",
    )
 
-Inspect task baselines, confusion or residual structure, class
-prevalence, sample count, and skipped diagnostics. A self-contained
-report preserves the rendered evidence, not the correctness of the
-evaluation design.
+Compare the score with your baseline. For classification, inspect class
+prevalence and the confusion matrix. For regression, look at the
+residuals. Record the sample count and any diagnostics that were skipped
+when sharing the report.
 
 8. Diagnose decisions
 ---------------------
 
 For probability decisions, inspect calibration before selecting a
 threshold. Select thresholds on validation and assess the fixed policy
-on test. Use permutation importance as a model-reliance audit, not as a
-causal or automatic feature-selection rule. Use learning curves only
-when their cross-validation folds respect row dependencies.
+on test. Use permutation importance to see which inputs the fitted model
+relies on. For learning curves, use folds that keep the same group or
+time boundaries as your evaluation.
 
 9. Review and export the workflow
 ---------------------------------
@@ -251,9 +247,8 @@ when their cross-validation folds respect row dependencies.
 ``workflow`` shows every cataloged operation as done, available,
 blocked, or skipped. ``explain`` describes an operation in the current Session. ``learn``
 provides background on operations and machine-learning terms.
-``dry_run`` previews without mutating state. ``walkthrough`` joins
-status, history, and unresolved catalog risks into offline HTML.
-Available operations are possibilities, not recommendations.
+``dry_run`` previews a step before you apply it. ``walkthrough`` writes the
+Session's history, current status, and items to review to an HTML file.
 
 10. Persist the right artifact
 ------------------------------
@@ -272,5 +267,5 @@ validates role-aware required columns. Older bundles without a contract
 remain loadable.
 
 After loading a checkpoint, inspect ``reattach_result`` before fitting.
-A ``data_only`` load is a fresh semantic start. Never deserialize an
-untrusted model bundle.
+If you loaded with ``data_only=True``, assign roles and split the data
+again. Load model bundles only when you trust their source.
