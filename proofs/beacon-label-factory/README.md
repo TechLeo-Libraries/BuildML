@@ -1,8 +1,7 @@
 # beacon-label-factory
 
-This script composes `session.ssl`, `session.semisupervised`, and
-`session.active_learning` on one synthetic inspection-feature table. It is
-not a product BuildML ships.
+Most items in this synthetic inspection dataset start unlabeled. The script
+compares ways to learn from them and chooses which items to label next.
 
 Most train labels are masked; holdouts keep full labels for evaluation. The
 script fits masked-tabular SSL pretext, runs label propagation, and queries
@@ -10,7 +9,7 @@ a train-only margin-sampling loop with a simulated oracle.
 
 ## Data
 
-Tabular inspection proxies. Not a plant annotation UI.
+The inspection features and defect labels are generated for the example.
 
 ## Leakage
 

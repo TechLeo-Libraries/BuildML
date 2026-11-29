@@ -1,8 +1,8 @@
 # volt-sensor-fusion
 
-This script composes `session.anomaly`, optional `session.tda`, and
-classical `session.fit` on one synthetic industrial-sensor table. It is not
-a product BuildML ships.
+Use synthetic sensor readings to compare fault classification and anomaly
+detection. Add topological features if the optional dependencies are
+installed.
 
 The script runs unsupervised anomaly detection with validation-only
 threshold tuning, fits TDA persistence-image heads when `ripser`/`persim`
@@ -11,7 +11,7 @@ the same stratified split.
 
 ## Data
 
-Synthetic industrial sensors. Not a real SCADA extract.
+The sensor readings and fault labels are generated for the example.
 
 ## Leakage
 

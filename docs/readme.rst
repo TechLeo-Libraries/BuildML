@@ -1,47 +1,38 @@
 Overview
 ========
 
-BuildML is a Python machine-learning library. One object holds your
-data, the train / validation / test split, preprocessing, the model, and
-the history of what you ran. That object is :class:`buildml.Session`.
+BuildML organizes machine-learning work in a :class:`buildml.Session`.
+Assign feature and target roles, then choose a split that matches how you
+expect to make predictions. BuildML fits preprocessing and models on the
+training rows and applies the fitted preprocessing to validation and test.
 
-You say which columns are features, which one is the target, and how to
-split. Preprocessing steps that estimate parameters and model fitting use
-training rows. The resulting plans are then applied to validation and test
-rows. These fitting operations require a split.
+To see what the Session has recorded, call ``session.workflow()``.
+Use ``session.explain()`` for the details of an operation,
+``session.learn()`` for concepts, or ``session.walkthrough()`` to write
+an HTML account of the run.
 
-A Session also records the run's state: roles, membership, fitted
-plans, the optional estimator, and recorded Session operations. That is
-why you can ask it what a step means (``session.explain``), learn the
-idea behind a word (``session.learn``), see what is blocked
-(``session.workflow``), or write a local HTML walkthrough
-(``session.walkthrough``). These methods describe recorded state and prerequisites; selecting a split suitable
-for the prediction task requires knowledge of the data.
+Use ``session.fit`` and ``session.evaluate`` for tabular classification
+and regression. Domain methods live in their own namespaces, such as
+``session.forecast`` and ``session.rag``. See :doc:`installation` for
+optional dependencies.
 
-The same Session hosts forecasting, NLP, graph and knowledge graphs, RAG,
-Torch, and other domains. Some paths work with the core installation;
-others require extras. See :doc:`installation` for each backend's requirements.
-Classical ``fit`` / ``evaluate`` stay first-class. Domain work uses
-``session.<domain>.*``.
+Working with your data
+----------------------
 
-Scope and limitations
----------------------
+Before fitting, check which fields will be available at prediction time.
+Use a group or time split when a random split would place related rows
+or future observations on the wrong side of the evaluation boundary.
+See :doc:`concepts` for examples.
 
-BuildML requires a split before fit-capable preprocessing and fits those
-plans on training rows only. Those checks do not prove that a random
-split matches your domain, detect target proxies, or validate memberships
-you injected from outside.
-
-Pandas is the sklearn-facing materialization path. Polars and DuckDB
-help with ingest and engine-aware prep. They do not make every Session
-operation lazy or out-of-core.
+Use Polars or DuckDB for ingest and supported preparation steps. Budget
+memory for any rows and columns you pass to a scikit-learn estimator,
+which works on materialized data.
 
 This documentation covers version 2.6.4 of the Session 2.x line. Published
 releases are available on `PyPI <https://pypi.org/project/buildml/>`_. See :doc:`stability` and
 :doc:`session-facade-migration` for the public API policy.
 
-Start with :doc:`usage`. The ideas sit in :doc:`concepts`. Tutorials
-live in :doc:`guides`.
+Start with :doc:`usage` or find a tutorial in :doc:`guide-index`.
 
 Author
 ------

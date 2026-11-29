@@ -4,13 +4,14 @@
 pip install buildml
 ```
 
-A checkpoint resumes the data workflow. A pipeline bundle scores new rows.
-A domain bundle holds that domain's fitted plan. They store different information. Choose the artifact according to whether
-you need to resume data preparation or use a fitted model for predictions.
+Save a checkpoint to come back to your data, roles, and split. Save a
+pipeline bundle to use fitted preprocessing and an estimator on new
+rows. For a workflow such as forecasting, use the domain's bundle to
+save its fitted plan.
 
-Pickle / joblib / torch loaders default to `trusted=False`. Pass
-`trusted=True` only for a file you created or whose source and contents you trust. RAG bundles are JSONL / NumPy and
-do not use that gate.
+Pass `trusted=True` to a Pickle, joblib, or Torch loader only for a file
+you created or whose source and contents you trust. RAG bundles use
+JSONL and NumPy files.
 
 ---
 

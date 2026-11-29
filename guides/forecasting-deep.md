@@ -7,11 +7,12 @@ pip install buildml
 # N-BEATS: pip install "buildml[timeseries-ml]"
 ```
 
-One `time` role, one target, and `time_split`. Random, stratified, and
-group splits are `LeakageError`. Default `method="auto"` is ETS when
-statsmodels is installed, otherwise `lag_ridge`. Fit is train-only.
-`generate` forecasts the requested horizon from the selected origin.
-`evaluate` compares forecasts with observed holdout values under a selected protocol.
+Assign one time column and one target, then call `time_split` to order the
+partitions by time. Forecast fitting raises `LeakageError` for random,
+stratified, or group splits. With `method="auto"`, BuildML fits ETS when
+statsmodels is installed and `lag_ridge` otherwise. Both fit on the training
+partition. Use `generate` for future predictions and `evaluate` to compare
+predictions with observed values in a holdout partition.
 
 For descriptive time-series analysis without fitting a forecast model,
 use `session.timeseries`.

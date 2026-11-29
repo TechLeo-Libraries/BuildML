@@ -5,11 +5,12 @@ from pathlib import Path
 from scripts.lint_user_copy import ROOT, iter_targets, lint_paths
 
 
-def test_copy_scan_includes_release_docs_and_dashboard_assets() -> None:
+def test_copy_scan_includes_project_docs_and_dashboard_assets() -> None:
     paths = {path.relative_to(ROOT).as_posix() for path in iter_targets()}
     assert {
         "CHANGELOG.md",
-        "docs/pypi-2x-publish.md",
+        "docs/stability.md",
+        "guides/validation-evidence.md",
         "buildml/dashboard/static/js/app.js",
         "buildml/explain/generated/operation_index.json",
         "proofs/clickstream-online/script.py",

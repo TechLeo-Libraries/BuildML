@@ -7,23 +7,20 @@ pip install "buildml[torch]"
 # ONNX checker: pip install "buildml[onnx]"
 ```
 
-Same rows, roles, and split as classical ML. `session.dl.fit` trains
-a Torch module on loaders you built from that split. It does **not**
-replace `session.fit`. Classical sklearn stays on `session.fit`.
-Torch results live on `session.dl.train_result` and friends.
+Build loaders from the Session's split and call `session.dl.fit` to train
+a Torch model. The loaders learn normalization and vocabulary from the
+training partition. Read the fitted result at `session.dl.train_result`.
 
-Loaders need a split. Train-only normalize and vocab come from the
-train partition. Omit `module` and you get a built-in MLP
-(`hidden=(64, 32)`, `dropout=0.1`). Device default is `"auto"`.
-Epochs default to 5. Backbones default to `weights="mock"`
-(random init for plumbing). Speech ASR without `buildml[speech]` is
-a disclosed stub: fingerprints, not transcripts. Foundation-model
-pretrain is refused (`session.dl.refuse_speech_pretrain`).
+With tabular loaders, omitting `module` selects a multilayer perceptron
+with `hidden=(64, 32)` and `dropout=0.1`. Text and multimodal loaders
+select models for their input type. Training defaults to five epochs
+and chooses the device automatically.
 
-You choose the module, device, and whether mock weights are enough.
-The API refuses loaders without a split, mixing loader kinds after a
-text/multimodal/speech fit, DDP on one GPU unless
-`allow_cpu_ddp=True`, and FM-from-scratch speech pretrain.
+Backbone loaders default to `weights="mock"`, which uses randomly
+initialized weights to try the model code.
+For speech transcription and fine-tuning, see the speech guide below.
+Keep the same loader type when evaluating a fitted model. For a
+distributed CPU run, opt in with `allow_cpu_ddp=True`.
 
 Quickstart: [Torch quickstart](quickstart-torch.md). Speech:
 [speech-asr-finetune](speech-asr-finetune.md). Backbones:

@@ -1,8 +1,7 @@
 # rivulet-stream-risk
 
-This script composes `session.online`, `session.anomaly`, classical
-`session.fit`, and `session.decision` on one synthetic payment-rail table.
-It is not a product BuildML ships.
+Follow a risk model as it updates on a synthetic payment stream, then use
+validation scores to choose which transactions to review.
 
 Rare attacks arrive in a continuous feed. The script streams train-cursor
 `partial_fit` updates (test never enters the stream), runs unsupervised
@@ -11,7 +10,7 @@ threshold / knapsack policies on validation.
 
 ## Data
 
-Synthetic payment rail. Not a card-network extract.
+The script generates the payment stream and marks a small share of rows as attacks.
 
 ## Leakage
 
