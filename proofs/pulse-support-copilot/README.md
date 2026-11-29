@@ -1,7 +1,8 @@
 # pulse-support-copilot
 
-This script composes `session.rag`, `session.ranking`, `session.cbr`, and
-`session.symbolic` on one synthetic support table. It is not a product BuildML ships.
+Match a support ticket to a help article, look up similar resolved cases,
+and check when the ticket should be escalated. The tickets and articles are
+synthetic.
 
 The script retrieves from a knowledge-base corpus (answers never indexed),
 re-ranks ticket-to-article candidates with a group-split LTR model, looks
@@ -10,7 +11,7 @@ guardrails on the same train split.
 
 ## Data
 
-Synthetic KB and tickets. Not a live helpdesk.
+The script generates support tickets and uses a small set of example help articles.
 
 ## Leakage
 

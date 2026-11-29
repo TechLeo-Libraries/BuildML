@@ -1,8 +1,7 @@
 # relay-edge-federated
 
-This script composes `session.federated`, `session.probabilistic`, and
-classical `session.fit` on one synthetic edge-device table. It is not a
-product BuildML ships.
+Train across simulated sensor sites and see how performance changes at sites
+kept out of training. The example uses synthetic edge-device measurements.
 
 Site shifts make the problem non-IID. The script runs FedAvg with
 `group_split` by site (held-out sites never train), Bayesian-ridge plus

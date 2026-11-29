@@ -1,8 +1,8 @@
 # meridian-recs-commerce
 
-This script composes `session.recommender`, `session.ranking`, classical
-`session.fit`, and optional `session.decision` on one synthetic retail
-catalog. It is not a product BuildML ships.
+Follow a synthetic catalog from recommended items to search rankings and
+purchase scores. The script can also use those scores to allocate
+promotions.
 
 The script fits collaborative recommenders (ALS when `implicit` is present,
 else item-kNN), a query-group LTR ranker (LambdaRank or pointwise Ridge),
@@ -11,7 +11,7 @@ thresholds / knapsack on validation.
 
 ## Data
 
-Synthetic catalog, judgments, and propensity. Not a retail extract.
+The script generates catalog interactions, relevance judgments, and purchase outcomes.
 
 ## Leakage
 

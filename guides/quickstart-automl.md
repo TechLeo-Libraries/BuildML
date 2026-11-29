@@ -6,14 +6,14 @@ pip install buildml
 # FLAML / AutoGluon: pip install "buildml[automl-industry]"
 ```
 
-Family plus fold-local recipe search, not one estimator's HPO. Test never
-enters selection. Session-global prep before `run` is refused, same as
-`cv_score`. Default backend is native sklearn; `n_trials=20`. Neural architecture search and causal discovery are outside this API.
+Use `session.automl.run` to compare model families and preprocessing
+recipes. The default search uses scikit-learn estimators and tries 20
+candidates. It ranks them using folds from the training partition. Save
+the test partition for evaluating the selected model.
 
 [AutoML deep](automl-deep.md) ·
 Runnable example: [`examples/automl_search_loop.py`](../examples/automl_search_loop.py) ·
-Evidence: [churn-automl-search](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/churn-automl-search)
-(sklearn Wisconsin breast cancer; the slug is historical)
+[AutoML example with Wisconsin breast cancer data](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/churn-automl-search)
 
 ---
 

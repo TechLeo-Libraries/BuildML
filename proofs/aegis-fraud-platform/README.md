@@ -1,8 +1,7 @@
 # aegis-fraud-platform
 
-This script composes `session.graph`, `session.anomaly`, classical
-`session.fit`, `session.online`, `session.decision`, and optional
-`session.symbolic` on one synthetic payments table. It is not a product BuildML ships.
+See how account links and unusual payment activity can help prioritize which
+transactions to review. The example uses synthetic payments.
 
 Accounts form community graphs; rare fraud is denser in one community. The
 script scores rings, flags anomalies, updates an online classifier from a
@@ -10,7 +9,7 @@ train cursor, and selects a review threshold on validation.
 
 ## Data
 
-Synthetic payments portfolio. Not a real card network.
+The script generates a payments portfolio with a denser cluster of fraud in one community.
 
 ## Leakage
 

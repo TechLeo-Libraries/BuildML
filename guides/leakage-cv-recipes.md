@@ -4,18 +4,17 @@
 pip install buildml
 ```
 
-Two different leaks show up in a Session.
+Split the data before fitting preprocessing. Learn medians, vocabularies,
+and scaling parameters from the training rows, then apply them to the
+holdouts. That keeps validation and test rows out of fitting.
 
-**Partition leakage** is when validation or test rows help compute a
-median, a vocabulary, or a scale. Fit-capable Session steps refuse
-without a split and without train scope.
+Cross-validation needs the same separation inside each fold. If you call
+`session.impute()` on the whole training partition before `cv_score`,
+each fold's evaluation rows help set the imputation values. That can
+bias the cross-validation score.
 
-**Fold leakage** can occur within the training partition. You call `session.impute()` on the whole
-training partition, then `cv_score`. The preprocessing parameters then contain information from rows that
-should be held out in each fold, which can bias the cross-validation score.
-
-`PreprocessRecipe` exists for the second leak. It is an *unfitted*
-description. Inside `cv_score`, `grid_search`, `randomized_search`,
+`PreprocessRecipe` describes the steps to fit inside each fold. With
+`cv_score`, `grid_search`, `randomized_search`,
 `optuna_search`, `evolutionary_search`, and `nested_cv_score`, BuildML
 refits those steps on each fold's training rows and applies the frozen
 fold plans to that fold's eval rows.
@@ -376,12 +375,10 @@ cv = session.cv_score(
 
 ## Weights
 
-Assign at most one `weight` column. Weights are not features. They are
-left out of the design matrix and passed as `sample_weight` when the
-estimator accepts it. An estimator that cannot take weights raises
-`ValidationError` instead of silently ignoring the column. Non-positive
-or all-NaN weights also raise. A column cannot be both `weight` and
-`feature`.
+Assign the `weight` role to at most one column. BuildML leaves that column
+out of the features and passes it to the estimator as `sample_weight`.
+Choose an estimator that accepts sample weights. Use nonnegative numeric
+weights with at least one positive value. A row can have weight zero.
 
 ```python
 import pandas as pd

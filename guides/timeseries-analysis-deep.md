@@ -5,12 +5,10 @@ pip install buildml
 # STL / ADF / changepoints: pip install "buildml[timeseries]"
 ```
 
-Descriptive analysis on the same Session as forecasting. You still need a
-`time` role, a target, and `time_split`. Random, stratified, and group
-splits are refused. Default scope is train. Nothing here fits a forecast
-model. That is `session.forecast`.
-
-Prophet and N-BEATS extras belong to forecasting, not this surface.
+Use `session.timeseries` to inspect seasonality, autocorrelation, or
+changes in a series before you choose a forecast model. Assign a `time`
+role and a target, then call `time_split`. Reports use the training
+partition by default.
 
 Quickstart: [time-series analysis quickstart](quickstart-timeseries-analysis.md)
 · [Forecasting](quickstart-forecasting.md).
@@ -41,6 +39,10 @@ decompose, ADF/KPSS, Welch spectrum, PELT/binseg.
 
 STL is the decompose default when statsmodels is installed; otherwise a
 moving-average fallback.
+
+After upgrading, rerun earlier BinSeg changepoint analyses before comparing
+break locations. If you used the NumPy fallback for PACF, recalculate those
+estimates as well. Values can change from lag three onward.
 
 ## Results
 
