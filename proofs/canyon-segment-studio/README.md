@@ -1,7 +1,7 @@
 # canyon-segment-studio
 
-This example combines `session.unsupervised`, classical `session.fit`, and
-`session.decision` on one synthetic CRM table.
+Group synthetic customer records by their features, then use a separate
+response model to choose whom to contact.
 
 The script fits k-means on train-scaled PCA features (external labels
 eval-only), trains a logistic respond-propensity scorer on the same split,

@@ -1,7 +1,7 @@
 # compass-catalog-recs
 
-This example combines `session.recommender`, `session.graph`, and classical
-`session.fit` on one synthetic catalog interaction table.
+Start with synthetic purchase records. Use them to recommend items, build a
+co-purchase graph, and score repeat purchases.
 
 The script fits ALS / item-kNN recommenders on a train/validation/test
 interaction split, builds an item co-purchase graph with classical

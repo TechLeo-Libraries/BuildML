@@ -1,7 +1,7 @@
 # keystone-underwrite-ml
 
-This example combines `session.ensemble`, `session.automl`, and
-`session.causal` on one synthetic mortgage table.
+Compare automated model selection with a stacking ensemble, then estimate
+the effect of borrower outreach on a synthetic mortgage dataset.
 
 The script fits a two-base stacking ensemble with OOF meta features
 (`cv=3`), runs AutoML (native / FLAML / AutoGluon) with CV selection that

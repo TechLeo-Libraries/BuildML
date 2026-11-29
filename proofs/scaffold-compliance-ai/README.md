@@ -1,7 +1,7 @@
 # scaffold-compliance-ai
 
-This example combines `session.symbolic`, classical `session.fit`, and
-`session.decision` on one synthetic wire-review table.
+Learn review rules from synthetic wire transfers and compare them with a
+scoring model before setting a review threshold.
 
 Rule-ish labels come from amount x jurisdiction and young-account x PEP
 patterns. The script induces symbolic decision-tree guardrails on a

@@ -1,7 +1,7 @@
 # cornerstone-mortgage-suite
 
-This example combines classical `session.fit`, `session.causal`, and
-`session.decision` on one synthetic mortgage book.
+Default risk and the effect of counseling answer different questions.
+Estimate both on synthetic loans before choosing a review policy.
 
 High-LTV / high-DTI loans are riskier; counseling is offered more often to
 those same loans (confounded). The script fits a logistic default scorer,

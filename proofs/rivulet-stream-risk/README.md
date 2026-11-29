@@ -1,7 +1,7 @@
 # rivulet-stream-risk
 
-This example combines `session.online`, `session.anomaly`, classical
-`session.fit`, and `session.decision` on one synthetic payment-rail table.
+Follow a risk model as it updates on a synthetic payment stream, then use
+validation scores to choose which transactions to review.
 
 Rare attacks arrive in a continuous feed. The script streams train-cursor
 `partial_fit` updates (test never enters the stream), runs unsupervised

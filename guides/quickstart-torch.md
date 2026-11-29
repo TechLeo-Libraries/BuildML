@@ -6,8 +6,8 @@ pip install "buildml[torch]"
 
 Use `session.dl.fit` to train a Torch model. BuildML stores the Torch result
 separately from the model fitted with `session.fit`. Split the data before
-building the loaders. If you leave out the Torch module, BuildML uses a
-multilayer perceptron (MLP).
+building the loaders. For tabular loaders, BuildML uses a multilayer
+perceptron (MLP) when you leave out the Torch module.
 
 Backbone weights default to `mock`. Install `buildml[speech]` to use a
 speech recognition backend.

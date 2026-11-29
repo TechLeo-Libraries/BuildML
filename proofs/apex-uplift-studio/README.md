@@ -1,7 +1,7 @@
 # apex-uplift-studio
 
-This example combines `session.causal`, classical `session.fit`, and
-`session.decision` on one synthetic CRM table.
+Estimate how a promotion changes spending on synthetic customer records.
+Use a separate conversion model to help decide whom to contact.
 
 Treatment assignment is confounded by RFM features; true spend ATE is about
 1.2. The script declares causal assumptions, estimates promo ATE (AIPW)

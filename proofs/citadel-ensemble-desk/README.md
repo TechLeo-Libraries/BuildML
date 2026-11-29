@@ -1,7 +1,7 @@
 # citadel-ensemble-desk
 
-This example combines `session.ensemble`, `session.anomaly`, and
-`session.decision` on one synthetic attrition table.
+Compare two ways to predict attrition and see how an anomaly score can help
+decide which synthetic records deserve review.
 
 The script fits soft voting and stacking ensembles on a stratified split,
 runs unsupervised anomaly with validation-only threshold tuning, and

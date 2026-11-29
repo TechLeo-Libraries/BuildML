@@ -1,7 +1,7 @@
 # ballast-energy-desk
 
-This example combines `session.forecast`, `session.probabilistic`, and
-`session.decision` on one synthetic hourly load series.
+Use a synthetic hourly load forecast and its prediction intervals to decide
+how much generation and demand response to schedule.
 
 Lag forecasts set the horizon; conformal intervals quantify residual risk;
 knapsack allocation picks generation / DR blocks on validation.

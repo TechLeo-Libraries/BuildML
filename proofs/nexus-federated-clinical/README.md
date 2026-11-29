@@ -1,7 +1,7 @@
 # nexus-federated-clinical
 
-This example combines `session.federated` and `session.probabilistic` on one
-synthetic multi-site clinical table.
+Train across simulated hospital sites and evaluate on hospitals held out of
+training. A separate model estimates uncertainty for a synthetic risk score.
 
 The script runs `group_split` by hospital, FedAvg local updates on train
 clients only, Bayesian Ridge plus conformal intervals on a risk-score

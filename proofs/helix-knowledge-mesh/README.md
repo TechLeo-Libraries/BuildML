@@ -1,7 +1,8 @@
 # helix-knowledge-mesh
 
-This example combines `session.kg`, `session.rag`, and `session.symbolic` on
-one synthetic systems/teams/policies table plus a handbook corpus.
+Find related entities in a synthetic knowledge graph and answer questions
+using a companion policy handbook. The example also checks when to withhold
+an answer.
 
 The script fits TransE link prediction on a disjoint triple split, indexes
 a policy handbook for hybrid RAG retrieve plus echo-grounded generate, and

@@ -1,8 +1,8 @@
 # ledger-underwriting-studio
 
-This example combines classical `session.fit`, `session.automl`,
-`session.causal`, `session.decision`, and calibration on one synthetic
-credit book.
+Work through a synthetic credit review from application scores to a cost-
+sensitive threshold. The example includes calibration and an estimate of
+outreach effects.
 
 The script scores applications, searches estimators under a time budget,
 estimates an outreach treatment under declared causal assumptions, then

@@ -42,6 +42,10 @@ decompose, ADF/KPSS, Welch spectrum, PELT/binseg.
 STL is the decompose default when statsmodels is installed; otherwise a
 moving-average fallback.
 
+After upgrading, rerun earlier BinSeg changepoint analyses before comparing
+break locations. If you used the NumPy fallback for PACF, recalculate those
+estimates as well. Values can change from lag three onward.
+
 ## Results
 
 `TSAnalysisResult` can hold:

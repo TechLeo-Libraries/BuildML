@@ -386,6 +386,9 @@ again = restored.rag.retrieve("corpus contamination indexed answers", k=3)
 It does not store a tabular dataset, Torch weights, or API keys.
 Session checkpoints do not embed the RAG index.
 
+If a saved bundle records its embedder as `callable`, rebuild the index
+with the original embedder and source documents before querying it again.
+
 ## Backends and extras
 
 | Extra | What it provides |

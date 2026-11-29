@@ -1,7 +1,7 @@
 # dynamo-click-lab
 
-This example combines `session.online`, `session.metalearning`, and
-classical `session.fit` on one synthetic clickstream table.
+Follow a conversion model as it updates on a synthetic clickstream. The
+example also compares how a model adapts when it encounters a new category.
 
 The script streams train-cursor `partial_fit` conversion updates, runs
 prototypical / warm-start metalearning with `group_split` by category, and

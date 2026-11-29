@@ -1,7 +1,8 @@
 # volt-sensor-fusion
 
-This example combines `session.anomaly`, optional `session.tda`, and
-classical `session.fit` on one synthetic industrial-sensor table.
+Use synthetic sensor readings to compare fault classification and anomaly
+detection. Add topological features if the optional dependencies are
+installed.
 
 The script runs unsupervised anomaly detection with validation-only
 threshold tuning, fits TDA persistence-image heads when `ripser`/`persim`

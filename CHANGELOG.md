@@ -44,6 +44,8 @@ from the current release; use the installation guide for current requirements.
 - Forecasts begin at the requested origin. Prophet, N-BEATS and native
   baselines use the correct rows for generation and holdout evaluation.
   EDA reports give the observed date range and respect declared groups.
+- Recalculate earlier BinSeg changepoints and NumPy-fallback PACF estimates.
+  See the [time-series analysis guide](guides/timeseries-analysis-deep.md).
 - MAPIE can return point predictions when conformal bounds are unavailable.
   See the [probabilistic guide](guides/probabilistic-deep.md) for coverage
   options and the estimators that support them.
@@ -52,8 +54,11 @@ from the current release; use the installation guide for current requirements.
   applies Euclidean distances when weighting neighbors, which can change
   predictions from existing bundles.
 - Retrieval updates remove obsolete passages when a document is replaced.
-  Evaluation uses the requested passage limit. Saved indexes retain the
-  information needed to restore them.
+  Evaluation uses the requested passage limit. Rebuild any RAG bundle
+  recorded with a callable embedder using the original embedder. See the
+  [RAG guide](guides/rag-deep.md#upsert-delete-bundle).
+- Refit older native first-order MAML plans to use the corrected
+  initialization. See the [meta-learning guide](guides/meta-learning-deep.md#methods).
 - Torch and multimodal loaders validate numeric input before fitting. Audio
   resampling preserves recording times, including clip boundaries. Exported
   ONNX graphs report their actual inputs and outputs.

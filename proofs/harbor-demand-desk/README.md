@@ -1,7 +1,7 @@
 # harbor-demand-desk
 
-This example combines `session.timeseries`, `session.forecast`,
-`session.probabilistic`, and `session.decision` on one synthetic store
+Forecast store demand, estimate how far actual demand might fall from the
+forecast, and allocate a limited budget. The example uses a synthetic sales
 series.
 
 The script runs train-scoped TS analysis, a lag forecast, residual

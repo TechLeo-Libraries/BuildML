@@ -1,7 +1,7 @@
 # prism-shape-monitor
 
-This example combines `session.tda`, `session.anomaly`, and classical
-`session.fit` on one synthetic process-cloud table.
+Compare anomaly scores and pass/fail predictions for synthetic industrial
+measurements. An optional topological model uses the same split.
 
 The script optionally fits a TDA persistence-image head (skips if `ripser`
 / `persim` are missing), runs unsupervised anomaly with validation-only

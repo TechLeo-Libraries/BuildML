@@ -1,7 +1,7 @@
 # mosaic-warranty-desk
 
-This example combines `session.cbr`, `session.symbolic`, and classical
-`session.fit` on one synthetic warranty table.
+Review synthetic warranty claims using similar past cases, rules learned
+from training claims, and a separate approval score.
 
 The script builds CBR case memory from train claims only, induces symbolic
 decision-tree guardrails on the same split, and fits a classical logistic

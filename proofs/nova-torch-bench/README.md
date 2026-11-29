@@ -1,7 +1,7 @@
 # nova-torch-bench
 
-This example combines `session.dl`, classical `session.fit`, and
-`session.probabilistic` on one synthetic mortgage table.
+Compare a small Torch network and a logistic baseline on the same synthetic
+mortgage split. The example also estimates prediction intervals.
 
 The script fits a short CPU torch MLP (skips if torch is unavailable), a
 classical logistic baseline on the same `inject_split`, and probabilistic

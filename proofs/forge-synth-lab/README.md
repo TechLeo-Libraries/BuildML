@@ -1,7 +1,8 @@
 # forge-synth-lab
 
-This example combines `session.synthetic`, classical `session.fit` (TSTR),
-and `session.unsupervised` on one synthetic retail catalog table.
+Can a model trained on generated catalog rows still classify held-out rows
+from the source dataset? The example tests this on a synthetic retail
+catalog.
 
 A train-only synthesizer produces samples. A classical classifier trained
 on synthetic rows is evaluated on real test (TSTR). Clustering explores

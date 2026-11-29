@@ -1,7 +1,8 @@
 # pulse-support-copilot
 
-This example combines `session.rag`, `session.ranking`, `session.cbr`, and
-`session.symbolic` on one synthetic support table.
+Match a support ticket to a help article, look up similar resolved cases,
+and check when the ticket should be escalated. The tickets and articles are
+synthetic.
 
 The script retrieves from a knowledge-base corpus (answers never indexed),
 re-ranks ticket-to-article candidates with a group-split LTR model, looks

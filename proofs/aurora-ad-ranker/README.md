@@ -1,7 +1,7 @@
 # aurora-ad-ranker
 
-This example combines `session.ranking`, classical `session.fit`, and
-`session.decision` on one synthetic sponsored-ad table.
+Rank ads within each query, then use a click score to decide which
+impressions to serve under a capacity limit. The ad judgments are synthetic.
 
 The script fits LambdaRank / pointwise LTR with `group_split` by
 `query_id`, trains a logistic CTR scorer on query x ad judgment pairs, and

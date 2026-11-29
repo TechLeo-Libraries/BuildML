@@ -1,7 +1,7 @@
 # folio-claims-nlp
 
-This example combines `session.nlp`, `session.cbr`, and `session.symbolic`
-on one synthetic P&C claims table.
+Use notes, structured features, and past decisions to review synthetic
+insurance claims. Each approach draws on a different part of the same case.
 
 The script profiles the note corpus and fits TF-IDF + logistic (plus NMF
 topics), builds CBR case memory from structured claim features (train

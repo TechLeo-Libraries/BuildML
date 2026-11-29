@@ -1,8 +1,8 @@
 # terrace-retail-mesh
 
-This example combines `session.multitask`, `session.forecast`, and
-`session.recommender` on synthetic merchandising, demand, and interaction
-tables.
+See how purchase and margin scores, store demand forecasts, and item
+recommendations answer different questions about the same synthetic retail
+setting.
 
 The script fits multi-output buy / high-margin heads on SKU features,
 forecasts store sales with lag-ridge under an honest `time_split`, and

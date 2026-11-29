@@ -1,7 +1,7 @@
 # beacon-label-factory
 
-This example combines `session.ssl`, `session.semisupervised`, and
-`session.active_learning` on one synthetic inspection-feature table.
+Most items in this synthetic inspection dataset start unlabeled. The script
+compares ways to learn from them and chooses which items to label next.
 
 Most train labels are masked; holdouts keep full labels for evaluation. The
 script fits masked-tabular SSL pretext, runs label propagation, and queries

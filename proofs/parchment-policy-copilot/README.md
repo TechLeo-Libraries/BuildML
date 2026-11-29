@@ -1,7 +1,7 @@
 # parchment-policy-copilot
 
-This example combines `session.rag`, `session.ranking`, and `session.cbr` on
-one synthetic policy handbook plus escalation cases.
+Look up answers in a synthetic policy handbook, rank the relevant passages,
+and compare the current question with past escalation cases.
 
 The script indexes a handbook for hybrid RAG retrieve plus echo-grounded
 generate, trains a query-group LTR ranker over synthetic policy judgments,

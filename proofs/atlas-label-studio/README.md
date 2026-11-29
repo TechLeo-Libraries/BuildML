@@ -1,7 +1,7 @@
 # atlas-label-studio
 
-This example combines `session.ssl`, `session.semisupervised`, and
-`session.active_learning` on one synthetic table with scarce labels.
+How much can you learn when most labels are missing? Start with a small set
+of labels and request more as the model trains on a synthetic dataset.
 
 Most train labels are masked; holdouts keep full labels for evaluation
 only. The script fits a masked-tabular pretext, runs label propagation, and
