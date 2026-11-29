@@ -12,6 +12,73 @@ from the current release; use the installation guide for current requirements.
 
 ## [Unreleased]
 
+### Changed
+
+- Checkpoints restore the saved rows and workflow state. Reattaching clears
+  fitted objects from the previous dataset. Load the relevant model bundle
+  if you want to predict after restoring a checkpoint.
+- Checkpoint restore verifies the files listed in a partitioned sidecar.
+  Restore the original partitions to resume the saved split, or use the
+  canonical frame for data-only recovery.
+- Saved model and domain bundles validate their fitted schema and sidecars.
+  Restored models retain their original feature and class identities.
+  Pickle-based loaders require the explicit boolean `trusted=True`.
+- Cross-validation, model comparison, and search require a defined ranking
+  metric. For a single evaluation row, use MAE, MSE, or RMSE in place of R².
+  CV validates custom fold indices and group labels before fitting.
+- Native AutoML honors `refit=False` and carries group and time constraints
+  into nested search. Evaluation uses the active plan's fitted winner.
+- Row filters require boolean masks. Convert numeric 0/1 masks to booleans
+  and resolve missing values before filtering. Native previews follow pandas
+  for negative `head(n)` values.
+- Fold-local preprocessing learns from training rows and rejects ambiguous
+  generated column names. Saved categorical pipelines preserve raw input
+  types for encoder replay.
+- EDA reports distinguish unavailable measurements from measured zeros and
+  identify the rows analyzed. Exports preserve column names and report fields.
+- Calibration error uses actual quantile-bin counts when tied probabilities
+  produce bins of different sizes.
+
+### Fixed
+
+- Forecasts begin at the requested origin. Prophet, N-BEATS and native
+  baselines use the correct rows for generation and holdout evaluation.
+  EDA reports give the observed date range and respect declared groups.
+- Recalculate earlier BinSeg changepoints and NumPy-fallback PACF estimates.
+  See the [time-series analysis guide](guides/timeseries-analysis-deep.md).
+- MAPIE can return point predictions when conformal bounds are unavailable.
+  See the [probabilistic guide](guides/probabilistic-deep.md) for coverage
+  options and the estimators that support them.
+- Recommenders preserve explicit zero ratings. Refit implicit SVD bundles
+  to use the corrected binary interaction signal. Case-based reasoning
+  applies Euclidean distances when weighting neighbors, which can change
+  predictions from existing bundles.
+- Retrieval updates remove obsolete passages when a document is replaced.
+  Evaluation uses the requested passage limit. Rebuild any RAG bundle
+  recorded with a callable embedder using the original embedder. See the
+  [RAG guide](guides/rag-deep.md#upsert-delete-bundle).
+- Refit older native first-order MAML plans to use the corrected
+  initialization. See the [meta-learning guide](guides/meta-learning-deep.md#methods).
+- Torch and multimodal loaders validate numeric input before fitting. Audio
+  resampling preserves recording times, including clip boundaries. Exported
+  ONNX graphs report their actual inputs and outputs.
+- Imitation learning works with the compatible Stable-Baselines3 runtime.
+  GAIL requires an explicit choice for variable demonstration lengths.
+  Tabular RL retains original action labels and respects time limits.
+- Serving handles keep independent model state. A failed startup stops
+  its worker and reports where startup failed.
+- SMOTE validates the classes selected for resampling. Federated training
+  checks its round settings. Clustering honors the selected Gaussian
+  mixture criterion.
+- The optimization extra pins HiGHS below 1.15 for compatibility with
+  OR-Tools. Text self-supervised learning installs its training dependencies.
+
+### Added
+
+- Public-data benchmarks for hourly forecasting and document retrieval.
+- A [guide to the test environments](guides/validation-evidence.md) and
+  instructions for checking optional backends on your own setup.
+
 ## [2.6.4] - 2026-10-04
 
 ### Fixed

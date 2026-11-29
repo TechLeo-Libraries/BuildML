@@ -1,7 +1,7 @@
 # parchment-policy-copilot
 
-This script composes `session.rag`, `session.ranking`, and `session.cbr` on
-one synthetic policy handbook plus escalation cases. It is not a product BuildML ships.
+Look up answers in a synthetic policy handbook, rank the relevant passages,
+and compare the current question with past escalation cases.
 
 The script indexes a handbook for hybrid RAG retrieve plus echo-grounded
 generate, trains a query-group LTR ranker over synthetic policy judgments,
@@ -9,7 +9,7 @@ and fits case-based reasoning on prior escalation decisions.
 
 ## Data
 
-Tiny synthetic handbook. Not a real policy corpus.
+The handbook uses short policy examples written for this script.
 
 ## Leakage
 

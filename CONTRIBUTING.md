@@ -114,12 +114,17 @@ pytest -q --cov=buildml --cov-report=term-missing
 python scripts/probe_industry_extras.py --artifact industry-probe.json
 ```
 
-Coverage `fail_under` lives in `pyproject.toml` (`[tool.coverage.report]`) and
-`scripts/coverage_ratchet.json`. It is a one-way ratchet on the **Linux CI
-monolith** (**66** active since `2.6.0`; prior 70 was a Windows isolated
-combine, not this gate): raise only from a full-suite measure
-(`python scripts/run_full_coverage.py --update-ratchet` or CI
-`pytest tests --cov=buildml`); do not lower it to silence a regression.
+The Linux core suite requires 70% line coverage. The expanded Linux CPU
+suite uses `requirements-expanded-coverage.txt` and requires 89%.
+Compare complete runs with the same package scope, exclusions, and
+dependency profile. Check changes in skips and coverage warnings.
+Raise the expanded floor only after a complete passing run clears the
+new floor by at least one percentage point.
+
+See [the coverage policy](scripts/coverage_ratchet.json) and the
+[verified expanded run](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730552).
+Use `python scripts/run_full_coverage.py` for a local full-suite measurement.
+
 `requirements.txt` / `requirements-dev.txt` are convenience mirrors of
 `pyproject.toml` ranges; prefer `pip install -e ".[dev]"`.
 
@@ -129,8 +134,8 @@ unless `--allow-skip`). Full suites may use `--skip-existing` locally only.
 
 Surface stability: see [`docs/stability.md`](docs/stability.md).
 
-CI also runs a **Windows classical-only** job (`windows-classical`: import smoke,
-ruff, classical alpha smoke). Torch / PyG / industry extras stay Linux-only.
+The `windows-classical` job checks the core workflow on Windows. Dedicated
+jobs check selected optional backends on Windows and Linux.
 `scripts/probe_industry_extras.py` prints which industry modules import vs skip
 on the current platform and can write a JSON artifact; it must not fail the
 build when wheels are missing.
@@ -201,21 +206,14 @@ Additional conventions:
 Use `python scripts/audit_docstrings.py --report` to see per-package coverage
 and pick the next target, and `--path buildml/<pkg>` to audit work in progress.
 
-## Release checklist
-
-1. Bump `pyproject.toml` + `buildml/_version.py` together.
-2. Move `[Unreleased]` notes into a dated CHANGELOG section.
-3. Keep documented installation versions consistent with the verified PyPI release.
-4. Ensure remote CI is green (`test`, `windows-classical`, `engines`, `optuna`,
-   `torch`, `rag`, `ai`, `extras`, `benchmarks`).
-5. Publish to PyPI only when credentials are available and intentional; update
-   installation documentation after verifying the upload.
-6. Refresh Read the Docs after the tag / docs change.
-
 ## Pull requests
 
 - Prefer focused branches off updated `main`.
 - Do not force-push `main`.
 - Describe supported behavior, dependency requirements, and known limitations accurately.
-- Write public documentation for library users. Keep implementation instructions,
-  release actions, and work plans in clearly labeled contributor material.
+- Put changes where readers use them, such as a requirement beside the
+  example it affects or an upgrade step in the changelog.
+- Read the edited paragraph with the sentences before and after it.
+  Keep the wording plain, specific, and consistent with the rest of the page.
+- Keep release procedures, review decisions, and local experiment logs in
+  private maintainer records. An unlisted page can still be read and searched.

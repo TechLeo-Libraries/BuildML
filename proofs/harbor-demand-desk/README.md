@@ -1,8 +1,8 @@
 # harbor-demand-desk
 
-This script composes `session.timeseries`, `session.forecast`,
-`session.probabilistic`, and `session.decision` on one synthetic store
-series. It is not a product BuildML ships.
+Forecast store demand, estimate how far actual demand might fall from the
+forecast, and allocate a limited budget. The example uses a synthetic sales
+series.
 
 The script runs train-scoped TS analysis, a lag forecast, residual
 intervals, and knapsack allocation over SKU-like candidates derived from
@@ -10,7 +10,7 @@ the frozen forecast.
 
 ## Data
 
-Single synthetic store series. Not a retail extract.
+The script generates one store sales series.
 
 ## Leakage
 

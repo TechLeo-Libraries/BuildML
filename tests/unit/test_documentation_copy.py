@@ -171,6 +171,7 @@ def test_domain_quickstart_contracts_match_resolvers() -> None:
     from buildml.ranking.extras import ranking_industry_available
     from buildml.recommenders.catalog import default_method_for_feedback
     from buildml.recommenders.extras import implicit_available
+    from buildml.rl.catalog import resolve_rl_backend_mode_algorithm
     from buildml.session.mixins.cbr import CbrSessionMixin
     from buildml.session.mixins.classical import ClassicalSessionMixin
     from buildml.session.mixins.decision import DecisionSessionMixin
@@ -218,7 +219,13 @@ def test_domain_quickstart_contracts_match_resolvers() -> None:
     assert tune.parameters["partition"].default == "validation"
 
     rl = inspect.signature(RlSessionMixin.fit_rl)
-    assert rl.parameters["algorithm"].default == "linucb"
+    algorithm = rl.parameters["algorithm"].default
+    assert algorithm is None
+    assert resolve_rl_backend_mode_algorithm(backend=None, mode=None, algorithm=algorithm) == (
+        "sklearn",
+        "contextual_bandit",
+        "linucb",
+    )
 
     tda = inspect.signature(TdaSessionMixin.fit_tda)
     assert tda.parameters["vectorization"].default == "persistence_image"
@@ -380,15 +387,13 @@ def test_domain_quickstart_contracts_match_resolvers() -> None:
             assert phrase in text or phrase in flat, f"{name} is missing {phrase!r}"
 
 
-def test_sphinx_contributor_notes_are_in_toctree() -> None:
-    """Contributor notes stay reachable without a visible nav entry."""
+def test_sphinx_keeps_user_migration_guidance_and_excludes_release_procedures() -> None:
+    """Keep user migration help in the site and maintainer notes outside it."""
     index = (ROOT / "docs" / "index.rst").read_text(encoding="utf-8")
-    assert "pypi-2x-publish" in index
     assert "session-facade-migration" in index
-    hidden = index.split(".. toctree::")[-1]
-    assert ":hidden:" in hidden
-    assert "pypi-2x-publish" in hidden
-    assert "session-facade-migration" in hidden
+    assert "pypi-2x-publish" not in index
+    assert not (ROOT / "docs" / "pypi-2x-publish.md").exists()
+    assert not list((ROOT / "review" / "release").glob("*.md"))
 
 
 def test_sphinx_guide_wrappers_include_markdown() -> None:

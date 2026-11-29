@@ -1,7 +1,7 @@
 # folio-claims-nlp
 
-This script composes `session.nlp`, `session.cbr`, and `session.symbolic` on
-one synthetic P&C claims table. It is not a product BuildML ships.
+Use notes, structured features, and past decisions to review synthetic
+insurance claims. Each approach draws on a different part of the same case.
 
 The script profiles the note corpus and fits TF-IDF + logistic (plus NMF
 topics), builds CBR case memory from structured claim features (train
@@ -10,7 +10,7 @@ split.
 
 ## Data
 
-Claim notes reuse synthetic ticket language. Not a real P&C extract.
+The generated claim notes reuse phrases from the synthetic support tickets.
 
 ## Leakage
 
@@ -39,7 +39,3 @@ python proofs/folio-claims-nlp/script.py
 
 `ticket-routing-nlp`, `case-memory-claims`, `warranty-cbr-memory`,
 `policy-rules-neuro-symbolic`, `claim-severity-regression`.
-
-## Limitations
-
-Claim notes reuse synthetic ticket language. Not a real P&C extract.

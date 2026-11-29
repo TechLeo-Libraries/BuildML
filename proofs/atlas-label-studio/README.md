@@ -1,8 +1,7 @@
 # atlas-label-studio
 
-This script composes `session.ssl`, `session.semisupervised`, and
-`session.active_learning` on one synthetic table with scarce labels. It is
-not a product BuildML ships.
+How much can you learn when most labels are missing? Start with a small set
+of labels and request more as the model trains on a synthetic dataset.
 
 Most train labels are masked; holdouts keep full labels for evaluation
 only. The script fits a masked-tabular pretext, runs label propagation, and
@@ -12,7 +11,7 @@ UI.
 
 ## Data
 
-Synthetic blobs. Not a labeling product.
+The data consists of generated clusters with a known class label for each row.
 
 ## Leakage
 

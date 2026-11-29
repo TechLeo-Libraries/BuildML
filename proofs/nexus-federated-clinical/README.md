@@ -1,7 +1,7 @@
 # nexus-federated-clinical
 
-This script composes `session.federated` and `session.probabilistic` on one
-synthetic multi-site clinical table. It is not a product BuildML ships.
+Train across simulated hospital sites and evaluate on hospitals held out of
+training. A separate model estimates uncertainty for a synthetic risk score.
 
 The script runs `group_split` by hospital, FedAvg local updates on train
 clients only, Bayesian Ridge plus conformal intervals on a risk-score
@@ -10,7 +10,7 @@ tune FedAvg).
 
 ## Data
 
-Synthetic labs with site shift only. No PHI.
+The example generates lab measurements with different distributions across simulated sites.
 
 ## Leakage
 

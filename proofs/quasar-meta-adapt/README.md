@@ -1,7 +1,8 @@
 # quasar-meta-adapt
 
-This script composes `session.metalearning`, `session.ssl`, and classical
-`session.fit` on one synthetic catalog-category table. It is not a product BuildML ships.
+Hold back entire product categories and compare how models adapt to them.
+The catalog is synthetic, and the comparison includes a pooled logistic
+baseline.
 
 Categories are held out via group split. The script fits prototypical (or
 warm-start) metalearning on train categories, a masked-tabular SSL pretext

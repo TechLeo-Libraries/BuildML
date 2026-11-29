@@ -6,13 +6,11 @@ pip install buildml
 # optional LangChain adapter: pip install "buildml[rag-advanced]"
 ```
 
-You have documents, not a modelling table. You want to chunk them,
-index them, retrieve, and optionally generate an answer with
-citations. That is `session.rag.*`. It is not a hosted vector
-database, not `session.nlp.fit_classifier` on a text column, not
-tabular learning-to-rank (`session.ranking.fit`), and not recommender
-CF (`session.recommender.fit`). Shared metric names (nDCG, MRR) use
-different protocols. Do not mix those numbers.
+Use `session.rag` to split documents into passages, build an index, and
+retrieve passages for a question. With a chat provider configured, you
+can use the retrieved passages to generate an answer with citations.
+Evaluate retrieval against relevance judgments for that document
+collection.
 
 Without an extra, `embedder="auto"` resolves to hashing (lexical,
 deterministic). Retrieve defaults to `dense` because the "dense"
@@ -197,7 +195,15 @@ lexical overlap. High overlap does not prove the answer is true. It
 is not NLI and not LLM-as-judge. A production chat provider is
 `session.ai.configure(...)` then `session.rag.generate` without an
 echo provider. Pass `use_last_retrieve=True` to generate from the
-last retrieve instead of retrieving again.
+last retrieve instead of retrieving again. Retrieve again after rebuilding or
+loading the index, upserting content, or deleting indexed chunks. These
+changes clear the previous retrieval, evaluation and generation results.
+
+New Session history records keep retrieval IDs, headline evaluation metrics
+and answer length. Retrieved passages and generated answers are available in
+the live results. Session checkpoints store those history summaries. History
+also records operation inputs such as queries, and older checkpoints can
+contain full result payloads.
 
 ## Evaluate with qrels
 
@@ -377,6 +383,9 @@ again = restored.rag.retrieve("corpus contamination indexed answers", k=3)
 `buildml.rag_bundle.v1` stores embeddings, index, and chunk config.
 It does not store a tabular dataset, Torch weights, or API keys.
 Session checkpoints do not embed the RAG index.
+
+If a saved bundle records its embedder as `callable`, rebuild the index
+with the original embedder and source documents before querying it again.
 
 ## Backends and extras
 

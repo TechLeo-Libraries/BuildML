@@ -46,9 +46,5 @@ deprecation rules, and dependency availability.
    Discovery exposes `stability_tier` (`core` | `domain` | `experimental`) and
    `preferred_path`.
 
-## Coverage requirements
-
-See `scripts/coverage_ratchet.json` and `pyproject.toml` `fail_under`.
-Active floor **66** (Linux CI monolith measured 66.67% on the 2.6.0 cut).
-Measure the complete suite with `python scripts/run_full_coverage.py`; subset
-runs are not comparable to the project coverage threshold.
+See [How BuildML is tested](validation-evidence.rst) for the
+platforms, dependency profiles, and workflows covered by the test suite.

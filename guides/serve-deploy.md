@@ -5,9 +5,10 @@ pip install "buildml[serve]"
 # Torch export packs also need buildml[torch]; ONNX checker: buildml[onnx]
 ```
 
-Local managed serving for classical pipeline bundles and TorchScript
-artifacts, plus operator-owned recipes for TorchServe, TensorRT
-(`trtexec`), and Kubernetes torchrun Jobs / serve Deployments. Identity management and cluster operation must be configured separately.
+Use BuildML's local server to send requests to a saved classical pipeline
+or TorchScript model. The deployment recipes cover TorchServe, TensorRT,
+and Kubernetes. Set up identity management and operate the cluster in
+your deployment environment.
 
 Related: [artifacts](artifacts-checkpoints-bundles.md), [torch-deep](torch-deep.md),
 [features](../docs/features.rst).
@@ -16,7 +17,8 @@ Related: [artifacts](artifacts-checkpoints-bundles.md), [torch-deep](torch-deep.
 
 ## Why localhost-first
 
-Exposing ML scores without auth is a common incident. Defaults:
+The local server binds to `127.0.0.1` by default. If you need to accept
+requests from other machines, configure authentication and TLS first.
 
 - Bind `127.0.0.1`
 - Optional API-key / Bearer **and/or** HTTP Basic middleware (either may authorize)
@@ -122,6 +124,10 @@ Managed serve exposes (OpenAPI at `/docs` / `/openapi.json`):
 | `POST /predict` | Single-row (or tensor) score |
 | `POST /predict/batch` | Batch rows / inputs |
 
+Pipeline requests accept a non-empty array of row objects under `rows` or
+`instances`. The `/metadata` response includes the schema contract when the
+bundle carries one.
+
 Example against a running pipeline server:
 
 ```bash
@@ -142,6 +148,10 @@ Use the server lifecycle shown above to inspect and stop the service.
 
 Scoring contracts differ by `kind`: do not assume pipeline JSON equals
 TorchScript tensor payloads. Inspect `/metadata` and OpenAPI locally.
+Both prediction routes return TorchScript tensor outputs as JSON values and
+preserve their dimensions. Tuples and lists become JSON arrays, and dictionary
+outputs retain their named fields. An output that cannot be encoded as finite
+JSON returns HTTP 500 with a generic prediction error.
 
 ---
 
@@ -181,6 +191,11 @@ After exporting a TorchScript model, `session.dl.pack_torchserve` writes
 TorchServe packaging inputs to an output directory. Supply the export via
 `torchscript_path` and choose a `model_name`. Review the generated files
 and run TorchServe separately; this helper does not deploy a service.
+Run the archive commands from the package directory. The generated model store
+is relative, so the directory can be moved after packaging. The handler groups
+outputs by incoming request, including multiple instances within a request.
+Consumer tests run these handler methods with a BaseHandler protocol shim and
+real TorchScript models; they do not start or validate a TorchServe server.
 
 Repo recipe for a local compose loop (operator-run; not a managed cloud):
 
@@ -199,6 +214,10 @@ After exporting ONNX, `session.dl.prepare_tensorrt` creates a build plan
 using `onnx_path`, an output directory, and an `engine_name`. The helper
 does not run TensorRT. Building the engine requires a compatible TensorRT
 installation and GPU; inspect the generated command before running it.
+The plan's `onnx_path` is relative to its directory; `source_onnx_path` records
+the original location for provenance. The ONNX copy and quoted command arguments
+remain usable after relocation, including filenames containing spaces. Numerical
+checks use ONNX Runtime on CPU; no TensorRT engine is built in those tests.
 
 ---
 
@@ -261,6 +280,11 @@ session.dl.emit_k8s_ddp(
 ```
 
 Static multi-node example: `deploy/k8s/torchrun-ddp-multinode.example.yaml`.
+The Indexed Job's pod subdomain matches its headless Service, as required for
+[pod-to-pod DNS](https://kubernetes.io/docs/tasks/job/job-with-pod-to-pod-communication/).
+Training-script paths are quoted as a single shell argument. Generated serving
+Deployments and Services use an instance label to keep different named models'
+pod selectors separate. These are offline structural checks, not cluster runs.
 
 ---
 

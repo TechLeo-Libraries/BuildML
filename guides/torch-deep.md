@@ -7,23 +7,20 @@ pip install "buildml[torch]"
 # ONNX checker: pip install "buildml[onnx]"
 ```
 
-Same rows, roles, and split as classical ML. `session.dl.fit` trains
-a Torch module on loaders you built from that split. It does **not**
-replace `session.fit`. Classical sklearn stays on `session.fit`.
-Torch results live on `session.dl.train_result` and friends.
+Build loaders from the Session's split and call `session.dl.fit` to train
+a Torch model. The loaders learn normalization and vocabulary from the
+training partition. Read the fitted result at `session.dl.train_result`.
 
-Loaders need a split. Train-only normalize and vocab come from the
-train partition. Omit `module` and you get a built-in MLP
-(`hidden=(64, 32)`, `dropout=0.1`). Device default is `"auto"`.
-Epochs default to 5. Backbones default to `weights="mock"`
-(random init for plumbing). Speech ASR without `buildml[speech]` is
-a disclosed stub: fingerprints, not transcripts. Foundation-model
-pretrain is refused (`session.dl.refuse_speech_pretrain`).
+With tabular loaders, omitting `module` selects a multilayer perceptron
+with `hidden=(64, 32)` and `dropout=0.1`. Text and multimodal loaders
+select models for their input type. Training defaults to five epochs
+and chooses the device automatically.
 
-You choose the module, device, and whether mock weights are enough.
-The API refuses loaders without a split, mixing loader kinds after a
-text/multimodal/speech fit, DDP on one GPU unless
-`allow_cpu_ddp=True`, and FM-from-scratch speech pretrain.
+Backbone loaders default to `weights="mock"`, which uses randomly
+initialized weights to try the model code.
+For speech transcription and fine-tuning, see the speech guide below.
+Keep the same loader type when evaluating a fitted model. For a
+distributed CPU run, opt in with `allow_cpu_ddp=True`.
 
 Quickstart: [Torch quickstart](quickstart-torch.md). Speech:
 [speech-asr-finetune](speech-asr-finetune.md). Backbones:
@@ -414,6 +411,16 @@ stopping or architecture on Session test. Classical Session-global
 plans are **not** automatically refit inside
 `session.dl.cross_validate`.
 
+For a split Session, `session.dl.cross_validate` uses only the attached training
+partition and reserves validation/test rows. An unsplit Session uses every
+attached row. Result configuration discloses `population`, `n_rows` and
+`held_out_partitions`. The AI `cross_validate_torch` tool follows the same rule.
+The low-level `buildml.dl.cv.cross_validate_torch(dataset, ...)` still evaluates
+all rows in the supplied Dataset; provide a training-only Dataset yourself when
+using that API with outer holdouts. Reserving holdouts does not undo preprocessing
+already learned from other rows; start from raw features when fold independence
+depends on fitting those transformations inside each fold.
+
 ```python
 import pandas as pd
 import torch
@@ -640,6 +647,13 @@ the result. Do not quote them as speech. `session.dl.evaluate_asr`
 scores WER/CER against references (reuses last transcripts if you
 omit hypotheses).
 
+ASR metric inputs must be lists or tuples of transcript strings; scalar strings
+and non-string elements are refused. WER/CER pool edit counts over actual
+reference word/character counts, with whitespace excluded from CER. Empty
+references add no denominator units. When the entire reference count is zero,
+the rate uses denominator one and still counts insertions. The result reports
+the actual reference totals, including zero, and discloses this convention.
+
 ```python
 import pandas as pd
 import torch
@@ -715,3 +729,8 @@ except Exception as exc:
 Wrong loader kind after a text, multimodal, or speech fit raises
 `ValidationError`. There is no Polars zero-copy into DataLoaders.
 GPU is not a PR merge gate; CPU-first is the supported CI path.
+
+Resuming a Torch trainer preserves elapsed early-stopping patience from the
+best epoch and total epoch offset, including with sparse `log_every` history.
+Changing the monitor, mode or minimum delta starts a fresh patience window
+and records a warning. Epoch counts remain cumulative across resume calls.

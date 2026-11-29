@@ -1,20 +1,14 @@
 # Proofs
 
-These projects run a Session end to end: a split, train-only fit, a holdout
-number, and JSON under `results/` (gitignored). They are evidence for the
-guides, not a second documentation set, and not a catalog of shipped
-products.
+These examples run a Session from its data split through training and
+holdout evaluation. Each script writes a JSON result under `results/`.
+Start with [the shorter examples](../examples/) if you want code you can
+copy into your own project.
 
-Paste the loop first. That is [`examples/`](../examples/). Then run one
-proof for the job you actually have.
-
-They are checkout-only. Scripts import `proofs._lib` and expect the repo
-root on `sys.path`. A zip of one folder will not run. For a public table
-you can paste without the harness, use
+The proof scripts are checkout-only. Run them from the repository root
+so they can import `proofs._lib`. For a stand-alone script with a public
+dataset, use
 [`examples/breast_cancer_classical_loop.py`](../examples/breast_cancer_classical_loop.py).
-
-They are not smoke tests. They are not a claim that every industry wheel
-installs on your machine.
 
 ## How to run
 
@@ -29,8 +23,7 @@ python proofs/breast-cancer-classical/script.py
 python proofs/breast-cancer-classical/baseline_industry.py
 ```
 
-The harness re-runs many proofs at once. Use it when you are checking the
-suite, not when you are learning a domain:
+To run several workflows at once, use the harness.
 
 ```bash
 python -m proofs._lib.run_all --smoke
@@ -136,13 +129,12 @@ python -m proofs._lib.run_all --tier C
 
 ## Composition scripts
 
-Do not start here. These slugs compose several Session surfaces on one
-synthetic table so the harness can check the seams. They are not fraud
-platforms, demand desks, or other products BuildML ships. A beginner
-who wants a loop should open [`examples/`](../examples/) instead.
+These runnable examples combine several Session workflows on synthetic
+data. Use them to see how the steps fit together before adapting the code
+to your own data.
 
-If you still want one: `python proofs/<slug>/script.py`. The slug list
-is `TIER_B` in [`_lib/run_all.py`](_lib/run_all.py).
+Run `python proofs/<slug>/script.py` from the repository root. The
+example names are listed under `TIER_B` in [`_lib/run_all.py`](_lib/run_all.py).
 
 ## More domain proofs in the harness
 
