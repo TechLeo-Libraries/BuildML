@@ -1,8 +1,7 @@
 # compass-catalog-recs
 
-This script composes `session.recommender`, `session.graph`, and classical
-`session.fit` on one synthetic catalog interaction table. It is not a
-product BuildML ships.
+This example combines `session.recommender`, `session.graph`, and classical
+`session.fit` on one synthetic catalog interaction table.
 
 The script fits ALS / item-kNN recommenders on a train/validation/test
 interaction split, builds an item co-purchase graph with classical

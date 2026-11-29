@@ -1,7 +1,7 @@
 # folio-claims-nlp
 
-This script composes `session.nlp`, `session.cbr`, and `session.symbolic` on
-one synthetic P&C claims table. It is not a product BuildML ships.
+This example combines `session.nlp`, `session.cbr`, and `session.symbolic`
+on one synthetic P&C claims table.
 
 The script profiles the note corpus and fits TF-IDF + logistic (plus NMF
 topics), builds CBR case memory from structured claim features (train

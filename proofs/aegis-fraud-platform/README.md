@@ -1,8 +1,8 @@
 # aegis-fraud-platform
 
-This script composes `session.graph`, `session.anomaly`, classical
+This example combines `session.graph`, `session.anomaly`, classical
 `session.fit`, `session.online`, `session.decision`, and optional
-`session.symbolic` on one synthetic payments table. It is not a product BuildML ships.
+`session.symbolic` on one synthetic payments table.
 
 Accounts form community graphs; rare fraud is denser in one community. The
 script scores rings, flags anomalies, updates an online classifier from a

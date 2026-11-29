@@ -1,8 +1,7 @@
 # helix-knowledge-mesh
 
-This script composes `session.kg`, `session.rag`, and `session.symbolic` on
-one synthetic systems/teams/policies table plus a handbook corpus. It is
-not a product BuildML ships.
+This example combines `session.kg`, `session.rag`, and `session.symbolic` on
+one synthetic systems/teams/policies table plus a handbook corpus.
 
 The script fits TransE link prediction on a disjoint triple split, indexes
 a policy handbook for hybrid RAG retrieve plus echo-grounded generate, and

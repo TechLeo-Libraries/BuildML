@@ -1,8 +1,7 @@
 # kiln-process-tda
 
-This script composes `session.tda`, `session.unsupervised`, and
-`session.anomaly` on one synthetic kiln process-cloud table. It is not a
-product BuildML ships.
+This example combines `session.tda`, `session.unsupervised`, and
+`session.anomaly` on one synthetic kiln process-cloud table.
 
 In-spec vs drifted regimes differ in topology and density. TDA
 persistence-image heads run when `ripser`/`persim` extras are present;

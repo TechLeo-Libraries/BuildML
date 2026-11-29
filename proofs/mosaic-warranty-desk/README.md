@@ -1,8 +1,7 @@
 # mosaic-warranty-desk
 
-This script composes `session.cbr`, `session.symbolic`, and classical
-`session.fit` on one synthetic warranty table. It is not a product BuildML
-ships.
+This example combines `session.cbr`, `session.symbolic`, and classical
+`session.fit` on one synthetic warranty table.
 
 The script builds CBR case memory from train claims only, induces symbolic
 decision-tree guardrails on the same split, and fits a classical logistic

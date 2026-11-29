@@ -1,7 +1,7 @@
 # keystone-underwrite-ml
 
-This script composes `session.ensemble`, `session.automl`, and
-`session.causal` on one synthetic mortgage table. It is not a product BuildML ships.
+This example combines `session.ensemble`, `session.automl`, and
+`session.causal` on one synthetic mortgage table.
 
 The script fits a two-base stacking ensemble with OOF meta features
 (`cv=3`), runs AutoML (native / FLAML / AutoGluon) with CV selection that

@@ -1,8 +1,7 @@
 # orbit-multitask-hub
 
-This script composes `session.multitask`, `session.automl` (or classical
-logistic fallback), and `session.decision` on one synthetic SKU table. It
-is not a product BuildML ships.
+This example combines `session.multitask`, `session.automl` (or classical
+logistic fallback), and `session.decision` on one synthetic SKU table.
 
 Each SKU has joint buy / high-margin targets. A primary buy scorer feeds
 promo allocation. AutoML trial budget is small for smoke latency.

@@ -1,8 +1,8 @@
 # harbor-demand-desk
 
-This script composes `session.timeseries`, `session.forecast`,
+This example combines `session.timeseries`, `session.forecast`,
 `session.probabilistic`, and `session.decision` on one synthetic store
-series. It is not a product BuildML ships.
+series.
 
 The script runs train-scoped TS analysis, a lag forecast, residual
 intervals, and knapsack allocation over SKU-like candidates derived from

@@ -1,8 +1,7 @@
 # volt-sensor-fusion
 
-This script composes `session.anomaly`, optional `session.tda`, and
-classical `session.fit` on one synthetic industrial-sensor table. It is not
-a product BuildML ships.
+This example combines `session.anomaly`, optional `session.tda`, and
+classical `session.fit` on one synthetic industrial-sensor table.
 
 The script runs unsupervised anomaly detection with validation-only
 threshold tuning, fits TDA persistence-image heads when `ripser`/`persim`

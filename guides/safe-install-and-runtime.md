@@ -131,8 +131,10 @@ it with `verify_runtime_stability.py` or the matching example or end-to-end chec
 
 ## What CI checks
 
-- **Windows CI:** classical-only (`pip install -e ".[dev]"`), not full Torch/industry.
-- **Linux CI:** Torch, RAG, optional-backend tests, and full-suite coverage.
+- **Windows CI:** core classical checks and separate jobs for selected
+  optional backends.
+- **Linux CI:** core and expanded coverage, Torch, RAG, and dedicated
+  optional-backend checks.
 - **Release acceptance:** core wheel installation and representative workflows
   on Windows, Linux, and macOS with Python 3.10 through 3.13.
 - `buildml[production]` is **best-effort**; environment markers skip known-broken

@@ -1,8 +1,7 @@
 # forge-synth-lab
 
-This script composes `session.synthetic`, classical `session.fit` (TSTR),
-and `session.unsupervised` on one synthetic retail catalog table. It is not
-a product BuildML ships.
+This example combines `session.synthetic`, classical `session.fit` (TSTR),
+and `session.unsupervised` on one synthetic retail catalog table.
 
 A train-only synthesizer produces samples. A classical classifier trained
 on synthetic rows is evaluated on real test (TSTR). Clustering explores

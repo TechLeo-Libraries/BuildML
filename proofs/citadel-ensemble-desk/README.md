@@ -1,7 +1,7 @@
 # citadel-ensemble-desk
 
-This script composes `session.ensemble`, `session.anomaly`, and
-`session.decision` on one synthetic attrition table. It is not a product BuildML ships.
+This example combines `session.ensemble`, `session.anomaly`, and
+`session.decision` on one synthetic attrition table.
 
 The script fits soft voting and stacking ensembles on a stratified split,
 runs unsupervised anomaly with validation-only threshold tuning, and

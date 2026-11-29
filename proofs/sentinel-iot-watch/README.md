@@ -1,8 +1,7 @@
 # sentinel-iot-watch
 
-This script composes `session.anomaly`, `session.online`, and
+This example combines `session.anomaly`, `session.online`, and
 `session.forecast` on synthetic factory telemetry plus a plant-load series.
-It is not a product BuildML ships.
 
 The script flags sensor faults with validation-only anomaly thresholds,
 streams SGD `partial_fit` from the train cursor only, and forecasts plant

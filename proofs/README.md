@@ -1,12 +1,9 @@
 # Proofs
 
-These projects run a Session end to end: a split, train-only fit, a holdout
-number, and JSON under `results/` (gitignored). They are evidence for the
-guides, not a second documentation set, and not a catalog of shipped
-products.
-
-Paste the loop first. That is [`examples/`](../examples/). Then run one
-proof for the job you actually have.
+These examples run a Session from its data split through training and
+holdout evaluation. Each script writes a JSON result under `results/`.
+Start with [the shorter examples](../examples/) if you want code you can
+copy into your own project.
 
 They are checkout-only. Scripts import `proofs._lib` and expect the repo
 root on `sys.path`. A zip of one folder will not run. For a public table
@@ -136,13 +133,12 @@ python -m proofs._lib.run_all --tier C
 
 ## Composition scripts
 
-Do not start here. These slugs compose several Session surfaces on one
-synthetic table so the harness can check the seams. They are not fraud
-platforms, demand desks, or other products BuildML ships. A beginner
-who wants a loop should open [`examples/`](../examples/) instead.
+These runnable examples combine several Session workflows on synthetic
+data. Use them to see how the steps fit together before adapting the code
+to your own data.
 
-If you still want one: `python proofs/<slug>/script.py`. The slug list
-is `TIER_B` in [`_lib/run_all.py`](_lib/run_all.py).
+Run `python proofs/<slug>/script.py` from the repository root. The
+example names are listed under `TIER_B` in [`_lib/run_all.py`](_lib/run_all.py).
 
 ## More domain proofs in the harness
 

@@ -1,8 +1,8 @@
 # ledger-underwriting-studio
 
-This script composes classical `session.fit`, `session.automl`,
+This example combines classical `session.fit`, `session.automl`,
 `session.causal`, `session.decision`, and calibration on one synthetic
-credit book. It is not a product BuildML ships.
+credit book.
 
 The script scores applications, searches estimators under a time budget,
 estimates an outreach treatment under declared causal assumptions, then

@@ -1,7 +1,7 @@
 # lattice-supply-graph
 
-This script composes `session.graph`, `session.kg`, and classical
-`session.fit` on one synthetic supplier network. It is not a product BuildML ships.
+This example combines `session.graph`, `session.kg`, and classical
+`session.fit` on one synthetic supplier network.
 
 The script fits classical inductive graph features on a stratified node
 split, TransE link prediction on warehouse-route-hub triples, and a

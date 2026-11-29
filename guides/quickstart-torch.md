@@ -4,11 +4,13 @@
 pip install "buildml[torch]"
 ```
 
-Same Session, different fit. `session.dl.fit` does not replace
-`session.fit`. Loaders need a split. A built-in MLP is used when you omit
-a module. Backbone weights default to `mock`. Speech ASR without
-`buildml[speech]` is a disclosed stub. Foundation-model pretrain is
-refused.
+Use `session.dl.fit` to train a Torch model. BuildML stores the Torch result
+separately from the model fitted with `session.fit`. Split the data before
+building the loaders. If you leave out the Torch module, BuildML uses a
+multilayer perceptron (MLP).
+
+Backbone weights default to `mock`. Install `buildml[speech]` to use a
+speech recognition backend.
 
 Text loaders require positive integer `batch_size`, `max_len` and `min_freq`
 values. `max_vocab` must be an integer of at least two, including `<pad>` and

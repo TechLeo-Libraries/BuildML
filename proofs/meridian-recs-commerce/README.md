@@ -1,8 +1,8 @@
 # meridian-recs-commerce
 
-This script composes `session.recommender`, `session.ranking`, classical
+This example combines `session.recommender`, `session.ranking`, classical
 `session.fit`, and optional `session.decision` on one synthetic retail
-catalog. It is not a product BuildML ships.
+catalog.
 
 The script fits collaborative recommenders (ALS when `implicit` is present,
 else item-kNN), a query-group LTR ranker (LambdaRank or pointwise Ridge),

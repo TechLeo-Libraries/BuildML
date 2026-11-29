@@ -1,8 +1,7 @@
 # beacon-label-factory
 
-This script composes `session.ssl`, `session.semisupervised`, and
-`session.active_learning` on one synthetic inspection-feature table. It is
-not a product BuildML ships.
+This example combines `session.ssl`, `session.semisupervised`, and
+`session.active_learning` on one synthetic inspection-feature table.
 
 Most train labels are masked; holdouts keep full labels for evaluation. The
 script fits masked-tabular SSL pretext, runs label propagation, and queries

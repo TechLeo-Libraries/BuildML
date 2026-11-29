@@ -1,8 +1,7 @@
 # zenith-support-os
 
-This script composes `session.rag`, `session.nlp`, and
-`session.active_learning` on one synthetic support table. It is not a
-product BuildML ships.
+This example combines `session.rag`, `session.nlp`, and
+`session.active_learning` on one synthetic support table.
 
 The script retrieves from a knowledge-base corpus (answers never indexed),
 routes free-text tickets with TF-IDF + logistic (validation for selection),

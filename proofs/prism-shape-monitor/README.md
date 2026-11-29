@@ -1,7 +1,7 @@
 # prism-shape-monitor
 
-This script composes `session.tda`, `session.anomaly`, and classical
-`session.fit` on one synthetic process-cloud table. It is not a product BuildML ships.
+This example combines `session.tda`, `session.anomaly`, and classical
+`session.fit` on one synthetic process-cloud table.
 
 The script optionally fits a TDA persistence-image head (skips if `ripser`
 / `persim` are missing), runs unsupervised anomaly with validation-only

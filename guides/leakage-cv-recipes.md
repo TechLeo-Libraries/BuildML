@@ -376,12 +376,10 @@ cv = session.cv_score(
 
 ## Weights
 
-Assign at most one `weight` column. Weights are not features. They are
-left out of the design matrix and passed as `sample_weight` when the
-estimator accepts it. An estimator that cannot take weights raises
-`ValidationError` instead of silently ignoring the column. Non-positive
-or all-NaN weights also raise. A column cannot be both `weight` and
-`feature`.
+Assign the `weight` role to at most one column. BuildML leaves that column
+out of the features and passes it to the estimator as `sample_weight`.
+Choose an estimator that accepts sample weights. Use nonnegative numeric
+weights with at least one positive value. A row can have weight zero.
 
 ```python
 import pandas as pd

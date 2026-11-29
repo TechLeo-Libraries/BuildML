@@ -1,7 +1,7 @@
 # scaffold-compliance-ai
 
-This script composes `session.symbolic`, classical `session.fit`, and
-`session.decision` on one synthetic wire-review table. It is not a product BuildML ships.
+This example combines `session.symbolic`, classical `session.fit`, and
+`session.decision` on one synthetic wire-review table.
 
 Rule-ish labels come from amount x jurisdiction and young-account x PEP
 patterns. The script induces symbolic decision-tree guardrails on a

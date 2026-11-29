@@ -1,8 +1,7 @@
 # canyon-segment-studio
 
-This script composes `session.unsupervised`, classical `session.fit`, and
-`session.decision` on one synthetic CRM table. It is not a product BuildML
-ships.
+This example combines `session.unsupervised`, classical `session.fit`, and
+`session.decision` on one synthetic CRM table.
 
 The script fits k-means on train-scaled PCA features (external labels
 eval-only), trains a logistic respond-propensity scorer on the same split,

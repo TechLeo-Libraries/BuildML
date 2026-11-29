@@ -1,8 +1,8 @@
 # terrace-retail-mesh
 
-This script composes `session.multitask`, `session.forecast`, and
+This example combines `session.multitask`, `session.forecast`, and
 `session.recommender` on synthetic merchandising, demand, and interaction
-tables. It is not a product BuildML ships.
+tables.
 
 The script fits multi-output buy / high-margin heads on SKU features,
 forecasts store sales with lag-ridge under an honest `time_split`, and

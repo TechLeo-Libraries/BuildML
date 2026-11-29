@@ -1,7 +1,7 @@
 # parchment-policy-copilot
 
-This script composes `session.rag`, `session.ranking`, and `session.cbr` on
-one synthetic policy handbook plus escalation cases. It is not a product BuildML ships.
+This example combines `session.rag`, `session.ranking`, and `session.cbr` on
+one synthetic policy handbook plus escalation cases.
 
 The script indexes a handbook for hybrid RAG retrieve plus echo-grounded
 generate, trains a query-group LTR ranker over synthetic policy judgments,

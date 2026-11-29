@@ -1,7 +1,7 @@
 # cornerstone-mortgage-suite
 
-This script composes classical `session.fit`, `session.causal`, and
-`session.decision` on one synthetic mortgage book. It is not a product BuildML ships.
+This example combines classical `session.fit`, `session.causal`, and
+`session.decision` on one synthetic mortgage book.
 
 High-LTV / high-DTI loans are riskier; counseling is offered more often to
 those same loans (confounded). The script fits a logistic default scorer,

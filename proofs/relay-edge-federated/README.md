@@ -1,8 +1,7 @@
 # relay-edge-federated
 
-This script composes `session.federated`, `session.probabilistic`, and
-classical `session.fit` on one synthetic edge-device table. It is not a
-product BuildML ships.
+This example combines `session.federated`, `session.probabilistic`, and
+classical `session.fit` on one synthetic edge-device table.
 
 Site shifts make the problem non-IID. The script runs FedAvg with
 `group_split` by site (held-out sites never train), Bayesian-ridge plus

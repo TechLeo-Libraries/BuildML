@@ -1,7 +1,7 @@
 # ballast-energy-desk
 
-This script composes `session.forecast`, `session.probabilistic`, and
-`session.decision` on one synthetic hourly load series. It is not a product BuildML ships.
+This example combines `session.forecast`, `session.probabilistic`, and
+`session.decision` on one synthetic hourly load series.
 
 Lag forecasts set the horizon; conformal intervals quantify residual risk;
 knapsack allocation picks generation / DR blocks on validation.

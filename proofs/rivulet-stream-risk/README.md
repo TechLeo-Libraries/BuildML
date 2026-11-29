@@ -1,8 +1,7 @@
 # rivulet-stream-risk
 
-This script composes `session.online`, `session.anomaly`, classical
+This example combines `session.online`, `session.anomaly`, classical
 `session.fit`, and `session.decision` on one synthetic payment-rail table.
-It is not a product BuildML ships.
 
 Rare attacks arrive in a continuous feed. The script streams train-cursor
 `partial_fit` updates (test never enters the stream), runs unsupervised

@@ -1,7 +1,7 @@
 # pulse-support-copilot
 
-This script composes `session.rag`, `session.ranking`, `session.cbr`, and
-`session.symbolic` on one synthetic support table. It is not a product BuildML ships.
+This example combines `session.rag`, `session.ranking`, `session.cbr`, and
+`session.symbolic` on one synthetic support table.
 
 The script retrieves from a knowledge-base corpus (answers never indexed),
 re-ranks ticket-to-article candidates with a group-split LTR model, looks

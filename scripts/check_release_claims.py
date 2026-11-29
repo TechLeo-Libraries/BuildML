@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
-    register = json.loads((ROOT / "review/release/claims.json").read_text(encoding="utf-8"))
+    register = json.loads((ROOT / "scripts/release_claims.json").read_text(encoding="utf-8"))
     seen = set()
     errors = []
     for claim in register["claims"]:

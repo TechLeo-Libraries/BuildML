@@ -1,7 +1,7 @@
 # aurora-ad-ranker
 
-This script composes `session.ranking`, classical `session.fit`, and
-`session.decision` on one synthetic sponsored-ad table. It is not a product BuildML ships.
+This example combines `session.ranking`, classical `session.fit`, and
+`session.decision` on one synthetic sponsored-ad table.
 
 The script fits LambdaRank / pointwise LTR with `group_split` by
 `query_id`, trains a logistic CTR scorer on query x ad judgment pairs, and

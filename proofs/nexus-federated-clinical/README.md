@@ -1,7 +1,7 @@
 # nexus-federated-clinical
 
-This script composes `session.federated` and `session.probabilistic` on one
-synthetic multi-site clinical table. It is not a product BuildML ships.
+This example combines `session.federated` and `session.probabilistic` on one
+synthetic multi-site clinical table.
 
 The script runs `group_split` by hospital, FedAvg local updates on train
 clients only, Bayesian Ridge plus conformal intervals on a risk-score

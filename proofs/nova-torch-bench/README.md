@@ -1,8 +1,7 @@
 # nova-torch-bench
 
-This script composes `session.dl`, classical `session.fit`, and
-`session.probabilistic` on one synthetic mortgage table. It is not a
-product BuildML ships.
+This example combines `session.dl`, classical `session.fit`, and
+`session.probabilistic` on one synthetic mortgage table.
 
 The script fits a short CPU torch MLP (skips if torch is unavailable), a
 classical logistic baseline on the same `inject_split`, and probabilistic

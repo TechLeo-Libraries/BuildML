@@ -1,7 +1,7 @@
 # dynamo-click-lab
 
-This script composes `session.online`, `session.metalearning`, and classical
-`session.fit` on one synthetic clickstream table. It is not a product BuildML ships.
+This example combines `session.online`, `session.metalearning`, and
+classical `session.fit` on one synthetic clickstream table.
 
 The script streams train-cursor `partial_fit` conversion updates, runs
 prototypical / warm-start metalearning with `group_split` by category, and
