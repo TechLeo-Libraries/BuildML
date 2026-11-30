@@ -6,14 +6,16 @@ pip install buildml
 # FLAML / AutoGluon: pip install "buildml[automl-industry]"
 ```
 
-AutoML searches over model families and preprocessing strategies. Default selection is `cv`
-(train-fold ranking). Session test never enters selection. Confirm once
-with `session.automl.evaluate(partition="test")`.
+AutoML searches over model families and preprocessing strategies. By
+default, it ranks candidates with cross-validation on the training
+partition. Once you have chosen a model, evaluate it with
+`session.automl.evaluate(partition="test")`.
 
-Session-global `impute` / `encode` / `scale` then AutoML is the same
-`LeakageError` as classical CV, even with a recipe. Nested selection is
-native-only. FLAML / AutoGluon fit on train only and disclose that
-fold-local recipes are bypassed.
+Start from raw rows. If you already fitted imputation, encoding, or
+scaling on the whole training partition, passing a recipe still raises
+`LeakageError`. Use the native backend for nested cross-validation and
+fold-local recipes. FLAML and AutoGluon handle their own preprocessing
+within the training partition.
 
 Quickstart: [AutoML quickstart](quickstart-automl.md) ·
 [Leakage](leakage-cv-recipes.md).

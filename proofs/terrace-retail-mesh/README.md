@@ -1,18 +1,19 @@
 # terrace-retail-mesh
 
-This script composes `session.multitask`, `session.forecast`, and
-`session.recommender` on synthetic merchandising, demand, and interaction
-tables. It is not a product BuildML ships.
+See how purchase and margin scores, store demand forecasts, and item
+recommendations answer different questions about the same synthetic retail
+setting.
 
 The script fits multi-output buy / high-margin heads on SKU features,
-forecasts store sales with lag-ridge under an honest `time_split`, and
+forecasts store sales with lag-ridge under `time_split`, and
 recommends catalog items with ALS / item-kNN on a held-out interaction
 split.
 
 ## Data
 
-Three synthetic retail surfaces stitched for harness coverage. Not a
-production merchandising stack.
+Each task has its own generated table and split. The example uses product
+features for purchase and margin, store sales for forecasting, and catalog
+interactions for recommendations.
 
 ## Leakage
 
@@ -41,8 +42,3 @@ python proofs/terrace-retail-mesh/script.py
 `sku-multitask-retail`, `multi-target-underwriting`, `store-sales-forecast`,
 `energy-load-forecast`, `catalog-recs-implicit`,
 `movie-recs-collaborative`.
-
-## Limitations
-
-Three synthetic retail surfaces stitched together. Not a production
-merchandising stack.

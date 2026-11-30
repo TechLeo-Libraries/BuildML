@@ -1,8 +1,7 @@
 # apex-uplift-studio
 
-This script composes `session.causal`, classical `session.fit`, and
-`session.decision` on one synthetic CRM table. It is not a product BuildML
-ships.
+Estimate how a promotion changes spending on synthetic customer records.
+Use a separate conversion model to help decide whom to contact.
 
 Treatment assignment is confounded by RFM features; true spend ATE is about
 1.2. The script declares causal assumptions, estimates promo ATE (AIPW)
@@ -12,7 +11,7 @@ validation only.
 
 ## Data
 
-Synthetic uplift DGP. Not a real CRM extract.
+The generated customer records include purchase history, a promotion indicator, and simulated spending.
 
 ## Leakage
 
@@ -22,9 +21,10 @@ threshold tuned on validation only. Test evaluated after each stage locks.
 
 ## What fails if leakage is ignored
 
-Allocating promo budget on test invents ROI. Skipping assumption
-declaration hides confounding in uplift ATE. Fitting conversion scores on
-the full book invents holdout ROC.
+Choose the promotion budget on validation, then use the test split to
+estimate the policy's return. Declare the causal assumptions before
+estimating the treatment effect. Fit the conversion model on training
+rows so the test AUC describes held-out predictions.
 
 ## How to run
 

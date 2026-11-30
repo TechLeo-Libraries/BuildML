@@ -1,8 +1,8 @@
 # zenith-support-os
 
-This script composes `session.rag`, `session.nlp`, and
-`session.active_learning` on one synthetic support table. It is not a
-product BuildML ships.
+Route synthetic support tickets, look up help articles, and choose which
+additional tickets to label. The example keeps held-out tickets out of the
+labeling loop.
 
 The script retrieves from a knowledge-base corpus (answers never indexed),
 routes free-text tickets with TF-IDF + logistic (validation for selection),
@@ -11,7 +11,7 @@ only.
 
 ## Data
 
-Synthetic KB and tickets. Not a live helpdesk.
+The script uses generated support tickets and a small collection of help articles.
 
 ## Leakage
 
