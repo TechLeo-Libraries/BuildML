@@ -44,6 +44,27 @@ and preprocess strategy are still open.
 
 ## Selection
 
+Native AutoML ranks candidates with a finite score for the selected metric.
+If no candidate has a usable score, check the metric and the validation
+rows before running the search again. For example, use MAE or RMSE when
+scoring a single regression observation because R² is undefined there.
+
+FLAML and AutoGluon select a model using their own validation within the
+Session training partition. With `selection="cv"`, BuildML reports the
+provider's internal score directly. Use `selection="validation"` with a
+Session validation partition to score the selected model on that partition.
+When the requested metric is finite there, BuildML reports it as
+`result.best_score`. Otherwise, it reports the provider's internal score
+and records a warning in `result.warnings`. Use `backend="native"` for
+nested selection.
+
+Before comparing runs, check `result.config["extras"]["best_score_source"]`
+for `session_validation` or `provider_internal`.
+
+AutoGluon uses the Session's declared training weights for fitting and
+internal model selection. Refit an existing AutoGluon model if you need
+it to reflect weights that were declared when you trained it.
+
 Native `refit=False` omits the final refit on all Session training rows and
 leaves `plan.estimator_` unavailable. The ranked result, CV scores and nested
 outer estimates remain available; the fits needed to compute them still run.

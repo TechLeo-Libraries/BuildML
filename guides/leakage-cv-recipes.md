@@ -377,8 +377,11 @@ cv = session.cv_score(
 
 Assign the `weight` role to at most one column. BuildML leaves that column
 out of the features and passes it to the estimator as `sample_weight`.
-Choose an estimator that accepts sample weights. Use nonnegative numeric
-weights with at least one positive value. A row can have weight zero.
+Choose an estimator that accepts sample weights. Use finite, nonnegative
+weights with a finite, positive total for the partition you fit or score.
+A row can have weight zero. In cross-validation, both the training and
+evaluation sides of each fold must have a positive weight total. Check
+the weights alongside the split if a fold fails this check.
 
 ```python
 import pandas as pd
