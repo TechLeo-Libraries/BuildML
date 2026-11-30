@@ -267,12 +267,20 @@ thresholds on validation. Confirm the fixed policy on test.
 `evaluate(...)` returns metrics and diagnostics. `eval_plots(...)`
 requires `buildml[viz]` and produces task-specific plots.
 
-Classification confusion axes follow the fitted classifier's `classes_` order;
-the second fitted class defines binary positives throughout the board. Numeric
-codes such as `2` and `10` retain that order. Calibration ECE is the
-sample-weighted absolute gap in each nonempty quantile bin, matching
-`session.calibration(...)` with the same bin settings. The board records
-`ece_method` and `calibration_bin_counts` beside the score.
+Classification confusion axes follow the fitted classifier's `classes_`
+order. The second fitted class defines the positive class in a binary plot.
+This also applies to numeric class labels such as `2` and `10`.
+
+If you declared a weight column, `session.calibration()` uses it for Brier
+loss. For binary classification, the weights also affect prevalence, the
+reliability curve, and expected calibration error (ECE). Rows with positive
+weight set the quantile boundaries. The report keeps the total weight in
+each bin in the original units. With the same bin settings, the calibration
+panel in `eval_plots()` uses the same bins and error calculation.
+Look for `ece_method` and `calibration_bin_counts` in the board's metrics.
+
+Regenerate saved calibration reports before comparing them with older runs.
+Use the same partition, weights, and bin settings for the comparison.
 
 When a partition contains only one fitted class, ROC and precision-recall
 panels are skipped with reasons. Confusion, calibration and threshold panels

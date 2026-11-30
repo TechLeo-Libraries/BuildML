@@ -223,6 +223,9 @@ on `session.nlp.fit_classifier(backend="embedding")`.
 
 ## Multimodal fusion
 
+Keep the target column separate when you choose numeric, text, image, or
+audio inputs. The loaders use the target as the label.
+
 When `session.dl.fit` omits a module after multimodal loaders, the
 built-in fusion is **concat**. Gated late fusion is available via
 `build_multimodal_fusion(..., fusion="gated")`.

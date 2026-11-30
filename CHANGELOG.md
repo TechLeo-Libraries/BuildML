@@ -36,8 +36,15 @@ from the current release; use the installation guide for current requirements.
   types for encoder replay.
 - EDA reports distinguish unavailable measurements from measured zeros and
   identify the rows analyzed. Exports preserve column names and report fields.
-- Calibration error uses actual quantile-bin counts when tied probabilities
-  produce bins of different sizes.
+- Refit AutoGluon models to apply declared training weights to fitting and
+  model selection. In cross-validation, each training and evaluation side
+  of a fold needs positive total weight.
+- Regenerate calibration reports before comparing them with older runs.
+  Declared weights affect Brier loss, binary calibration error, and the
+  reliability curve. Use the same partition, weights, and bin settings.
+- For data-only checkpoint recovery, keep `data/frame.parquet` as a file.
+  DuckDB and Polars restore the selected directory even when its name
+  contains brackets.
 
 ### Fixed
 
