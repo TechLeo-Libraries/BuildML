@@ -274,20 +274,19 @@ This also applies to numeric class labels such as `2` and `10`.
 If you declared a weight column, `session.calibration()` uses it for Brier
 loss. For binary classification, the weights also affect prevalence, the
 reliability curve, and expected calibration error (ECE). Rows with positive
-weight set the quantile boundaries. The report keeps the total weight in
-each bin in the original units. With the same bin settings, the calibration
-panel in `eval_plots()` uses the same bins and error calculation.
-Look for `ece_method` and `calibration_bin_counts` in the board's metrics.
+weight set the quantile boundaries. Each bin reports its total weight in
+the original units.
 
-Regenerate saved calibration reports before comparing them with older runs.
-Use the same partition, weights, and bin settings for the comparison.
+Use the same bin settings in `session.calibration()` and `eval_plots()` to
+get the same bins and ECE. The plot board records `ece_method` and
+`calibration_bin_counts` in its metrics. Before comparing runs, regenerate
+older reports with the same BuildML version, partition, weights, and bin settings.
 
-When a partition contains only one fitted class, ROC and precision-recall
-panels are skipped with reasons. Confusion, calibration and threshold panels
-remain available when their other requirements hold. Missing target labels or
-labels outside the fitted vocabulary refuse before report replacement or
-export. Saved classifiers retain predictions; newly generated boards use
-these corrected diagnostics. Historical report files are not rewritten.
+When a partition contains only one fitted class, the board explains why it
+skipped the ROC and precision-recall panels. It can still show the confusion,
+calibration, and threshold panels when their requirements are met. If target
+labels are missing or outside the fitted classes, BuildML raises an error
+and leaves the previous report in place.
 
 ---
 

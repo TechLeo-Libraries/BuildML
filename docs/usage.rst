@@ -271,9 +271,9 @@ What to read next
 -----------------
 
 * :doc:`concepts` for roles, leakage, and partitions
-* :doc:`workflow-guide` for the decision path
-* :doc:`quickstart-classical` for the full classical tutorial
-* :doc:`guide-index` for every other domain
+* :doc:`workflow-guide` for help choosing a split and evaluation approach
+* :doc:`classical-end-to-end` to work with categories and save a pipeline
+* :doc:`guide-index` for other workflows
 
 Torch, RAG, and the AI operator attach to the same Session without
 replacing classical APIs. Start from the matching quickstart when you

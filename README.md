@@ -14,9 +14,9 @@ each evaluation fold separate during cross-validation.
 pip install buildml
 ```
 
-Python 3.10 through 3.13. This repository contains BuildML **2.6.4**.
-`pip install buildml` installs the latest published stable release from PyPI.
-Wheels `2.4.0a3`–`2.6.0` cannot `import buildml`; use `>=2.6.1`.
+BuildML supports Python 3.10 through 3.13. PyPI provides the latest stable
+release. If you have a wheel from `2.4.0a3` through `2.6.0`, upgrade to
+`2.6.1` or later to import BuildML.
 The public entry point is `buildml.Session`.
 
 ```python
@@ -53,7 +53,10 @@ When rows are not interchangeable (the same customer twice, a time order),
 use `group_split`, `time_split`, or pass memberships you designed yourself
 with `inject_split`.
 
-Continue with the [BuildML documentation](https://buildml.readthedocs.io/).
+Continue with the [BuildML development docs](https://buildml.readthedocs.io/en/latest/).
+They follow `main` and may describe changes that are still unreleased. See
+the [changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
+for changes in each release.
 
 ---
 
@@ -123,7 +126,7 @@ as they appear.
 | Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/latest/usage.html) |
 | Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/latest/concepts.html) |
 | Plan the steps of a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/latest/workflow-guide.html) |
-| Fit and evaluate a tabular model | [Classical quickstart](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/quickstart-classical.md) |
+| Work with missing values and categories, then save the model | [Classical end-to-end](https://buildml.readthedocs.io/en/latest/classical-end-to-end.html) |
 | See every domain guide | [Guides](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/README.md) |
 | Run a complete workflow and inspect its results | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) |
 

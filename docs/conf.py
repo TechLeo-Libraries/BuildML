@@ -12,6 +12,7 @@
 #
 import importlib
 import sys
+from os import environ
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -115,6 +116,11 @@ myst_heading_anchors = 6
 # a list of builtin themes.
 #
 html_theme = "sphinx_rtd_theme"
+
+if environ.get("READTHEDOCS_VERSION_TYPE") == "tag":
+    tags.add("release_docs")  # noqa: F821 - Sphinx supplies tags.
+else:
+    html_title = "BuildML development documentation"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,

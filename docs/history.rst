@@ -1,10 +1,8 @@
 BuildML 2.x changelog
 ---------------------
 
-Active release notes for BuildML 2.x live in the repository root
-`CHANGELOG.md <https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md>`_.
-This checkout contains ``2.6.4`` (wheel ships
-``operation_index.json`` so a clean PyPI install can import BuildML).
+See the `changelog <https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md>`_
+for changes by version and the list of unreleased changes.
 
 BuildML 1.x archived changelog
 ------------------------------
