@@ -117,7 +117,10 @@ myst_heading_anchors = 6
 #
 html_theme = "sphinx_rtd_theme"
 
-if environ.get("READTHEDOCS_VERSION_TYPE") == "tag":
+if (
+    environ.get("READTHEDOCS_VERSION_TYPE") == "tag"
+    or environ.get("READTHEDOCS_VERSION") == "stable"
+):
     tags.add("release_docs")  # noqa: F821 - Sphinx supplies tags.
 else:
     html_title = "BuildML development documentation"

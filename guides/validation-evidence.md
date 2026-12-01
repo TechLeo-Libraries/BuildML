@@ -11,12 +11,12 @@ that uses it and run an example close to your workload.
 | Installing a release | Install the built wheel outside the checkout and run a Session example on Linux, macOS, and Windows with Python 3.10 through 3.13. |
 | Core workflows | Run the test suite on Linux across the supported Python versions. |
 | Optional backends | Run a broader suite on Linux with CPU Torch. Dedicated jobs exercise AutoGluon, imitation learning, and causal and topology backends with compatible dependencies. |
-| Local serving | Exercise prediction, concurrent requests, and process restart in bounded Windows and Linux tests. See the [backend evidence run](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730587). |
+| Local serving | Exercise prediction, concurrent requests, and process restart in Windows and Linux tests. |
 
-See the [test workflow](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730552)
-for the Python versions, job results, and skips. The
-[release acceptance workflow](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730612)
-records the installed-wheel checks.
+The [test run](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730552),
+[backend checks](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730587), and
+[installed-wheel checks](https://github.com/TechLeo-Libraries/BuildML/actions/runs/42520730612)
+from 8 November 2026 show the versions, results, and skips for one revision.
 
 ## Check your environment
 

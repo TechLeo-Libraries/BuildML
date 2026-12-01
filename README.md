@@ -53,10 +53,10 @@ When rows are not interchangeable (the same customer twice, a time order),
 use `group_split`, `time_split`, or pass memberships you designed yourself
 with `inject_split`.
 
-Continue with the [BuildML development docs](https://buildml.readthedocs.io/en/latest/).
-They follow `main` and may describe changes that are still unreleased. See
-the [changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
-for changes in each release.
+Use the [stable docs](https://buildml.readthedocs.io/en/stable/) for the
+current PyPI release. The [development docs](https://buildml.readthedocs.io/en/latest/)
+follow `main`. See the [changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
+for changes by version.
 
 ---
 
@@ -121,7 +121,7 @@ as they appear.
 
 ## Where to go next
 
-| I want to… | Open |
+| I want to… | Development guides and examples |
 | --- | --- |
 | Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/latest/usage.html) |
 | Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/latest/concepts.html) |
@@ -130,10 +130,10 @@ as they appear.
 | See every domain guide | [Guides](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/README.md) |
 | Run a complete workflow and inspect its results | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) |
 
-Classical `session.fit` / `session.evaluate` stay first-class. Domain
-work uses namespaced facades (`session.anomaly.*`, `session.forecast.*`,
-…). Flat domain aliases still run and warn until BuildML 3.0. The
-stability note is in [`docs/stability.md`](https://github.com/TechLeo-Libraries/BuildML/blob/main/docs/stability.md).
+Use `session.fit()` and `session.evaluate()` for tabular models. For
+forecasting and anomaly detection, use `session.forecast` and
+`session.anomaly`. See the [stability policy](https://github.com/TechLeo-Libraries/BuildML/blob/main/docs/stability.md)
+for the older method names and their deprecation schedule.
 
 ---
 
@@ -161,9 +161,12 @@ upstream wheels. Check a domain's capability matrix, such as
 
 ## Save, reload, and trust
 
-A checkpoint stores the data workflow (table, roles, split, history,
-optional preprocess plans). A pipeline bundle stores fitted plans and the
-estimator. They do not embed each other.
+A checkpoint stores the table, column roles, split, history, and any saved
+preprocessing plans. A pipeline bundle stores fitted plans and the model
+so you can score new rows.
+
+Pass `trusted=True` only for files you created or whose source and contents
+you trust. This example loads the checkpoint it just saved.
 
 ```python
 import pandas as pd
@@ -181,11 +184,8 @@ restored = Session.checkpoint_load("artifacts/checkpoint", trusted=True)
 session.save_pipeline("artifacts/pipeline", evaluate_partition="test")
 ```
 
-Pickle / joblib / torch loaders default to `trusted=False` and refuse until
-you pass `trusted=True` for an artifact you created or fully trust. A hash
-in the manifest can catch tampering after save. It cannot make an
-attacker-controlled file safe. Prefer JSON sidecars, parquet, or
-`checkpoint_load(..., data_only=True)` when provenance is unclear.
+The manifest records hashes that can detect changes to saved files. To
+load just the saved table, use `checkpoint_load(..., data_only=True)`.
 
 With the optional AI operator, review the proposed tools and data to be
 sent before confirming execution. See the
