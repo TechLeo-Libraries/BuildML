@@ -53,9 +53,15 @@ only what the workflow uses.
    * - Polars / DuckDB
      - ``buildml[engines]``
      - engine adapters for ingest and prep
-   * - Search / AutoML
-     - ``buildml[optuna]``, ``[automl]``
-     - Optuna; native AutoML
+   * - Native AutoML
+     - ``buildml``
+     - Built-in search over model families and preprocessing
+   * - Optuna search
+     - ``buildml[optuna]`` or ``buildml[automl]``
+     - Optuna
+   * - AutoML with FLAML or AutoGluon
+     - ``buildml[automl-industry]``
+     - Provider dependencies where supported
    * - Imbalance resample
      - ``buildml[imbalanced]``
      - imbalanced-learn
@@ -91,7 +97,7 @@ only what the workflow uses.
      - engines + imbalanced + eda + excel + dashboard + optuna + automl
    * - Optional backend collection
      - ``buildml[production]``
-     - best-effort industry extras (markers skip known-broken wheels)
+     - Optional backends selected for your Python version and operating system
 
 Methods name the missing extra when an optional dependency is absent
 (for example ``pip install 'buildml[optuna]'``).
@@ -99,8 +105,9 @@ Methods name the missing extra when an optional dependency is absent
 If an extra fails to install
 ----------------------------
 
-``buildml[production]`` is best-effort. It is not a guarantee that every
-nested industry wheel installs on every platform.
+``buildml[production]`` collects optional backends. Python version, operating
+system, and the availability of upstream wheels determine which backends
+it installs.
 
 On **Python 3.13**, especially Windows, some nested pins are skipped
 with environment markers when upstream wheels are missing or broken

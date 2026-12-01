@@ -92,62 +92,32 @@ print(restored.model_card.lineage.get("plans_present"))
 restored.save_model("artifacts/model_only")
 ```
 
-`data_only=True` on load discards prior workflow semantics. Use it when
-you want the frame without replaying history.
+With `data_only=True`, you get a fresh Session with the values saved in the
+checkpoint. If you saved after scaling, those values are already scaled.
+Assign roles and create a new split before fitting. To redo preprocessing,
+start from the original input data.
 
 ---
 
 ## Use case: predict_from_pipeline on new rows
 
+Use the pipeline saved in the preceding example. Pass a frame with the raw
+feature columns so the pipeline can apply its fitted preprocessing before
+predicting. Pass `trusted=True` only for a pipeline you created or fully trust.
+
 ```python
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-
-from buildml import Session
-
-frame = pd.DataFrame(
-    {
-        "age": [21, None, 35, 40, 29, 33, 52, 47],
-        "income": [40, 55, 60, 80, 50, 70, 90, 65],
-        "approved": [0, 1, 0, 1, 0, 1, 1, 0],
-    }
-)
-
-session = (
-    Session.ingest(frame)
-    .set_roles({"age": "feature", "income": "feature", "approved": "target"})
-    .split(test_size=0.25, stratify=True, random_state=0)
-    .impute(strategy="median")
-    .scale(method="standard")
-)
-
-session.checkpoint_save(
-    "artifacts/checkpoint",
-    sidecar_layout="auto",
-    sidecar_partition_rows=25_000,
-    sidecar_compression="zstd",
-)
-
-restored = Session.checkpoint_load("artifacts/checkpoint", trusted=True)
-print(restored.reattach_result.status)
-
-restored.fit(LogisticRegression(max_iter=500), task="classification")
-restored.save_pipeline("artifacts/pipeline", evaluate_partition="test")
-print(restored.model_card.lineage.get("plans_present"))
-
-# Estimator-only (no plans): prefer pipeline when prep must travel:
-restored.save_model("artifacts/model_only")
-
 from buildml.pipeline import predict_from_pipeline
 
-holdout = restored.partition("test")
+new_rows = pd.DataFrame({"age": [31, None], "income": [68, 85]})
 scored = predict_from_pipeline(
     "artifacts/pipeline",
-    holdout,
+    new_rows,
     return_proba=True,
     trusted=True,
 )
-print(scored)
+print(scored.predictions)
+print(scored.probabilities)
 ```
 
 Schema mismatches raise clearly. Resample plans do not synthesize

@@ -53,7 +53,7 @@ example; detailed guides cover additional use cases, errors, and related methods
 
 .. toctree::
    :maxdepth: 1
-   :caption: Classical deep guides
+   :caption: Detailed guides by task
 
    classical-end-to-end
    leakage-cv-recipes

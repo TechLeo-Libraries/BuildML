@@ -21,8 +21,8 @@ for the prediction task requires knowledge of the data.
 The same Session hosts forecasting, NLP, graph and knowledge graphs, RAG,
 Torch, and other domains. Some paths work with the core installation;
 others require extras. See :doc:`installation` for each backend's requirements.
-Classical ``fit`` / ``evaluate`` stay first-class. Domain work uses
-``session.<domain>.*``.
+Use ``session.fit`` and ``session.evaluate`` for tabular models. For
+forecasting and retrieval, use ``session.forecast`` and ``session.rag``.
 
 Scope and limitations
 ---------------------

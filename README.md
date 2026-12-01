@@ -58,11 +58,11 @@ When rows are not interchangeable (the same customer twice, a time order),
 use `group_split`, `time_split`, or pass memberships you designed yourself
 with `inject_split`.
 
-Docs: [buildml.readthedocs.io](https://buildml.readthedocs.io/)
+For the published release, see the [BuildML 2.6.4 docs](https://buildml.readthedocs.io/en/stable/).
 
 ---
 
-## What the Session protects
+## Cross-validation and model search
 
 Fit-capable preparation and `fit` learn from training rows. Validation and test
 receive the frozen plans. Cross-validation and search draw folds from the
@@ -130,28 +130,28 @@ knowledge of your data and the problem you are solving.
 
 | I want to… | Open |
 | --- | --- |
-| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/latest/usage.html) |
-| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/latest/concepts.html) |
-| Follow the order as a decision path | [Workflow guide](https://buildml.readthedocs.io/en/latest/workflow-guide.html) |
-| Work a full classical tutorial | [Classical quickstart](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/quickstart-classical.md) |
-| See every domain guide | [Guides](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/README.md) |
-| Confirm a domain actually runs | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) |
+| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/stable/usage.html) |
+| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/stable/concepts.html) |
+| Plan a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/stable/workflow-guide.html) |
+| Work with missing values and save a pipeline | [Classical end-to-end](https://buildml.readthedocs.io/en/stable/classical-end-to-end.html) |
+| Find a guide for my task | [Guide index](https://buildml.readthedocs.io/en/stable/guide-index.html) |
+| Run a complete workflow | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/v2.6.4/proofs/README.md) |
 
-Classical `session.fit` / `session.evaluate` stay first-class. Domain
-work uses namespaced facades (`session.anomaly.*`, `session.forecast.*`,
-…). Flat domain aliases still run and warn until BuildML 3.0. The
-stability note is in [`docs/stability.md`](https://github.com/TechLeo-Libraries/BuildML/blob/main/docs/stability.md).
+Use `session.fit()` and `session.evaluate()` for tabular models. For
+forecasting and anomaly detection, use `session.forecast` and
+`session.anomaly`. See the [stability policy](https://buildml.readthedocs.io/en/stable/stability.html)
+for the older method names and their deprecation schedule.
 
 ---
 
 ## Optional extras
 
-`pip install buildml` stays light: numpy, pandas, pyarrow, scikit-learn.
+The core install includes NumPy, pandas, PyArrow, and scikit-learn.
 Plotting, Torch, the local EDA app, and industry backends are extras.
 Core RAG supports hashing embeddings, BM25, and a NumPy index; install
 `buildml[rag]` for sentence-transformer embeddings and reranking.
 Install what the job needs. The
-[installation guide](https://buildml.readthedocs.io/en/latest/installation.html)
+[installation guide](https://buildml.readthedocs.io/en/stable/installation.html)
 lists them by job.
 
 ```bash
@@ -159,19 +159,21 @@ pip install "buildml[torch]"
 pip install "buildml[dashboard]"
 ```
 
-`buildml[production]` is a best-effort bundle of domain depth. It is not a
-promise that every nested industry wheel installs on every machine. On
-Python 3.13, especially Windows, some pins are skipped when upstream
-wheels are missing. Ask the domain (`session.automl.capability_matrix()`)
-or, from a checkout, run `python scripts/probe_industry_extras.py`.
+`buildml[production]` installs optional backends. Availability depends on
+your Python version, operating system, and upstream wheels. Use a domain's
+capability matrix, such as `session.automl.capability_matrix()`, to see
+what your installation supports.
 
 ---
 
 ## Save, reload, and trust
 
-A checkpoint stores the data workflow (table, roles, split, history,
-optional preprocess plans). A pipeline bundle stores fitted plans and the
-estimator. They do not embed each other.
+A checkpoint stores the table, column roles, split, history, and any saved
+preprocessing plans. A pipeline bundle stores fitted plans and the model
+so you can score new rows.
+
+Pass `trusted=True` only for files you created or whose source and contents
+you trust. This example loads the checkpoint it just saved.
 
 ```python
 import pandas as pd
@@ -189,17 +191,13 @@ restored = Session.checkpoint_load("artifacts/checkpoint", trusted=True)
 session.save_pipeline("artifacts/pipeline", evaluate_partition="test")
 ```
 
-Pickle / joblib / torch loaders default to `trusted=False` and refuse until
-you pass `trusted=True` for an artifact you created or fully trust. A hash
-in the manifest can catch tampering after save. It cannot make an
-attacker-controlled file safe. Prefer JSON sidecars, parquet, or
-`checkpoint_load(..., data_only=True)` when provenance is unclear.
+The manifest records hashes that can detect changes to saved files. To
+load just the saved table, use `checkpoint_load(..., data_only=True)`.
 
-The AI operator (`buildml[ai]`) is propose, then confirm, then execute,
-with a closed tool list. Pattern checks on prompts are a best-effort layer,
-not a proof against injection. Details live in
-[artifacts](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/artifacts-checkpoints-bundles.md) and
-[AI operator safety](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/ai-operator-safety.md).
+With the optional AI operator, review the proposed tools and data to be
+sent before confirming execution. See the
+[AI operator guide](https://buildml.readthedocs.io/en/stable/ai-operator-safety.html)
+for confirmation, data sharing, and prompt-handling limits.
 
 ---
 

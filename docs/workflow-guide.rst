@@ -66,10 +66,10 @@ alone.
 
 The plotting examples require ``pip install "buildml[viz]"``.
 
-Run EDA after roles are assigned. Prefer training or development
-evidence for choices. Reserve final test interpretation. A full-dataset
-report is descriptive. It is not automatically valid model-selection
-evidence.
+Run EDA after assigning roles and splitting the data. Use the training
+summary when choosing features or transformations. The report also compares
+training and test distributions for drift. Review that section after you've
+settled on the model and preprocessing.
 
 .. code-block:: python
 
@@ -90,9 +90,6 @@ evidence.
        html_format="research",
    )
    # Live app: session.eda_app(port=8765)  # needs buildml[dashboard]
-
-The descriptive findings use the training partition. The drift section
-still compares training and test distributions and reports that scope.
 
 Read each finding's evidence, partition, denominator, severity, and
 limit. Investigate collection errors before you treat a statistical

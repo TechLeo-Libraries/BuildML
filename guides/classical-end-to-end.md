@@ -4,22 +4,17 @@
 pip install buildml
 ```
 
-This guide covers a complete classical workflow: a table with missing values, roles, a split, training-only
-preparation, a model, validation choices, test metrics, and a pipeline
-bundle. The short version is [quickstart-classical](quickstart-classical.md).
-Fold-local CV is [leakage and recipes](leakage-cv-recipes.md).
-Runnable script: [`examples/classical_loan_loop.py`](../examples/classical_loan_loop.py)
-(120 rows, calibration and threshold on validation). The snippet below
-is a short table so you can read every cell.
+Work through a tabular model from missing values to a saved pipeline. See
+the [classical quickstart](quickstart-classical.md) for a first fit, and
+[leakage and recipes](leakage-cv-recipes.md) for cross-validation.
+The [runnable script](../examples/classical_loan_loop.py) also shows
+calibration and threshold selection on validation rows.
 
 `session.fit` and `session.evaluate` remain supported. The corresponding
 `session.classical` methods call the same implementation.
 
-This order prevents preprocessing from learning statistics from holdout rows. Roles identify each column's purpose;
-choose them according to how the model will be used. The split exists before any fit-capable step.
-Preparation learns on train and freezes plans. Validation is for choices.
-Test is for a fixed policy. `assert_can_fit("train")` backs impute, encode,
-scale, resample, and `fit`. Skip the split and the call fails.
+Assign roles and split the data before fitting preprocessing or a model.
+Use validation to make choices, then score the final choice on test.
 
 [Concepts](../docs/concepts.rst) · [workflow guide](../docs/workflow-guide.rst)
 
@@ -27,18 +22,28 @@ scale, resample, and `fit`. Skip the split and the call fails.
 
 ## Use case A: Loan approval with missing ages
 
+This example uses 80 synthetic rows. Use the training summary when
+choosing features. The EDA report also compares training and test data
+for drift. Review that section after settling on the model and preprocessing.
+
 ```python
+import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 from buildml import Session
 
+rng = np.random.default_rng(42)
+n_rows = 80
+age = rng.integers(21, 68, n_rows).astype(float)
+age[::8] = np.nan
+income = rng.integers(30, 100, n_rows)
 frame = pd.DataFrame(
     {
-        "age": [21, None, 35, 40, 29, 33, 52, 47, 31, None, 44, 38],
-        "income": [40, 55, 60, 80, 50, 70, 90, 65, 48, 72, 88, 61],
-        "region": ["N", "S", "N", "W", "S", "N", "W", "S", "N", "S", "W", "N"],
-        "approved": [0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0],
+        "age": age,
+        "income": income,
+        "region": rng.choice(["N", "S", "W"], n_rows),
+        "approved": (income + rng.normal(0, 18, n_rows) > 60).astype(int),
     }
 )
 
@@ -58,9 +63,8 @@ session.split(
     random_state=42,
 )
 
-# Read-only first: findings do not mutate the frame.
-eda = session.eda(include_plots=False)
-print(eda.findings[0].title if eda.findings else "no findings")
+eda = session.eda(partition="train", include_plots=False)
+print("Training rows analyzed:", eda.overview["analysis_rows"])
 
 session.impute(strategy="median")
 session.encode(method="onehot")
@@ -78,8 +82,9 @@ print(val.metrics, test.metrics)
 session.save_pipeline("artifacts/loan_pipeline", evaluate_partition="test")
 ```
 
-**Why this order:** median age and one-hot levels come from train. Validation
-informs threshold / feature choices; test scores the frozen policy once.
+The example prints validation and test metrics, then saves an evaluation
+report and pipeline under `artifacts/`. Both the imputation value and
+the one-hot categories come from the training rows.
 
 ---
 
