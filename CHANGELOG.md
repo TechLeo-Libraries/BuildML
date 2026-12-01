@@ -206,8 +206,6 @@ from the current release; use the installation guide for current requirements.
 - **Sphinx API inventory.** Enum members and schema fields in
   `buildml.core.types` are documented once (member/field docstrings), so the
   package reference no longer emits duplicate-object warnings.
-  Contributor notes `pypi-2x-publish` and `session-facade-migration` sit on a
-  hidden toctree so Read the Docs links resolve without a sidebar entry.
 
 ## [2.5.0] - 2026-08-06
 
@@ -307,8 +305,6 @@ catalog file; version 2.6.1 corrected the packaging issue.
 - **Domain-variable shadow warning.** Accessing a facade when the Session is
   bound to a domain-named local (`rag = Session()`) emits a one-shot
   `UserWarning` (prefer `session = Session()`).
-- **PyPI 2.x publish checklist.** Added `docs/pypi-2x-publish.md` covering
-  publisher configuration, project ownership, and distribution validation.
 
 ### Changed
 
@@ -319,7 +315,7 @@ catalog file; version 2.6.1 corrected the packaging issue.
   deferred to BuildML 3.0.
 - **Facades are the supported domain API for 2.4.x.** Flat aliases remain
   supported-but-deprecated until 3.0. Documented in README, `docs/stability.md`,
-  `docs/session-facade-migration.md`, `docs/pypi-2x-publish.md`, and CONTRIBUTING.
+  `docs/session-facade-migration.md`, and CONTRIBUTING.
 - **Teaching content prefers facades.** Examples, guides, proof READMEs, docs
   sources, and explain concepts/beginner/overlays teach `session.<domain>.*` as
   the primary domain path; classical chains may stay flat. See
