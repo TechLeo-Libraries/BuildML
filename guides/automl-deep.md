@@ -6,14 +6,14 @@ pip install buildml
 # FLAML / AutoGluon: pip install "buildml[automl-industry]"
 ```
 
-AutoML searches over model families and preprocessing strategies. By
-default, it ranks candidates with cross-validation on the training
+AutoML searches over model families and preprocessing strategies. The
+default native search ranks candidates with cross-validation on the training
 partition. Once you have chosen a model, evaluate it with
 `session.automl.evaluate(partition="test")`.
 
 Start from raw rows. If you already fitted imputation, encoding, or
 scaling on the whole training partition, passing a recipe still raises
-`LeakageError`. Use the native backend for nested cross-validation and
+`LeakageError`. Use native search for nested cross-validation and
 fold-local recipes. FLAML and AutoGluon handle their own preprocessing
 within the training partition.
 
@@ -44,35 +44,24 @@ and preprocess strategy are still open.
 
 ## Selection
 
-Native AutoML ranks candidates with a finite score for the selected metric.
-If no candidate has a usable score, check the metric and the validation
-rows before running the search again. For example, use MAE or RMSE when
-scoring a single regression observation because R² is undefined there.
+### Native and Optuna
 
-FLAML and AutoGluon select a model using their own validation within the
-Session training partition. With `selection="cv"`, BuildML reports the
-provider's internal score directly. Use `selection="validation"` with a
-Session validation partition to score the selected model on that partition.
-When the requested metric is finite there, BuildML reports it as
-`result.best_score`. Otherwise, it reports the provider's internal score
-and records a warning in `result.warnings`. Use `backend="native"` for
-nested selection.
+| `selection` | What it does |
+| --- | --- |
+| `cv` (default) | Ranks candidates by their mean score across folds from the training partition. |
+| `nested` | Ranks candidates the same way as `cv` and uses outer folds to estimate the performance of the full selection procedure. |
+| `validation` | Ranks candidates on the Session validation partition. Create that partition when you split the data. |
 
-Before comparing runs, check `result.config["extras"]["best_score_source"]`
-for `session_validation` or `provider_internal`.
+BuildML ranks candidates with a finite score. If none have one, check the
+metric and the rows used for scoring. For example, use MAE or RMSE to score
+a single regression observation because R² is undefined there.
 
-AutoGluon uses the Session's declared training weights for fitting and
-internal model selection. Refit an existing AutoGluon model if you need
-it to reflect weights that were declared when you trained it.
-
-Native `refit=False` omits the final refit on all Session training rows and
-leaves `plan.estimator_` unavailable. The ranked result, CV scores and nested
-outer estimates remain available; the fits needed to compute them still run.
+With `refit=False`, the search runs the fits it needs for ranking and outer
+estimates, then skips the final fit on all training rows. `plan.estimator_`
+is unavailable.
 An existing classical `fit_result` is preserved. AutoML evaluation and bundle
 export require a fitted winner belonging to the active plan. After a later
 classical `fit`, use classical evaluation or run AutoML again with `refit=True`.
-This contract is qualified for native search; FLAML and AutoGluon retain their
-backend-specific training and winner attachment behavior.
 
 Nested outer estimates repeat the configured grid, randomized, evolutionary or
 Optuna search, including recipe and ensemble options, within each outer-training
@@ -96,12 +85,6 @@ Declared sample weights apply to fitting and evaluation in both loops. The
 reported outer mean and spread summarize the weighted metric within each fold;
 they are not a single pooled metric over every outer-evaluation row.
 
-| Mode | Ranking evidence | When |
-| --- | --- | --- |
-| `cv` (default) | Train-fold CV means | Initial selection; use outer folds for a post-selection estimate |
-| `nested` | Outer train folds after inner selection | Stronger post-selection estimate |
-| `validation` | Session validation partition | Needs `validation_size` |
-
 ```python
 import pandas as pd
 from sklearn.datasets import make_classification
@@ -119,6 +102,23 @@ result = session.automl.run(n_trials=12, cv=3, selection="cv", random_state=0)
 board = result.leaderboard()
 print(board.head())
 ```
+
+### FLAML and AutoGluon
+
+FLAML and AutoGluon select a model using their own validation within the
+Session training partition. `selection` controls the score BuildML reports
+for that model. With `selection="cv"`, BuildML reports the provider score.
+With `selection="validation"`, BuildML scores the chosen model on the Session
+validation partition, which must already exist. If the model gets a finite
+score there, BuildML returns it as `result.best_score`. Otherwise, it returns
+the provider score and adds a warning to `result.warnings`.
+
+Before comparing runs, check `result.config["extras"]["best_score_source"]`
+for `session_validation` or `provider_internal`.
+
+AutoGluon uses the Session's declared training weights to fit and select
+models. If you trained a model in a version that ignored those weights,
+refit it using the same weight column.
 
 ## Leakage
 

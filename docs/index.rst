@@ -7,7 +7,15 @@ together. Start with tabular classification or regression, then use a
 domain guide when you need forecasting, AutoML, text, retrieval, or Torch.
 
 Install BuildML with ``pip install buildml`` on Python 3.10 through 3.13.
-These docs cover version 2.6.4.
+
+.. only:: release_docs
+
+   This documentation covers BuildML |release|.
+
+.. only:: not release_docs
+
+   This site follows BuildML development on GitHub. Some changes described here
+   may still be unreleased. See the :doc:`changelog <history>` for your version.
 
 Start here
 ==========

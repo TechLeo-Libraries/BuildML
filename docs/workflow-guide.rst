@@ -62,9 +62,10 @@ split, check that evaluation rows come after training rows.
 
 The plotting examples require ``pip install "buildml[viz]"``.
 
-Run EDA after assigning roles. Inspect the training partition when
-choosing features or transformations. Save test results for evaluating
-the finished model.
+Run EDA after assigning roles and splitting the data. Use the training
+summary when choosing features or transformations. The report also compares
+training and test distributions for drift. Review that section after you've
+settled on the model and preprocessing.
 
 .. code-block:: python
 
@@ -85,9 +86,6 @@ the finished model.
        html_format="research",
    )
    # Live app: session.eda_app(port=8765)  # needs buildml[dashboard]
-
-The descriptive findings use the training partition. The drift section
-still compares training and test distributions and reports that scope.
 
 Check which rows each finding covers and how many observations it uses.
 An unexpected association is a reason to look at how the data was

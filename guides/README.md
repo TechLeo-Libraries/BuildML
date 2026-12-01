@@ -16,7 +16,7 @@ Apache-2.0 · [TechLeo-Libraries/BuildML](https://github.com/TechLeo-Libraries/B
 | --- | --- | --- |
 | 1 | [Installation](../docs/installation.rst), then [a first Session](../docs/usage.rst) | Install BuildML and fit your first model |
 | 2 | [Concepts](../docs/concepts.rst) and the [workflow guide](../docs/workflow-guide.rst) | Choose a split and decide what to evaluate |
-| 3 | [Classical quickstart](quickstart-classical.md), then [leakage and recipes](leakage-cv-recipes.md) | Prepare data with missing values and fit preprocessing inside each cross-validation fold |
+| 3 | [Classical end-to-end](classical-end-to-end.md), then [leakage and recipes](leakage-cv-recipes.md) | Handle missing values and categories, save a pipeline, and learn how to fit preprocessing inside each cross-validation fold |
 
 If machine-learning vocabulary is new, start a Session and run
 `session.learn()`, then `session.explain("split")`. The
@@ -123,18 +123,6 @@ contains longer workflows that save their results.
 - [Features / boundaries](../docs/features.rst)
 - [Sphinx package API](../docs/package.rst)
 - Runnable example scripts: [`examples/`](https://github.com/TechLeo-Libraries/BuildML/tree/main/examples)
-
-## What these pages do not cover
-
-Each domain guide lists supported methods, prerequisites, and limitations.
-Consult the API reference or `session.explain` for parameter details.
-The library does not assess legal compliance or infer causal identification
-from exploratory associations. Hosting infrastructure and foundation-model
-pretraining require separate systems.
-
-Check the stability policy and release notes when using experimental methods.
-
----
 
 ## Example scripts and end-to-end checks
 

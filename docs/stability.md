@@ -1,11 +1,9 @@
 # BuildML 2.x API stability policy
 
-BuildML **2.6.4** continues the stable Session 2.x line (first stable was
-**2.4.0**). This repo is **2.6.4**. `pip install buildml` selects the latest
-published stable release on [PyPI](https://pypi.org/project/buildml/). Wheels
-**2.4.0a3–2.6.0** omit `operation_index.json` and cannot import; install
-**2.6.1 or later**. This policy describes supported APIs,
-deprecation rules, and dependency availability.
+This policy covers the supported Session APIs, deprecations, and optional
+backends in BuildML 2.x. See the
+[changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
+for changes in each release.
 
 ## What “stable” means here
 
