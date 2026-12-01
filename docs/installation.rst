@@ -49,9 +49,15 @@ Choose the extra for the workflow you want to run.
    * - Polars / DuckDB
      - ``buildml[engines]``
      - engine adapters for ingest and prep
-   * - Search / AutoML
-     - ``buildml[optuna]``, ``[automl]``
-     - Optuna; native AutoML
+   * - Native AutoML
+     - ``buildml``
+     - Built-in search over model families and preprocessing
+   * - Optuna search
+     - ``buildml[optuna]`` or ``buildml[automl]``
+     - Optuna
+   * - AutoML with FLAML or AutoGluon
+     - ``buildml[automl-industry]``
+     - Provider dependencies where supported
    * - Imbalance resample
      - ``buildml[imbalanced]``
      - imbalanced-learn
@@ -87,7 +93,7 @@ Choose the extra for the workflow you want to run.
      - engines + imbalanced + eda + excel + dashboard + optuna + automl
    * - Optional backend collection
      - ``buildml[production]``
-     - best-effort industry extras (markers skip known-broken wheels)
+     - Optional backends selected for your Python version and operating system
 
 Methods name the missing extra when an optional dependency is absent
 (for example ``pip install 'buildml[optuna]'``).

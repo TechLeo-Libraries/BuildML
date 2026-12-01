@@ -114,8 +114,11 @@ print(restored.model_card.lineage.get("plans_present"))
 restored.save_model("artifacts/model_only")
 ```
 
-Use `data_only=True` to read the original `data/frame.parquet` file into
-a fresh Session. Assign roles and create a new split before fitting.
+With `data_only=True`, you get a fresh Session with the values saved in
+`data/frame.parquet`. If you saved after scaling, those values are already
+scaled. Assign roles and create a new split before fitting. To redo
+preprocessing, start from the original input data.
+
 DuckDB and Polars use the checkpoint directory you pass, including names
 with brackets.
 

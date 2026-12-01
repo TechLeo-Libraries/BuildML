@@ -28,9 +28,17 @@ Use Polars or DuckDB for ingest and supported preparation steps. Budget
 memory for any rows and columns you pass to a scikit-learn estimator,
 which works on materialized data.
 
-This documentation covers version 2.6.4 of the Session 2.x line. Published
-releases are available on `PyPI <https://pypi.org/project/buildml/>`_. See :doc:`stability` and
-:doc:`session-facade-migration` for the public API policy.
+.. only:: release_docs
+
+   This documentation covers BuildML |release|.
+
+.. only:: not release_docs
+
+   These pages follow BuildML development. For the current PyPI release,
+   use the `stable documentation <https://buildml.readthedocs.io/en/stable/>`_.
+
+See :doc:`stability` and :doc:`session-facade-migration` for the public API
+and deprecation policy.
 
 Start with :doc:`usage` or find a tutorial in :doc:`guide-index`.
 

@@ -33,14 +33,12 @@ for changes in each release.
 5. **Supported API groups.** Classical ingest / roles / split / preprocess /
    fit / evaluate / CV / search, checkpoint / pipeline bundles, domain facades,
    and `*_capability_matrix` names are supported in 2.6.x.
-6. **Proofs and CI smoke** (`python -m proofs._lib.run_all --smoke`) must stay
-   green for these API groups. Smoke fails on unexpected `skipped_missing_extra` /
-   `partial` result statuses (use `--allow-skip` only for local investigation).
-7. **Namespaced Session facades.** For domains, facades are the supported public
-   API (`session.<domain>.*`). Flat domain actions still work and emit
-   `DeprecationWarning` until **BuildML 3.0**. Classical core stays dual and
-   first-class with no warnings. Details:
-   [`docs/session-facade-migration.md`](session-facade-migration.md).
+6. **Domain methods.** Use `session.<domain>.*` for domain workflows.
+   The older flat domain names still work and emit `DeprecationWarning`
+   until **BuildML 3.0**. Classical methods such as `fit` and `evaluate`
+   are available directly on the Session and through `session.classical`.
+   See the
+   [migration guide](session-facade-migration.md).
    Discovery exposes `stability_tier` (`core` | `domain` | `experimental`) and
    `preferred_path`.
 

@@ -15,7 +15,9 @@ Install BuildML with ``pip install buildml`` on Python 3.10 through 3.13.
 .. only:: not release_docs
 
    This site follows BuildML development on GitHub. Some changes described here
-   may still be unreleased. See the :doc:`changelog <history>` for your version.
+   may still be unreleased. For the current PyPI release, use the
+   `stable documentation <https://buildml.readthedocs.io/en/stable/>`_.
+   See the :doc:`changelog <history>` for changes by version.
 
 Start here
 ==========
