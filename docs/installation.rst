@@ -5,11 +5,8 @@ BuildML supports Python 3.10 through 3.13.
 
 .. important::
 
-   **Default install:** ``pip install buildml`` installs Session **2.6.x**
-   (Apache-2.0). The command selects the latest published stable release.
-   This checkout contains version ``2.6.3``. Wheels ``2.4.0a3``–``2.6.0``
-   omit ``operation_index.json`` and cannot ``import buildml``; install
-   ``buildml>=2.6.1``. Verify the installation with::
+   Wheels ``2.4.0a3`` through ``2.6.0`` omit ``operation_index.json``.
+   Upgrade to ``2.6.1`` or later to import BuildML. Verify the installation with::
 
       python -c "from buildml import Session; print(Session)"
 
@@ -21,10 +18,10 @@ Install from PyPI
 
 .. code-block:: console
 
-   pip install buildml
+   pip install "buildml==2.6.4"
 
-That is the current stable Session line. Optional extras append the same
-way, for example ``pip install "buildml[torch]"``.
+To install an extra for this release, include it before the version pin.
+For example, run ``pip install "buildml[torch]==2.6.4"``.
 
 To install the current development version from GitHub:
 

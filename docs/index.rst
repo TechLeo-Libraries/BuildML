@@ -12,9 +12,9 @@ fitting require a split.
 Cross-validation can fit preprocessing separately within each fold. Teaching
 methods and reports explain the operations recorded in the Session.
 
-Install with ``pip install buildml`` (Python 3.10 through 3.13). This repo
-contains BuildML 2.6.3. The install command selects the latest published
-stable release from PyPI.
+This documentation covers BuildML |release| on Python 3.10 through 3.13.
+See :doc:`installation` to install this release. For upcoming changes, see
+the `development docs <https://buildml.readthedocs.io/en/latest/>`_.
 
 Start here
 ==========
