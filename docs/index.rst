@@ -1,20 +1,23 @@
 BuildML
 =======
 
-BuildML is a Python machine-learning library. One object holds your
-data, the train / validation / test split, preprocessing, the model, and
-the history of what you ran. That object is :class:`buildml.Session`.
-The core path is classification and regression. The same object also
-runs forecasting, AutoML, fairness, recommenders, RAG, graphs, NLP,
-Torch, and other documented domains. Train-fitted preprocessing and model
-fitting require a split.
+Train and evaluate machine-learning models in a :class:`buildml.Session`,
+which keeps your data, splits, preprocessing, fitted model, and run history
+together. Start with tabular classification or regression, then use a
+domain guide when you need forecasting, AutoML, text, retrieval, or Torch.
 
-Cross-validation can fit preprocessing separately within each fold. Teaching
-methods and reports explain the operations recorded in the Session.
+Install BuildML with ``pip install buildml`` on Python 3.10 through 3.13.
 
-This documentation covers BuildML |release| on Python 3.10 through 3.13.
-See :doc:`installation` to install this release. For upcoming changes, see
-the `development docs <https://buildml.readthedocs.io/en/latest/>`_.
+.. only:: release_docs
+
+   This documentation covers BuildML |release|.
+
+.. only:: not release_docs
+
+   This site follows BuildML development on GitHub. Some changes described here
+   may still be unreleased. For the current PyPI release, use the
+   `stable documentation <https://buildml.readthedocs.io/en/stable/>`_.
+   See the :doc:`changelog <history>` for changes by version.
 
 Start here
 ==========
@@ -24,13 +27,9 @@ Start here
 #. **Understand the main concepts**: :doc:`concepts`
 #. **Plan a modeling workflow**: :doc:`workflow-guide`
 
-After that, open the :doc:`guide-index` when you need a domain tutorial, or
-:doc:`features` when you need a map of what is shipped. The Markdown files
-under ``guides/`` are the source for those tutorials. Sphinx includes them
-so this site and GitHub stay on the same text.
-
-Legacy 1.x remains available under ``pip install "buildml==1.0.9"`` and as
-``buildml/_legacy/`` for reference. New work uses Session. See :doc:`legacy`.
+Find tutorials by task in the :doc:`guide-index`. See :doc:`features` to
+check which workflows and backends are available. If you are maintaining
+a BuildML 1.x application, see :doc:`legacy`.
 
 .. toctree::
    :maxdepth: 1

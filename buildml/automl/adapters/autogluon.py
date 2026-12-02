@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+import numpy as np
 import pandas as pd
 
 from buildml.automl.extras import require_autogluon
@@ -75,8 +76,9 @@ def run_autogluon_adapter(
     task:
         ``classification``, ``regression``, or ``auto`` to infer from the target.
     selection:
-        ``cv`` (train-only internal scoring), or ``validation`` to re-rank on
-        the Session validation partition. ``nested`` is not supported.
+        ``cv`` reports the train-only internal score. ``validation`` reports
+        the selected model's Session validation score when finite, with
+        the internal score as a fallback. ``nested`` is not supported.
     ranking_metric:
         Metric for leaderboard display; mapped to AutoGluon eval_metric names.
     time_budget:
@@ -120,7 +122,7 @@ def run_autogluon_adapter(
     if seconds is None:
         seconds = max(60.0, float(budget.max_trials) * 8.0)
 
-    x_train, y_train, feature_cols, target, _sample_weight = _feature_target_frames(
+    x_train, y_train, feature_cols, target, sample_weight = _feature_target_frames(
         dataset, split_plan, "train"
     )
     resolved_task = _infer_task(y_train, task, None)
@@ -130,18 +132,28 @@ def run_autogluon_adapter(
 
     train_frame = x_train.copy()
     train_frame[target] = y_train.values
+    provider_weight = None
+    if sample_weight is not None:
+        provider_weight = "_buildml_sample_weight"
+        while provider_weight in train_frame.columns:
+            provider_weight += "_"
+        train_frame[provider_weight] = sample_weight.to_numpy(copy=True)
 
     predictor = TabularPredictor(
         label=target,
-        problem_type=_autogluon_problem_type(resolved_task),
+        problem_type=_autogluon_problem_type(resolved_task, n_classes=int(y_train.nunique())),
         eval_metric=ag_metric,
+        sample_weight=provider_weight,
+        weight_evaluation=provider_weight is not None,
     )
     fit_kwargs: dict[str, Any] = {
         "time_limit": int(seconds),
         "presets": presets,
     }
+    gbm: dict[str, Any] = {"ag_args_fit": {"num_cpus": 1}}
     if random_state is not None:
-        fit_kwargs["hyperparameters"] = {"GBM": {"ag_args_fit": {"num_cpus": 1}}}
+        gbm["seed"] = int(random_state)
+    fit_kwargs["hyperparameters"] = {"GBM": gbm}
 
     predictor.fit(train_frame, **fit_kwargs)
 
@@ -149,12 +161,16 @@ def run_autogluon_adapter(
     trials = _leaderboard_trials(leaderboard, metric=metric, higher_is_better=higher_is_better)
 
     best_model_name = _best_model_name(predictor)
-    train_eval = predictor.evaluate(train_frame, silent=True)
-    best_score = float(train_eval.get(ag_metric, float("nan")))
+    selected = next((trial for trial in trials if trial.params.get("model") == best_model_name), None)
+    if selected is None or not np.isfinite(selected.mean_score):
+        raise ValidationError("AutoGluon did not provide a finite internal validation score for its selected model.")
+    best_score = selected.mean_score
 
     wrapper = _AutoGluonSklearnWrapper(predictor, target=target, feature_cols=feature_cols)
     fit_result: FitResult | None = None
     display_score = best_score
+    score_source = "provider_internal"
+    warnings: list[str] = []
     std_score = 0.0
 
     if selection == "validation":
@@ -167,7 +183,15 @@ def run_autogluon_adapter(
             weight_column=weight_column(dataset),
         )
         ev = evaluate_estimator(dataset, split_plan, fit_result, partition="validation")
-        display_score = float(ev.metrics.get(metric, best_score))
+        validation_score = ev.metrics.get(metric, float("nan"))
+        if np.isfinite(validation_score):
+            display_score = validation_score
+            score_source = "session_validation"
+        else:
+            warnings.append(
+                f"Session validation did not produce a finite '{metric}' score. "
+                "Best score uses AutoGluon's internal validation on the training partition."
+            )
     elif refit:
         fit_result = FitResult(
             estimator=wrapper,
@@ -193,16 +217,19 @@ def run_autogluon_adapter(
             "time_budget_seconds": seconds,
             "presets": presets,
             "best_model": best_model_name,
+            "best_score_source": score_source,
         },
     )
     disclosures = [
         "backend=autogluon (buildml[automl-industry]); AutoGluon internal stacking on train only.",
         "Fold-local PreprocessRecipe search bypassed: AutoGluon handles featurization internally.",
         "Session test never entered AutoGluon fit or selection scoring.",
+        "Trial scores use AutoGluon internal validation. The best score source is recorded in the config.",
         f"time_limit={int(seconds)}s; eval_metric={ag_metric}; best_model={best_model_name}.",
     ]
     limitations = [
         "AutoGluon adapter does not support nested CV or fold-local recipe strategy search.",
+        "The adapter restricts base models to LightGBM; it does not search the full AutoGluon model zoo.",
         "Saved estimator is a thin sklearn wrapper around TabularPredictor: use save_automl_bundle.",
     ]
 
@@ -226,7 +253,7 @@ def run_autogluon_adapter(
         families_searched=("autogluon",),
         recipe_strategies_searched=("autogluon_internal",),
         disclosures=tuple(disclosures),
-        warnings=(),
+        warnings=tuple(warnings),
         config=config.to_dict(),
     )
     result = AutoMLResult(
@@ -247,7 +274,7 @@ def run_autogluon_adapter(
         feature_columns=tuple(feature_cols),
         target_column=str(target),
         disclosures=tuple(disclosures),
-        warnings=(),
+        warnings=tuple(warnings),
         limitations=tuple(limitations),
         recommendations=(
             f"Winner: autogluon model={best_model_name}, score={display_score:.6f}.",
@@ -258,15 +285,17 @@ def run_autogluon_adapter(
     return plan, result, fit_result
 
 
-def _autogluon_problem_type(task: Literal["classification", "regression"]) -> str:
-    return "binary" if task == "classification" else "regression"
+def _autogluon_problem_type(task: Literal["classification", "regression"], *, n_classes: int = 2) -> str:
+    if task == "classification":
+        return "multiclass" if n_classes > 2 else "binary"
+    return "regression"
 
 
 def _autogluon_metric(metric: str, *, task: Literal["classification", "regression"]) -> str:
     mapping = {
         "accuracy": "accuracy",
         "f1": "f1",
-        "f1_weighted": "f1",
+        "f1_weighted": "f1_weighted",
         "f1_macro": "f1_macro",
         "roc_auc": "roc_auc",
         "log_loss": "log_loss",
@@ -277,7 +306,7 @@ def _autogluon_metric(metric: str, *, task: Literal["classification", "regressio
     }
     if metric in mapping:
         return mapping[metric]
-    return "f1" if task == "classification" else "r2"
+    raise ValidationError(f"Unsupported AutoGluon ranking_metric={metric!r}; choose one of {sorted(mapping)}.")
 
 
 def _leaderboard_trials(
@@ -289,15 +318,13 @@ def _leaderboard_trials(
     rows: list[AutoMLTrial] = []
     if leaderboard is None or leaderboard.empty:
         return rows
-    score_col = None
-    for col in leaderboard.columns:
-        if "score" in col.lower() or col in {"score_val", "score_test"}:
-            score_col = col
-            break
-    if score_col is None:
-        score_col = leaderboard.columns[-1]
+    score_col = "score_val"
+    if score_col not in leaderboard.columns:
+        raise ValidationError("AutoGluon leaderboard is missing internal validation scores (score_val).")
     for i, row in leaderboard.reset_index(drop=True).iterrows():
         score = float(row.get(score_col, float("nan")))
+        if not higher_is_better:
+            score = -score
         model = str(row.get("model", f"model_{i}"))
         rows.append(
             AutoMLTrial(
@@ -343,6 +370,8 @@ class _AutoGluonSklearnWrapper:
         self._predictor = predictor
         self._target = target
         self._feature_cols = list(feature_cols)
+        if getattr(predictor, "problem_type", None) in {"binary", "multiclass"}:
+            self.classes_ = np.asarray(predictor.class_labels)
 
     def fit(self, X: pd.DataFrame, y: pd.Series, **kwargs: Any) -> _AutoGluonSklearnWrapper:
         """No-op fit for sklearn compatibility; predictor is already trained.
@@ -384,7 +413,7 @@ class _AutoGluonSklearnWrapper:
             Predictions from ``TabularPredictor.predict``.
         """
         frame = X[self._feature_cols].copy()
-        return self._predictor.predict(frame)
+        return np.asarray(self._predictor.predict(frame))
 
     def predict_proba(self, X: pd.DataFrame) -> Any:
         """Predict class probabilities when the underlying model supports them.
@@ -400,14 +429,23 @@ class _AutoGluonSklearnWrapper:
         Returns
         -------
         array-like
-            Probability matrix from ``TabularPredictor.predict_proba``.
+            Probability matrix in the predictor's class order, normalized
+            in float64 to remove rounding error in row sums.
 
         Raises
         ------
         AttributeError
             When the underlying TabularPredictor has no ``predict_proba``.
+        ValueError
+            When the predictor returns invalid probabilities.
         """
         frame = X[self._feature_cols].copy()
-        if hasattr(self._predictor, "predict_proba"):
-            return self._predictor.predict_proba(frame)
-        raise AttributeError("Underlying TabularPredictor has no predict_proba.")
+        if not hasattr(self._predictor, "predict_proba"):
+            raise AttributeError("Underlying TabularPredictor has no predict_proba.")
+        probabilities = np.asarray(self._predictor.predict_proba(frame), dtype=float)
+        if probabilities.shape != (len(frame), len(self.classes_)):
+            raise ValueError("AutoGluon returned an unexpected probability matrix shape.")
+        row_sums = probabilities.sum(axis=1, keepdims=True)
+        if (probabilities < 0).any() or not np.allclose(row_sums, 1.0, rtol=0, atol=1e-6):
+            raise ValueError("AutoGluon returned invalid class probabilities.")
+        return probabilities / row_sums

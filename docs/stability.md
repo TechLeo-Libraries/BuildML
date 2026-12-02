@@ -1,14 +1,15 @@
 # BuildML 2.x API stability policy
 
-This policy covers supported Session APIs, deprecations, and optional
-backends in the BuildML 2.x release line.
+This policy covers the supported Session APIs, deprecations, and optional
+backends in BuildML 2.x. See the
+[changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
+for changes in each release.
 
 ## What “stable” means here
 
-- **`pip install buildml`** installs the latest non-pre-release Session 2.x on
-  PyPI (**2.6.x**; not legacy 1.0.9).
-- Public Session / facade APIs in 2.6.x follow SemVer: breaking removals wait
-  for a major bump (see facades → 3.0 below).
+- **`pip install buildml`** installs the latest stable release from PyPI.
+- Public APIs in BuildML 2.x follow semantic versioning. Breaking removals
+  wait for a major release.
 - Optional industry extras remain **best-effort** across platforms; capability
   matrices and runtime probes report backend availability. For subprocess use-case
   checks (`ok` / `crash`), see `guides/safe-install-and-runtime.md` and
@@ -30,7 +31,7 @@ backends in the BuildML 2.x release line.
    withdrawn.
 5. **Supported API groups.** Classical ingest / roles / split / preprocess /
    fit / evaluate / CV / search, checkpoint / pipeline bundles, domain facades,
-   and `*_capability_matrix` names are supported in 2.6.x.
+   and `*_capability_matrix` names are supported in 2.x.
 6. **Domain methods.** Use `session.<domain>.*` for domain workflows.
    The older flat domain names still work and emit `DeprecationWarning`
    until **BuildML 3.0**. Classical methods such as `fit` and `evaluate`
@@ -39,3 +40,6 @@ backends in the BuildML 2.x release line.
    [migration guide](session-facade-migration.md).
    Discovery exposes `stability_tier` (`core` | `domain` | `experimental`) and
    `preferred_path`.
+
+See [How BuildML is tested](validation-evidence.rst) for the
+platforms, dependency profiles, and workflows covered by the test suite.

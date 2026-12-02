@@ -6,17 +6,37 @@ pip install buildml
 # optuna_search: pip install "buildml[optuna]"
 ```
 
-After a split and a fit, these calls inspect the model and choose among
-estimators without putting Session test inside an inner loop.
+Use these methods to compare estimators, tune a model, or inspect a
+fitted model's errors.
 
-`compare_models` ranks on **test** unless you pass `partition="validation"`.
-The highest-ranked candidate becomes the Session's fitted model. `cv_score` and search cut
-folds from train only. Session-global prep before those calls is refused
-([leakage and recipes](leakage-cv-recipes.md)).
+Pass `partition="validation"` to `compare_models` while choosing a model.
+The default is `test`, and the highest-ranked candidate becomes the
+Session's fitted model. Use validation to choose thresholds, features,
+and model families. Assess the fixed choice on test.
 
-Use validation to select thresholds, features, and model families.
-Use test to assess the final choice. BuildML cannot stop you from using test results to select a model in your
-own notebook. It can refuse CV after Session-global fitted preprocessing.
+`cv_score` and search make folds from the training partition. Start with
+unprocessed rows and use a recipe to fit each fold separately. See
+[leakage and recipes](leakage-cv-recipes.md).
+
+`error_slices(by=["region", "tier"], partition="validation")` reports observed
+combinations only, including missing group values as a distinct segment. Unused
+categorical levels do not increase the unique or omitted segment counts.
+`max_segments` keeps the most frequent segments; `min_segment_n` separates
+small groups from the primary ranking. Both limits require positive integers.
+Mixed values such as integer `1` and string `"1"` that share a report key must
+be recoded consistently first. Missing scoring targets and nonfinite or
+nonnumeric regression targets refuse before prediction or HTML export; an
+unseen classification label is counted as an error. A failed request preserves
+the prior report, history and HTML. Reevaluate existing models to correct earlier
+reports; no refit is required. Segment differences remain observational.
+
+For `nested_cv_score`, `inner_search` accepts `auto`, `grid`, `randomized`,
+`optuna`, or `evolutionary`. Unknown names raise `ValidationError` before
+fitting. Keep both estimator and recipe spaces in the same search family:
+`param_grid` with `recipe_grid`, or `param_distributions` with
+`recipe_distributions`. Mixing grid and randomized spaces is refused so that
+neither space can be silently ignored. Optuna/evolutionary use `param_space`
+and `recipe_space` instead.
 
 [Classical end-to-end](classical-end-to-end.md) ·
 Runnable script: [`examples/evolutionary_search_loop.py`](../examples/evolutionary_search_loop.py)
@@ -93,6 +113,9 @@ are fixed.
 
 Folds stay inside train. Pass the recipe so impute, encode, and scale
 refit per fold. Keep the Session data unprocessed so each fold fits its own imputer.
+When you refit a `FoldLocalPreprocessor` directly, it learns from the new
+training rows and recipe. On replay it returns the fitted features in their
+training order. A missing fitted feature raises a validation error.
 
 ```python
 import pandas as pd
@@ -243,6 +266,27 @@ thresholds on validation. Confirm the fixed policy on test.
 
 `evaluate(...)` returns metrics and diagnostics. `eval_plots(...)`
 requires `buildml[viz]` and produces task-specific plots.
+
+Classification confusion axes follow the fitted classifier's `classes_`
+order. The second fitted class defines the positive class in a binary plot.
+This also applies to numeric class labels such as `2` and `10`.
+
+If you declared a weight column, `session.calibration()` uses it for Brier
+loss. For binary classification, the weights also affect prevalence, the
+reliability curve, and expected calibration error (ECE). Rows with positive
+weight set the quantile boundaries. Each bin reports its total weight in
+the original units.
+
+Use the same bin settings in `session.calibration()` and `eval_plots()` to
+get the same bins and ECE. The plot board records `ece_method` and
+`calibration_bin_counts` in its metrics. Before comparing runs, regenerate
+older reports with the same BuildML version, partition, weights, and bin settings.
+
+When a partition contains only one fitted class, the board explains why it
+skipped the ROC and precision-recall panels. It can still show the confusion,
+calibration, and threshold panels when their requirements are met. If target
+labels are missing or outside the fitted classes, BuildML raises an error
+and leaves the previous report in place.
 
 ---
 

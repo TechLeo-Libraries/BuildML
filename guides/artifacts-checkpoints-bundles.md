@@ -4,13 +4,10 @@
 pip install buildml
 ```
 
-A checkpoint resumes the data workflow. A pipeline bundle scores new rows.
-A domain bundle holds that domain's fitted plan. They store different information. Choose the artifact according to whether
-you need to resume data preparation or use a fitted model for predictions.
-
-Pickle / joblib / torch loaders default to `trusted=False`. Pass
-`trusted=True` only for a file you created or whose source and contents you trust. RAG bundles are JSONL / NumPy and
-do not use that gate.
+Save a checkpoint to come back to your data, roles, and split. Save a
+pipeline bundle to use fitted preprocessing and an estimator on new
+rows. For a workflow such as forecasting, use the domain's bundle to
+save its fitted plan.
 
 ---
 
@@ -22,6 +19,27 @@ do not use that gate.
 | Estimator model bundle | `save_model` / `load_model` | estimator + feature contract | Preprocess plans, dataset, splits |
 | Pipeline bundle | `save_pipeline` / `load_pipeline` | plans + estimator + model card + schema contract | Dataset rows, full history, Torch/RAG |
 | Score helper | `predict_from_pipeline` | one-shot inference | Does not mutate Session |
+
+Categorical pipeline contracts distinguish raw labels from prepared numeric
+features. Ordinal encoding can keep the same column name in both stages:
+raw labels `"01"` and `"1"` remain distinct, while `apply_plans=False` expects
+their already encoded numeric values. Newly fitted encode plans retain their
+raw column types. Raw source columns remain required even when another encoded
+output reuses their name. Missing raw inputs and malformed numeric features
+raise `ValidationError`.
+
+For native encode plans, replay uses the encoder's string conversion rules
+for raw categorical inputs. This preserves the null categories the encoder
+learned during fitting.
+
+Older bundles may already contain an input contract inferred from post-encoding
+types. Loading does not reconstruct missing raw type information. For an
+affected ordinal bundle, refit the encoder and model from the original raw data
+and save a new bundle, or rebuild an explicit schema contract from the known raw
+schema using `build_schema_contract` and pass it to `save_pipeline_bundle`.
+Include the encoded output names in `encoded_numeric_columns` so feature-stage
+validation remains numeric. Passing transformed values as raw labels can change
+their meaning; validate the replacement bundle against known predictions.
 
 A domain mixin that fits also has `save_bundle` / `load_bundle`. That
 file holds the domain's `*Plan` (estimator or factors, plus the
@@ -51,6 +69,10 @@ assuming a checkpoint is a deployable model.
 ---
 
 ## Use case: checkpoint mid-loop, pipeline at the end
+
+The example restores a checkpoint it just saved. Pass `trusted=True` to a
+checkpoint or bundle loader only for files you created or whose source and
+contents you trust.
 
 ```python
 import pandas as pd
@@ -92,10 +114,42 @@ print(restored.model_card.lineage.get("plans_present"))
 restored.save_model("artifacts/model_only")
 ```
 
-With `data_only=True`, you get a fresh Session with the values saved in the
-checkpoint. If you saved after scaling, those values are already scaled.
-Assign roles and create a new split before fitting. To redo preprocessing,
-start from the original input data.
+With `data_only=True`, you get a fresh Session with the values saved in
+`data/frame.parquet`. If you saved after scaling, those values are already
+scaled. Assign roles and create a new split before fitting. To redo
+preprocessing, start from the original input data.
+
+DuckDB and Polars use the checkpoint directory you pass, including names
+with brackets.
+
+Saving successfully into a reused checkpoint directory replaces the recorded
+snapshot, including its preprocessing plans. Saving a session with no plans
+removes the previous plans file. Restore also honors an explicit
+`meta.has_plans=False` in checkpoints written by older versions that left an
+inactive file behind. Metadata without that flag retains the legacy behavior:
+loading a plans file requires `trusted=True`.
+
+When a partitioned native sidecar records a `parts` list, restore requires exactly
+those Parquet files. An added or missing partition raises `ValidationError`
+before native reattachment, preserving the current Session on a failed
+`reattach`. Recover the original files to resume the saved split. Split
+membership follows row positions, so store a meaningful pandas index as an
+explicit column.
+
+`session.reattach(...)` replaces the current in-memory workflow state while
+keeping the Session object's identity. Models, domain plans, retrieval indexes,
+AI configuration and cached reports from the previous dataset are discarded.
+It restores the checkpoint's rows, split, history and preprocessing plans; load
+the appropriate trusted model/domain bundle explicitly before scoring.
+
+Historical fit/evaluate records remain part of the audit trail. They do not make
+those operations available when a required fitted model is absent. Workflow,
+explain and dry-run views report the current missing prerequisites. Dry-run
+accepts flat names and facade paths such as `classical.evaluate` or
+`session.graph.evaluate`, returning their canonical names in the report.
+Unknown names remain blocked steps with `status="unknown"`. Previews and
+printed audit summaries do not fit, transform or append history; risk rankings
+remain heuristic review cues.
 
 ---
 
@@ -122,6 +176,17 @@ print(scored.probabilities)
 
 Schema mismatches raise clearly. Resample plans do not synthesize
 inference rows.
+
+Pipeline scoring accepts native Polars and DuckDB datasets, including lazy
+Parquet scans and filtered or projected views. It materializes live rows when
+the Pandas cache is stale, then validates and replays the saved plans. Scoring
+uses an in-memory estimator matrix. The source rows, native handle, roles and
+fitted model or plans stay intact; the cache and inferred schema can refresh.
+The Session method also appends an audit record.
+
+Predictions retain the input Pandas index when it is available. Native file
+inputs use their materialized row order; keep record IDs in explicit columns
+when joining results back. Empty inputs still raise `ValidationError`.
 
 ---
 

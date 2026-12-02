@@ -1,3 +1,4 @@
+from importlib.metadata import version
 from pathlib import Path
 
 import pandas as pd
@@ -14,7 +15,7 @@ def test_import_exposes_session_and_version() -> None:
     from buildml._version import __version__ as package_version
 
     assert buildml.__version__ == package_version
-    assert buildml.__version__ == "2.6.4"
+    assert buildml.__version__ == version("buildml")
     assert buildml.Session is Session
 
 

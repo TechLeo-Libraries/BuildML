@@ -1,8 +1,8 @@
 BuildML 2.x changelog
 ---------------------
 
-See the `release changelog <https://github.com/TechLeo-Libraries/BuildML/blob/stable/CHANGELOG.md>`_
-for changes in BuildML |release| and earlier versions.
+See the `changelog <https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md>`_
+for changes by version and the list of unreleased changes.
 
 BuildML 1.x archived changelog
 ------------------------------

@@ -4,11 +4,24 @@
 pip install "buildml[torch]"
 ```
 
-Same Session, different fit. `session.dl.fit` does not replace
-`session.fit`. Loaders need a split. A built-in MLP is used when you omit
-a module. Backbone weights default to `mock`. Speech ASR without
-`buildml[speech]` is a disclosed stub. Foundation-model pretrain is
-refused.
+Use `session.dl.fit` to train a Torch model. BuildML stores the Torch result
+separately from the model fitted with `session.fit`. Split the data before
+building the loaders. For tabular loaders, BuildML uses a multilayer
+perceptron (MLP) when you leave out the Torch module.
+
+Backbone weights default to `mock`. Install `buildml[speech]` to use a
+speech recognition backend.
+
+Text loaders require positive integer `batch_size`, `max_len` and `min_freq`
+values. `max_vocab` must be an integer of at least two, including `<pad>` and
+`<unk>`. Booleans, numeric strings, fractional and non-finite counts are refused
+before loader state is attached. NumPy integer counts are supported.
+
+Backbone heads require an integer `n_classes >= 2` and a boolean or `None` for
+`freeze_backbone`. Invalid options are refused before changing parameter flags.
+After a freeze override, replacing the head with `freeze_backbone=None` keeps
+the Session's latest freeze setting. Offline random-weight checks verify wiring
+and gradients; they do not establish pretrained model quality.
 
 [Torch deep](torch-deep.md) ·
 Runnable example: [`examples/torch_tabular_mlp_loop.py`](../examples/torch_tabular_mlp_loop.py) ·

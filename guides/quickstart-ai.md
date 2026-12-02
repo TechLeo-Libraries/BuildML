@@ -4,26 +4,23 @@
 pip install "buildml[ai]"
 ```
 
-Propose, then confirm, then execute. `run_autonomous` needs
-`confirm_autonomy=True`. Sample egress (`FULL_SAMPLE` / `REDACTED_SAMPLE`)
-needs `confirm=True`. Default egress is `stats_only`. API keys are never
-written into transcripts. Core `import buildml` does not need this extra.
+Use `session.ai` to get advice, inspect a proposed plan, and confirm the
+actions you want to run. The default data-sharing level is `stats_only`.
+Sharing a full or redacted sample requires `confirm=True`. The Session
+stores the result in `session.ai.result` and the interaction record in
+`session.ai.transcript`.
 
 [AI operator safety](ai-operator-safety.md) ·
 [AI tools](ai-tools-operator-patterns.md)
 
-Classical `session.fit`, `session.dl.*`, and `session.rag.*` remain available.
-AI methods use `session.ai.*` and store results in `session.ai.result` /
-`session.ai.transcript`.
-
-The operator defaults to **advisor → plan → confirmed execute**. Optional
-`session.ai.run_autonomous` is explicit operator automation under hard caps (allowlist,
-max steps, blocked sample egress, transcript audit): with configured execution limits.
+For an autonomous run, pass `confirm_autonomy=True` and set limits on the
+allowed operations and number of steps. Review the data-sharing rules in
+the safety guide before running it.
 
 ## Bring your own API key
 
-BuildML does not ship, proxy, or embed API keys. You supply your own provider
-credentials via environment variable or session config:
+Set your provider's API key in an environment variable or pass it when
+configuring the Session.
 
 ```bash
 export BUILDML_OPENAI_API_KEY="sk-your-key-here"
@@ -184,6 +181,15 @@ for step in plan.steps:
 ```
 
 Plans are proposals. Nothing executes until you explicitly confirm.
+
+Provider responses are checked as a whole before any steps are returned. Invalid
+JSON or malformed fields produce an empty `steps` tuple with the reason in
+`plan.limitations`; usage, the egress manifest and `raw_response` remain available.
+Check those fields before executing or interpreting an empty plan as success.
+Optional text lists may be omitted or null. Each step's `parameters` object keeps
+the proposed named arguments, such as a split seed or estimator. The executor
+still checks those arguments against the tool schema and requires confirmation
+for writes. A structurally valid plan does not establish that its advice is sound.
 
 ## Execute: propose → confirm → execute
 

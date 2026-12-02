@@ -1,27 +1,22 @@
 # BuildML
 
-BuildML is a Python machine-learning library. One object holds your
-data, the train / validation / test split, preprocessing, the model, and
-the history of what you ran. That object is called a Session. The core
-workflows are classification and regression. The same object also supports
-forecasting, AutoML, fairness, recommenders, RAG, graphs, NLP, Torch,
-and the other documented domains. Model fitting and preprocessing steps
-that learn parameters require a split.
+BuildML is a Python library for training and evaluating machine-learning
+models. A Session keeps your data, splits, preprocessing, fitted model,
+and operation history together. Choose an estimator and use the Session
+to prepare the data, fit the model, and evaluate it on a holdout.
 
-You choose the estimator. BuildML coordinates its data preparation,
-training, evaluation, and saved artifacts through the Session.
-
-Training-partition checks and fold-local preprocessing help prevent leakage.
-Teaching methods explain available operations, while checkpoints and reports
-let you resume or inspect the workflow.
+Start with tabular classification or regression. You can use the same
+Session for forecasting, AutoML, text, retrieval, or Torch. BuildML fits
+preprocessing on the training data, and fold-local preprocessing keeps
+each evaluation fold separate during cross-validation.
 
 ```bash
 pip install buildml
 ```
 
-Python 3.10 through 3.13. This repository contains BuildML **2.6.4**.
-`pip install buildml` installs the latest published stable release from PyPI.
-Wheels `2.4.0a3`–`2.6.0` cannot `import buildml`; use `>=2.6.1`.
+BuildML supports Python 3.10 through 3.13. PyPI provides the latest stable
+release. If you have a wheel from `2.4.0a3` through `2.6.0`, upgrade to
+`2.6.1` or later to import BuildML.
 The public entry point is `buildml.Session`.
 
 ```python
@@ -58,18 +53,19 @@ When rows are not interchangeable (the same customer twice, a time order),
 use `group_split`, `time_split`, or pass memberships you designed yourself
 with `inject_split`.
 
-For the published release, see the [BuildML 2.6.4 docs](https://buildml.readthedocs.io/en/stable/).
+See the [2.7.0 documentation](https://buildml.readthedocs.io/en/v2.7.0/)
+for this release. The [development docs](https://buildml.readthedocs.io/en/latest/)
+follow `main`. The [2.7.0 changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md#270)
+covers dependency changes, refits, and reports to regenerate.
 
 ---
 
 ## Cross-validation and model search
 
-Fit-capable preparation and `fit` learn from training rows. Validation and test
-receive the frozen plans. Cross-validation and search draw folds from the
-training partition only. Search does not use the test holdout to rank candidates.
-
-For cross-validation, start a separate Session with unprocessed data. This
-example uses a larger bundled dataset so each fold has enough examples:
+Cross-validation and search build folds from the training partition. Use a
+separate Session with unprocessed data and pass a `PreprocessRecipe` to fit
+imputation and scaling inside each fold. This example uses a larger dataset
+so each fold has enough rows.
 
 ```python
 from sklearn.tree import DecisionTreeClassifier
@@ -96,15 +92,14 @@ search = cv_session.grid_search(
 )
 ```
 
-Pass a `PreprocessRecipe` when encoding, binning, or scaling should be
-refit inside each fold, on data that has not already been prepared on the
-whole training partition. If you already ran Session-global `impute` /
-`encode` / `scale`, CV and search refuse by default. That is deliberate.
-Opt in with `allow_session_global_preprocess=True` only when you mean to
-accept leakage-biased scores.
+If you already fitted preprocessing on the whole training partition,
+start again from raw rows. Setting `allow_session_global_preprocess=True`
+reuses the prepared data, which can bias the cross-validation score.
 
-The Session also remembers the run. You can ask what a step means, what is
-blocked, or write a walkthrough for someone else.
+## Explain a Session
+
+Use `explain` for the details of a step, `learn` for the concepts behind
+it, and `workflow` to see which operations are available in the Session.
 
 ```python
 import pandas as pd
@@ -119,27 +114,25 @@ print(session.learn("leakage"))
 print(session.workflow())
 ```
 
-`beginner` is the default reading level and explains machine-learning terms
-as they appear. These tools describe how BuildML operations work and which
-steps are available. Choosing a suitable split and model still requires
-knowledge of your data and the problem you are solving.
+The default `beginner` reading level explains machine-learning terms
+as they appear.
 
 ---
 
 ## Where to go next
 
-| I want to… | Open |
+| I want to… | Guides and examples |
 | --- | --- |
-| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/stable/usage.html) |
-| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/stable/concepts.html) |
-| Plan a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/stable/workflow-guide.html) |
-| Work with missing values and save a pipeline | [Classical end-to-end](https://buildml.readthedocs.io/en/stable/classical-end-to-end.html) |
-| Find a guide for my task | [Guide index](https://buildml.readthedocs.io/en/stable/guide-index.html) |
-| Run a complete workflow | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/v2.6.4/proofs/README.md) |
+| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/v2.7.0/usage.html) |
+| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/v2.7.0/concepts.html) |
+| Plan the steps of a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/v2.7.0/workflow-guide.html) |
+| Work with missing values and categories, then save the model | [Classical end-to-end](https://buildml.readthedocs.io/en/v2.7.0/classical-end-to-end.html) |
+| See every domain guide | [Guides](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/README.md) |
+| Run a complete workflow and inspect its results | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) |
 
 Use `session.fit()` and `session.evaluate()` for tabular models. For
 forecasting and anomaly detection, use `session.forecast` and
-`session.anomaly`. See the [stability policy](https://buildml.readthedocs.io/en/stable/stability.html)
+`session.anomaly`. See the [stability policy](https://github.com/TechLeo-Libraries/BuildML/blob/main/docs/stability.md)
 for the older method names and their deprecation schedule.
 
 ---
@@ -147,22 +140,22 @@ for the older method names and their deprecation schedule.
 ## Optional extras
 
 The core install includes NumPy, pandas, PyArrow, and scikit-learn.
-Plotting, Torch, the local EDA app, and industry backends are extras.
-Core RAG supports hashing embeddings, BM25, and a NumPy index; install
-`buildml[rag]` for sentence-transformer embeddings and reranking.
-Install what the job needs. The
-[installation guide](https://buildml.readthedocs.io/en/stable/installation.html)
-lists them by job.
+Install an extra when you need plotting, Torch, the local EDA app, or
+another backend. Core retrieval supports hashing embeddings, BM25, and a
+NumPy index. Add `buildml[rag]` for sentence-transformer embeddings and
+reranking. See the
+[installation guide](https://buildml.readthedocs.io/en/v2.7.0/installation.html)
+for extras by workflow.
 
 ```bash
 pip install "buildml[torch]"
 pip install "buildml[dashboard]"
 ```
 
-`buildml[production]` installs optional backends. Availability depends on
-your Python version, operating system, and upstream wheels. Use a domain's
-capability matrix, such as `session.automl.capability_matrix()`, to see
-what your installation supports.
+`buildml[production]` installs a collection of optional backends. On
+Python 3.13, especially on Windows, the available backends depend on
+upstream wheels. Check a domain's capability matrix, such as
+`session.automl.capability_matrix()`, to see what your installation supports.
 
 ---
 
@@ -196,27 +189,25 @@ load just the saved table, use `checkpoint_load(..., data_only=True)`.
 
 With the optional AI operator, review the proposed tools and data to be
 sent before confirming execution. See the
-[AI operator guide](https://buildml.readthedocs.io/en/stable/ai-operator-safety.html)
+[AI operator guide](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/ai-operator-safety.md)
 for confirmation, data sharing, and prompt-handling limits.
 
 ---
 
 ## Proof suite
 
-[`proofs/`](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) is end-to-end evidence that Session domains
-run with explicit splits and holdout metrics.
-
-From a source checkout, after the extras that project needs:
+The [proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md)
+contains complete workflows that write their results to disk. Run them
+from a source checkout with the extras for the workflow you want to try.
 
 ```bash
 python -m proofs._lib.run_all --tier all
 python proofs/loan-approval-classical/script.py
 ```
 
-Domain examples demonstrate individual workflows. Composition examples combine
-several Session domains. Where a comparison implementation exists, it writes
-`comparison.json` on the same split. These are runnable examples, not hosted
-applications supplied by BuildML.
+Some examples use one Session domain, while others show how several work
+together. Examples with a baseline write `comparison.json` using the same
+split.
 
 ---
 

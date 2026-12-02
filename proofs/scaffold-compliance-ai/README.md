@@ -1,7 +1,7 @@
 # scaffold-compliance-ai
 
-This script composes `session.symbolic`, classical `session.fit`, and
-`session.decision` on one synthetic wire-review table. It is not a product BuildML ships.
+Learn review rules from synthetic wire transfers and compare them with a
+scoring model before setting a review threshold.
 
 Rule-ish labels come from amount x jurisdiction and young-account x PEP
 patterns. The script induces symbolic decision-tree guardrails on a
@@ -10,7 +10,7 @@ paths are enabled, and selects review threshold / knapsack on validation.
 
 ## Data
 
-Synthetic wires. Not a legal case file.
+The example generates wire transfers and assigns review labels from preset rules.
 
 ## Leakage
 

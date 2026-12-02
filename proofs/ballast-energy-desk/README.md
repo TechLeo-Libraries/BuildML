@@ -1,14 +1,14 @@
 # ballast-energy-desk
 
-This script composes `session.forecast`, `session.probabilistic`, and
-`session.decision` on one synthetic hourly load series. It is not a product BuildML ships.
+Use a synthetic hourly load forecast and its prediction intervals to decide
+how much generation and demand response to schedule.
 
 Lag forecasts set the horizon; conformal intervals quantify residual risk;
 knapsack allocation picks generation / DR blocks on validation.
 
 ## Data
 
-Single synthetic load series. Not an ISO extract.
+The script generates one hourly load series.
 
 ## Leakage
 

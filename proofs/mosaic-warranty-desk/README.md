@@ -1,8 +1,7 @@
 # mosaic-warranty-desk
 
-This script composes `session.cbr`, `session.symbolic`, and classical
-`session.fit` on one synthetic warranty table. It is not a product BuildML
-ships.
+Review synthetic warranty claims using similar past cases, rules learned
+from training claims, and a separate approval score.
 
 The script builds CBR case memory from train claims only, induces symbolic
 decision-tree guardrails on the same split, and fits a classical logistic
@@ -10,7 +9,7 @@ scorer for calibrated approve scores.
 
 ## Data
 
-Synthetic warranty claims. Not a real OEM extract.
+The generated warranty claims include both case features and approval outcomes.
 
 ## Leakage
 

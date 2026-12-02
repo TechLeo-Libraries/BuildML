@@ -1,19 +1,13 @@
 # BuildML examples
 
-These runnable scripts demonstrate the guide workflows without requiring you
-to copy code from Markdown. Automated behavior checks live in `tests/`.
-End-to-end evidence lives in [`proofs/`](../proofs/README.md).
-
-Start here for the classical loop. The guide snippet is a short table
-you can read. The file draws 120 rows, calibrates, and tunes a
-threshold on validation to demonstrate the evaluation workflow.
-Use
-[loan-approval-classical](../proofs/loan-approval-classical/) when you
-want the same spine on German Credit (`credit-g` when cached). For an
-offline public table you can paste without the proof harness, use
+Run these scripts from a BuildML checkout. Start with
+[`classical_loan_loop.py`](classical_loan_loop.py) to fit a classifier,
+inspect calibration, and choose a threshold using validation rows.
+It generates 120 synthetic rows. For a public dataset available offline
+through scikit-learn, run
 [`breast_cancer_classical_loop.py`](breast_cancer_classical_loop.py).
-The matching proof is
-[breast-cancer-classical](../proofs/breast-cancer-classical/).
+See the [proof suite](../proofs/README.md) for longer workflows and
+saved results.
 
 **Install:**
 
@@ -35,8 +29,8 @@ your current working directory. Reload calls pass `trusted=True` because
 they load a file the same script just wrote. Public loaders default to
 `trusted=False`.
 
-There is no paste script for the AI operator: that extra needs a provider
-and confirmation gates. Use [quickstart-ai](../guides/quickstart-ai.md).
+Use the [AI operator quickstart](../guides/quickstart-ai.md) to set up a
+provider and try the confirmation workflow.
 
 | Script | Guide | Evidence |
 | --- | --- | --- |

@@ -171,6 +171,8 @@ class EvaluateResult:
     diagnostics:
         The detail behind the metrics: a confusion matrix, per-class scores and
         a full classification report, or a residual summary with quantiles.
+        Per-class support retains fractional sample-weight mass when weighted;
+        unweighted support remains an integer row count.
     n_rows:
         How many rows were scored. Small partitions produce noisy metrics, and
         per-class figures on a rare class can rest on a handful of rows.
@@ -367,7 +369,8 @@ def validate_sample_weights(weights: pd.Series, *, column: str) -> pd.Series:
     Bad weights do not usually raise inside scikit-learn; they change the answer.
     A missing value coerced to zero drops a row from training. A negative weight
     asks the optimiser to make a row *more* wrong. All-zero weights make the
-    fit degenerate. Each is caught here, where the message can name the column.
+    fit degenerate. Complex values, infinities, and overflowing totals also
+    make fitting or scoring unreliable. Errors name the weight column.
 
     Parameters
     ----------
@@ -384,8 +387,8 @@ def validate_sample_weights(weights: pd.Series, *, column: str) -> pd.Series:
     Raises
     ------
     ValidationError
-        If any value is missing or non-numeric, if any is negative, or if none
-        is positive.
+        If any value is missing, non-numeric, non-real, non-finite or negative,
+        or if the total weight is zero or exceeds the float64 range.
 
     Notes
     -----
@@ -406,11 +409,19 @@ def validate_sample_weights(weights: pd.Series, *, column: str) -> pd.Series:
         raise ValidationError(
             f"Weight column '{column}' contains non-numeric or missing values"
         )
+    if np.iscomplexobj(numeric.to_numpy()):
+        raise ValidationError(f"Weight column '{column}' must contain finite real values")
     values = numeric.to_numpy(dtype=float)
+    if not np.isfinite(values).all():
+        raise ValidationError(f"Weight column '{column}' must contain finite real values")
     if np.any(values < 0):
         raise ValidationError(f"Weight column '{column}' must be non-negative")
     if not np.any(values > 0):
         raise ValidationError(f"Weight column '{column}' must contain at least one positive weight")
+    with np.errstate(over="ignore"):
+        total = values.sum()
+    if not np.isfinite(total):
+        raise ValidationError(f"Weight column '{column}' must have finite total weight")
     return numeric.astype(float)
 
 
@@ -425,7 +436,8 @@ def fit_kwargs_for_sample_weight(estimator: Any, sample_weight: pd.Series | None
     Parameters
     ----------
     estimator:
-        The estimator about to be fitted. Its ``fit`` signature is inspected.
+        The estimator about to be fitted. Its ``fit`` signature is inspected;
+        known voting ensembles also validate their active members.
     sample_weight:
         Validated weights, or ``None`` when no weight role is set.
 
@@ -444,7 +456,9 @@ def fit_kwargs_for_sample_weight(estimator: Any, sample_weight: pd.Series | None
 
     Notes
     -----
-    **Support is detected from the signature**, so an estimator that declares
+    **Support is detected from the signature**, with explicit support for
+    sklearn voting ensembles that route weights through ``**fit_params``.
+    Every active voting member must support weights. An estimator that declares
     the parameter and ignores it cannot be caught here.
 
     **Pipelines need the step-prefixed spelling** that scikit-learn requires, so
@@ -481,6 +495,14 @@ def fit_kwargs_for_sample_weight(estimator: Any, sample_weight: pd.Series | None
     """
     if sample_weight is None:
         return {}
+    from sklearn.ensemble import VotingClassifier, VotingRegressor
+
+    if isinstance(estimator, (VotingClassifier, VotingRegressor)):
+        for _name, member in estimator.estimators:
+            if isinstance(member, str) and member == "drop":
+                continue
+            fit_kwargs_for_sample_weight(member, sample_weight)
+        return {"sample_weight": sample_weight.to_numpy(dtype=float)}
     if not has_fit_parameter(estimator, "sample_weight"):
         raise ValidationError(
             f"{type(estimator).__name__} does not accept sample_weight, but a "
@@ -498,13 +520,13 @@ def _feature_target_frames(
     sample_rows: int | None = None,
     random_state: int | None = 0,
     materialize_prep: bool = True,
+    include_sample_weight: bool = True,
 ) -> tuple[pd.DataFrame, pd.Series, list[str], str, pd.Series | None]:
     """Build the X, y, and weights for one partition.
 
     The single place partition data becomes a design matrix, which is what keeps
     fit, predict, and evaluate consistent: all three resolve features from the
-    same roles and validate weights the same way, so a column set that trains
-    cannot fail to score.
+    same roles. Fit and evaluation also validate their weights.
 
     Parameters
     ----------
@@ -522,6 +544,9 @@ def _feature_target_frames(
     materialize_prep:
         Whether to route through the engine's projection and sampling. ``False``
         slices the partition frame directly, skipping the engine path.
+    include_sample_weight:
+        Whether to project and validate the weight column. Prediction only
+        uses the feature data.
 
     Returns
     -------
@@ -542,7 +567,7 @@ def _feature_target_frames(
     """
     target = dataset.require_target()
     feature_cols = resolve_feature_columns(dataset)
-    weight = weight_column(dataset)
+    weight = weight_column(dataset) if include_sample_weight else None
 
     frame = frame_for_partition(dataset, split_plan, partition)
     if not materialize_prep:
@@ -917,7 +942,9 @@ def predict_estimator(
     """
     if split_plan is None:
         raise ValidationError("A split is required for partitioned prediction")
-    x, _, _, _, _ = _feature_target_frames(dataset, split_plan, partition)
+    x, _, _, _, _ = _feature_target_frames(
+        dataset, split_plan, partition, include_sample_weight=False
+    )
     missing = [c for c in fit_result.feature_columns if c not in x.columns]
     if missing:
         raise ValidationError(f"Missing feature columns for prediction: {missing}")
@@ -1107,7 +1134,7 @@ def evaluate_estimator(
                 "precision": float(p),
                 "recall": float(r),
                 "f1": float(f),
-                "support": int(s),
+                "support": float(s) if sw is not None else int(s),
             }
             for label, p, r, f, s in zip(labels, precision, recall, f1, support, strict=True)
         }
@@ -1123,11 +1150,12 @@ def evaluate_estimator(
                     )
                 )
                 if len(fit_result.estimator.classes_) == 2:
+                    y_positive = np.asarray(y_true) == fit_result.estimator.classes_[1]
                     metrics["roc_auc"] = float(
-                        roc_auc_score(y_true, proba[:, 1], sample_weight=sw)
+                        roc_auc_score(y_positive, proba[:, 1], sample_weight=sw)
                     )
                     metrics["average_precision"] = float(
-                        average_precision_score(y_true, proba[:, 1], sample_weight=sw)
+                        average_precision_score(y_positive, proba[:, 1], sample_weight=sw)
                     )
                 else:
                     metrics["roc_auc_ovr_weighted"] = float(

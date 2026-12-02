@@ -1,29 +1,25 @@
 Installation
 ============
 
-BuildML supports Python 3.10 through 3.13.
-
-.. important::
-
-   Wheels ``2.4.0a3`` through ``2.6.0`` omit ``operation_index.json``.
-   Upgrade to ``2.6.1`` or later to import BuildML. Verify the installation with::
-
-      python -c "from buildml import Session; print(Session)"
-
-   Legacy **1.x** remains available only if you pin
-   ``buildml==1.0.9``.
+BuildML supports Python 3.10 through 3.13. For the original API, see
+:doc:`legacy`.
 
 Install from PyPI
 -----------------
 
 .. code-block:: console
 
-   pip install "buildml==2.6.4"
+   pip install buildml
+   python -c "from buildml import Session; print(Session)"
 
-To install an extra for this release, include it before the version pin.
-For example, run ``pip install "buildml[torch]==2.6.4"``.
+PyPI provides the latest stable release. To see which version you installed,
+run ``python -m pip show buildml``. If you installed a wheel from ``2.4.0a3``
+through ``2.6.0``, upgrade to ``2.6.1`` or later to import BuildML.
 
-To install the current development version from GitHub:
+Development install
+-------------------
+
+To try changes in development on GitHub:
 
 .. code-block:: console
 
@@ -34,8 +30,13 @@ For an editable installation, follow the source checkout instructions below.
 Extras by job
 -------------
 
-The core install is NumPy, Pandas, PyArrow, and scikit-learn. Install
-only what the workflow uses.
+The core install includes NumPy, pandas, PyArrow, and scikit-learn.
+Choose the extra for the workflow you want to run.
+
+BuildML 2.7 requires PyArrow 23.0.1 or later. The Torch extras need
+PyTorch 2.13 or later, and the vision extra needs torchvision 0.28 or
+later. If you pin these packages, update your constraints before
+installing BuildML 2.7.
 
 .. list-table::
    :header-rows: 1
@@ -49,7 +50,7 @@ only what the workflow uses.
      - matplotlib / seaborn; Sweetviz / profiling
    * - Local EDA app
      - ``buildml[dashboard]``
-     - Industry EDA App on localhost
+     - Interactive EDA app on localhost
    * - Polars / DuckDB
      - ``buildml[engines]``
      - engine adapters for ingest and prep
@@ -105,9 +106,9 @@ Methods name the missing extra when an optional dependency is absent
 If an extra fails to install
 ----------------------------
 
-``buildml[production]`` collects optional backends. Python version, operating
-system, and the availability of upstream wheels determine which backends
-it installs.
+``buildml[production]`` collects optional backends. Python version,
+operating system, and the availability of upstream wheels determine
+which backends it installs.
 
 On **Python 3.13**, especially Windows, some nested pins are skipped
 with environment markers when upstream wheels are missing or broken
@@ -118,10 +119,11 @@ remains. Core sklearn paths still install. Check the domain
 capability matrix (``session.automl.capability_matrix()``, and the same
 pattern on other facades).
 
-Python **3.11** supports a wider selection of optional backends. Check the
-requirements of the specific backend before choosing a Python version.
-Always use a project virtual environment. The staged-install guide is
-``guides/safe-install-and-runtime.md``.
+Python **3.11** supports a wider selection of optional backends. Check
+the backend's requirements before choosing a Python version, and use a
+project virtual environment. See the
+`staged installation guide <https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/safe-install-and-runtime.md>`_
+for the order to install and test each extra.
 
 From a source checkout:
 
