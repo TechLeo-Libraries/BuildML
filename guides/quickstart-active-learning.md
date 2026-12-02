@@ -4,8 +4,10 @@
 pip install buildml
 ```
 
-Query the train pool, then you label. Unlabeled means target NaN.
-Validation and test are never queried. A person or a separate labeling system supplies the queried labels. Default strategy is margin. `label_budget` defaults to 50.
+Use `session.active_learning` when a person or labeling system can supply
+more labels. Mark unknown targets as missing. Query the training pool to
+get the rows to label, then submit the labels and refit. The default query
+uses the margin between the model's top predictions and has a budget of 50.
 
 New learners preserve raw class identities through human labeling rounds, refits
 and trusted bundles. Numeric-looking strings remain strings; numeric and boolean

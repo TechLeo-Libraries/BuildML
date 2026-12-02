@@ -24,6 +24,7 @@ Start here
 
 #. **Install and check the import**: :doc:`installation`
 #. **Run a first Session**: :doc:`usage`
+#. **Explore your data and learn the concepts behind each step**: :doc:`eda-teaching-studio`
 #. **Understand the main concepts**: :doc:`concepts`
 #. **Plan a modeling workflow**: :doc:`workflow-guide`
 

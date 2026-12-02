@@ -5,8 +5,11 @@ pip install buildml
 # PyKEEN: pip install "buildml[kg-industry]"
 ```
 
-`(head, relation, tail)` columns are required; they are not inferred.
-Default is native TransE. Fit is train-only. Node classification uses the separate `session.graph` API.
+Use `session.kg` to work with facts such as “Paris is the capital of
+France.” Each row has a `head` entity, a `relation`, and a `tail` entity.
+Supply all three columns. BuildML fits its default TransE model on training
+triples and uses it to score possible links. To predict labels for nodes
+in a node table, use `session.graph`.
 
 [KG deep](kg-deep.md) ·
 Runnable example: [`examples/kg_transe_loop.py`](../examples/kg_transe_loop.py) ·

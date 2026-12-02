@@ -4,10 +4,18 @@
 pip install buildml
 ```
 
-Voting, stacking, and holdout blending. You need a target and at least two
-named estimators. Stacking CV and blend holdouts stay inside train. The
-winner is written to `fit_result`, so classical `evaluate` still works.
-Use `session.fit` for a single estimator and `session.automl` for model-family search.
+Use `session.ensemble` to combine at least two named estimators. Each method
+fits a combined model on the training rows. `session.evaluate()` then scores
+that ensemble on the partition you choose.
+
+| Method | How it combines predictions |
+| --- | --- |
+| `fit_voting()` | Combines each estimator's predictions. The example averages class probabilities |
+| `fit_stacking()` | Fits a final estimator using predictions made on held-out training folds |
+| `fit_blending()` | Fits a final estimator using predictions made on one holdout inside the training partition |
+
+Use `session.fit()` for one estimator or `session.automl.run()` to search
+across model families and preprocessing recipes.
 
 [Ensemble deep](ensemble-deep.md) ·
 Runnable example: [`examples/ensemble_vote_stack_loop.py`](../examples/ensemble_vote_stack_loop.py) ·
