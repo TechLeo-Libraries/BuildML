@@ -1,8 +1,10 @@
 # Classical end-to-end
 
 ```bash
-pip install buildml
+pip install "buildml[viz]"
 ```
+
+The `viz` extra is needed to export the evaluation report as HTML.
 
 Work through a tabular model from missing values to a saved pipeline. See
 the [classical quickstart](quickstart-classical.md) for a first fit, and
@@ -292,6 +294,9 @@ See [EDA / Teaching Studio](eda-teaching-studio.md).
 
 ## Persistence: checkpoint vs pipeline
 
+Pass raw features to the saved pipeline. It applies the scaling fitted on the
+training rows.
+
 ```python
 from sklearn.datasets import load_breast_cancer
 from sklearn.linear_model import LogisticRegression
@@ -308,14 +313,14 @@ session.checkpoint_save("artifacts/ckpt")
 restored = Session.checkpoint_load("artifacts/ckpt", trusted=True)
 print(restored.reattach_result.status)
 
-# Deployable scoring (plans + estimator + model card): not a checkpoint
 session.save_pipeline("artifacts/pipe", evaluate_partition="test")
 
 from buildml.pipeline import predict_from_pipeline
 
+raw_test = frame.iloc[list(session.split_plan.test_indices)].drop(columns="target")
 scored = predict_from_pipeline(
     "artifacts/pipe",
-    session.partition("test"),
+    raw_test,
     return_proba=True,
     trusted=True,
 )
