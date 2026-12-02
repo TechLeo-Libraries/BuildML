@@ -5,9 +5,10 @@ pip install "buildml[torch]"
 ```
 
 Use `session.ssl.fit_pretext()` to learn from training features before you
-use labels. In this example, the model learns by reconstructing masked
-feature values. Use `session.ssl.finetune_head()` to fit a predictor on
-the labeled training rows, then `session.ssl.evaluate()` to score it.
+use labels. The default in this example, `simclr_tabular`, learns by
+comparing perturbed copies of training rows. Use
+`session.ssl.finetune_head()` to fit a predictor on the labeled training
+rows, then `session.ssl.evaluate()` to score it.
 
 [Self-supervised deep](selfsupervised-deep.md) ·
 Runnable example: [`examples/selfsupervised_masked_tabular_loop.py`](../examples/selfsupervised_masked_tabular_loop.py) ·

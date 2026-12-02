@@ -133,6 +133,10 @@ never a collaborative candidate.
 | `als` / `bpr` | implicit | `recommenders-industry` | implicit only |
 | `lightfm` | lightfm | `recommenders-lightfm` | hybrid WARP/BPR, optional `user_feature_columns` / `item_feature_columns` |
 
+The `recommenders-lightfm` extra installs LightFM on non-Windows systems
+with Python 3.10 or 3.11. Use the core scikit-learn example on Windows and
+on Python 3.12 or later.
+
 `backend="implicit"` with `feedback="explicit"` is refused. Use sklearn
 `svd` / `nmf` / `item_knn` for ratings, or LightFM for hybrid.
 

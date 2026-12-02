@@ -40,7 +40,7 @@ contains longer workflows that save their results.
 | [Time-series analysis](quickstart-timeseries-analysis.md) | Core. Additional analysis uses `buildml[timeseries]` | Inspect an existing series for trends, seasonality, and changes |
 | [Anomaly detection](quickstart-anomaly.md) | Core. Optional backends use `anomaly-industry` or `torch` | Score unusual rows and use validation data to choose a threshold |
 | [Semi-supervised learning](quickstart-semisupervised.md) | Core | Fit a classifier using a small labeled set and a pool of unlabeled training rows |
-| [Self-supervised learning](quickstart-selfsupervised.md) | `buildml[torch]` for the current tabular methods | Learn a representation from masked training features, then fit a prediction head |
+| [Self-supervised learning](quickstart-selfsupervised.md) | `buildml[torch]` for the current tabular methods | Learn a representation from training features before fitting a prediction head on labeled rows |
 | [Active learning](quickstart-active-learning.md) | Core | Choose training rows to label next, add labels, and refit |
 | [Online learning](quickstart-online-learning.md) | Core | Update an estimator as training batches arrive and score it on held-out rows |
 | [Multi-task and multi-output models](quickstart-multi-task.md) | Core. Optional backends use `multitask-industry` or `torch` | Train on several targets and inspect the result for each |
