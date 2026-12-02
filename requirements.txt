@@ -4,5 +4,5 @@
 # Pins below track a known-good classical stack within those ranges.
 numpy>=1.23
 pandas>=2.0
-pyarrow>=14.0
+pyarrow>=23.0.1
 scikit-learn>=1.3

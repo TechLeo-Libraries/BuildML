@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=84.1.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "buildml"
-version = "2.6.4"
+version = "2.7.0"
 description = "Python machine-learning library where one object holds your data, split, preprocessing, model, and run history, and that same object also runs forecasting, AutoML, fairness, recommenders, RAG, graphs, NLP, Torch, and more."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -35,7 +35,7 @@ requires-python = ">=3.10,<3.14"
 dependencies = [
   "numpy>=1.23",
   "pandas>=2.0",
-  "pyarrow>=14.0",
+  "pyarrow>=23.0.1",
   "scikit-learn>=1.3",
 ]
 
@@ -53,12 +53,12 @@ automl-industry = [
   "xgboost>=2.0",
   "catboost>=1.2",
 ]
-torch = ["torch>=2.2", "pillow>=9.0", "soundfile>=0.12"]
+torch = ["torch>=2.13.0", "pillow>=9.0", "soundfile>=0.12"]
 ssl = ["buildml[torch]", "sentence-transformers[train]>=2.2", "transformers>=4.36"]
 dl = ["buildml[torch]"]
 audio = ["buildml[torch]"]
 speech = ["buildml[torch]", "transformers>=4.36"]
-vision = ["buildml[torch]", "torchvision>=0.17"]
+vision = ["buildml[torch]", "torchvision>=0.28.0"]
 pretrained = ["buildml[vision,speech]"]
 onnx = ["onnx>=1.15"]
 rag = ["sentence-transformers>=2.2", "transformers>=4.36"]
@@ -70,7 +70,7 @@ rl-industry = [
   "buildml[rl]",
   "stable-baselines3>=2.2.1",
   "imitation>=1.0",
-  "torch>=2.2",
+  "torch>=2.13.0",
 ]
 tda = ["ripser>=0.6", "persim>=0.3"]
 # giotto-tda lacks reliable Py3.13 wheels on several platforms.
@@ -88,7 +88,7 @@ timeseries-prophet = ["buildml[timeseries]", "prophet>=1.1"]
 timeseries-ml = [
   "buildml[timeseries]",
   "neuralforecast>=1.7; python_version < '3.13'",
-  "torch>=2.2",
+  "torch>=2.13.0",
 ]
 anomaly-industry = [
   "pyod>=1.1",
@@ -229,7 +229,7 @@ production = [
   "buildml[rl-industry]",
 ]
 viz = ["matplotlib>=3.7", "seaborn>=0.13"]
-reports = ["sweetviz>=2.3", "ydata-profiling>=4.6", "setuptools>=69,<82"]
+reports = ["sweetviz>=2.3", "ydata-profiling>=4.6", "setuptools>=78.1.1,<82"]
 eda = ["buildml[viz,reports]"]
 serve = [
   "fastapi>=0.110",
@@ -272,7 +272,7 @@ buildml-serve = "buildml.serving.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/TechLeo-Libraries/BuildML"
-Documentation = "https://buildml.readthedocs.io/"
+Documentation = "https://buildml.readthedocs.io/en/v2.7.0/"
 
 [tool.setuptools]
 include-package-data = true

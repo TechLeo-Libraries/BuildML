@@ -3,8 +3,8 @@ numpy==2.4.1
 pandas==2.3.3
 scikit-learn==1.9.1
 scipy==1.15.3
-torch==2.7.1
-torchvision==0.22.1
+torch==2.13.0
+torchvision==0.28.0
 transformers==5.19.0
 sentence-transformers==6.1.0
 datasets==5.1.0
@@ -67,4 +67,4 @@ grpcio==1.85.0
 deepecho==0.8.1
 websockets==17.3
 markupsafe==3.0.3
-setuptools==78.1.0
+setuptools==84.2.1

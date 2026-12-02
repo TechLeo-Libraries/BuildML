@@ -33,6 +33,11 @@ Extras by job
 The core install includes NumPy, pandas, PyArrow, and scikit-learn.
 Choose the extra for the workflow you want to run.
 
+BuildML 2.7 requires PyArrow 23.0.1 or later. The Torch extras need
+PyTorch 2.13 or later, and the vision extra needs torchvision 0.28 or
+later. If you pin these packages, update your constraints before
+installing BuildML 2.7.
+
 .. list-table::
    :header-rows: 1
    :widths: 28 36 36

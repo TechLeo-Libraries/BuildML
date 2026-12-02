@@ -10,7 +10,21 @@ Each entry describes its release at the time it was prepared. Historical
 installation instructions, dependency limits, and validation counts may differ
 from the current release; use the installation guide for current requirements.
 
-## [Unreleased]
+## [2.7.0]
+
+### Upgrading from 2.6.4
+
+- Install PyArrow 23.0.1 or later with this release. The Torch extras
+  require PyTorch 2.13 or later, and the vision extra requires
+  torchvision 0.28 or later. Update any constraints you maintain for
+  these packages before upgrading.
+- Keep the original versions of scikit-learn and the backend libraries
+  when loading a saved estimator. If you also plan to change the
+  backend versions, keep a copy of the training data and refit if the
+  new environment cannot read the bundle.
+- Refit any AutoGluon models that need to use your training weights.
+  Regenerate weighted calibration reports before comparing them with
+  results from 2.6.4.
 
 ### Changed
 
@@ -36,12 +50,11 @@ from the current release; use the installation guide for current requirements.
   types for encoder replay.
 - EDA reports distinguish unavailable measurements from measured zeros and
   identify the rows analyzed. Exports preserve column names and report fields.
-- Refit AutoGluon models to apply declared training weights to fitting and
-  model selection. In cross-validation, each training and evaluation side
-  of a fold needs positive total weight.
-- Regenerate calibration reports before comparing them with older runs.
-  Declared weights affect Brier loss, binary calibration error, and the
-  reliability curve. Use the same partition, weights, and bin settings.
+- AutoGluon uses the declared training weights for fitting and model
+  selection. Each training and evaluation side of a cross-validation fold
+  needs positive total weight.
+- Calibration uses the declared weights for Brier loss, binary calibration
+  error, and the reliability curve.
 - For data-only checkpoint recovery, keep `data/frame.parquet` as a file.
   DuckDB and Polars restore the selected directory even when its name
   contains brackets.

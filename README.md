@@ -53,10 +53,10 @@ When rows are not interchangeable (the same customer twice, a time order),
 use `group_split`, `time_split`, or pass memberships you designed yourself
 with `inject_split`.
 
-Use the [stable docs](https://buildml.readthedocs.io/en/stable/) for the
-current PyPI release. The [development docs](https://buildml.readthedocs.io/en/latest/)
-follow `main`. See the [changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md)
-for changes by version.
+See the [2.7.0 documentation](https://buildml.readthedocs.io/en/v2.7.0/)
+for this release. The [development docs](https://buildml.readthedocs.io/en/latest/)
+follow `main`. The [2.7.0 changelog](https://github.com/TechLeo-Libraries/BuildML/blob/main/CHANGELOG.md#270)
+covers dependency changes, refits, and reports to regenerate.
 
 ---
 
@@ -121,12 +121,12 @@ as they appear.
 
 ## Where to go next
 
-| I want to… | Development guides and examples |
+| I want to… | Guides and examples |
 | --- | --- |
-| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/latest/usage.html) |
-| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/latest/concepts.html) |
-| Plan the steps of a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/latest/workflow-guide.html) |
-| Work with missing values and categories, then save the model | [Classical end-to-end](https://buildml.readthedocs.io/en/latest/classical-end-to-end.html) |
+| Try classification with imbalanced, grouped, or time-ordered data | [First Session](https://buildml.readthedocs.io/en/v2.7.0/usage.html) |
+| Understand roles, leakage, and partitions | [Concepts](https://buildml.readthedocs.io/en/v2.7.0/concepts.html) |
+| Plan the steps of a modeling project | [Workflow guide](https://buildml.readthedocs.io/en/v2.7.0/workflow-guide.html) |
+| Work with missing values and categories, then save the model | [Classical end-to-end](https://buildml.readthedocs.io/en/v2.7.0/classical-end-to-end.html) |
 | See every domain guide | [Guides](https://github.com/TechLeo-Libraries/BuildML/blob/main/guides/README.md) |
 | Run a complete workflow and inspect its results | [Proof suite](https://github.com/TechLeo-Libraries/BuildML/blob/main/proofs/README.md) |
 
@@ -144,7 +144,7 @@ Install an extra when you need plotting, Torch, the local EDA app, or
 another backend. Core retrieval supports hashing embeddings, BM25, and a
 NumPy index. Add `buildml[rag]` for sentence-transformer embeddings and
 reranking. See the
-[installation guide](https://buildml.readthedocs.io/en/latest/installation.html)
+[installation guide](https://buildml.readthedocs.io/en/v2.7.0/installation.html)
 for extras by workflow.
 
 ```bash
