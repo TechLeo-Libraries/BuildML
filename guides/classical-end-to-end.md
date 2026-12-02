@@ -1,8 +1,10 @@
 # Classical end-to-end
 
 ```bash
-pip install buildml
+pip install "buildml[viz]"
 ```
+
+The `viz` extra is needed to export the evaluation report as HTML.
 
 Work through a tabular model from missing values to a saved pipeline. See
 the [classical quickstart](quickstart-classical.md) for a first fit, and
