@@ -171,8 +171,8 @@ are available through the app API. A PDF with charts can take longer to
 prepare. The HTML file can include column names, summary statistics, and
 example values from your data. Check it before sharing.
 
-Readiness selections stay in the browser tab. The app does not apply
-preprocessing or add those selections to the Session.
+Readiness selections stay in the browser tab. Apply any preprocessing you
+choose in Python.
 
 ---
 

@@ -75,7 +75,7 @@ Discovery results identify each method's stability tier:
 Use `session.explain()` when you have chosen an operation and want to know
 what it does, what it requires, or where it can go wrong. Its result is an
 explanation object. Use `moment="after"` to include the latest matching
-call from this Session's history. The explanation itself runs no operation.
+call from this Session's history.
 
 ```python
 from buildml import Session

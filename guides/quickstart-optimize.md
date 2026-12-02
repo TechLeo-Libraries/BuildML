@@ -4,10 +4,16 @@
 pip install buildml
 ```
 
-Thresholds, cost matrices, top-K, knapsack, LP. Threshold / cost-matrix
-paths need a prior `session.fit`. Tuning defaults to validation. Tuning
-on test is refused unless `allow_test_tuning=True`. Not a general MIP
-platform.
+Use `session.decision` to turn model scores into actions. Fit a classifier
+first for threshold or cost-matrix decisions. Choose the policy on validation
+rows, then evaluate the same policy on test rows.
+
+| What limits your decisions? | Method |
+| --- | --- |
+| The cost of different kinds of mistakes | `threshold` or `cost_matrix` |
+| A fixed number of selections | `top_k` |
+| Different costs per item and a total budget | `knapsack` with an optional solver |
+| Linear constraints on amounts to allocate | `lp` with an optional solver |
 
 [Decisions deep](optimize-deep.md) ·
 Runnable example: [`examples/decision_threshold_loop.py`](../examples/decision_threshold_loop.py) ·
@@ -32,10 +38,9 @@ print(session.decision.capability_matrix()["default_backend_when_installed"])
 
 ---
 
-## Fit → apply / evaluate → bundle
+## Choose, evaluate, and save a threshold
 
 ```python
-import numpy as np
 import pandas as pd
 from sklearn.datasets import make_classification
 from sklearn.linear_model import LogisticRegression
@@ -51,7 +56,6 @@ x, y = make_classification(
 )
 frame = pd.DataFrame(x, columns=[f"f{i}" for i in range(x.shape[1])])
 frame["y"] = y
-frame["cost"] = np.where(y == 1, 2.0, 1.0)
 
 session = (
     Session.ingest(frame)
@@ -74,19 +78,12 @@ applied = session.decision.apply(partition="test")
 eval_result = session.decision.evaluate(partition="test")
 print(eval_result.to_dict())
 
-# MIP knapsack when optimize-industry is installed
-session.decision.fit(
-    method="knapsack",
-    partition="validation",
-    budget=40.0,
-    cost_column="cost",
-    score_source="model_proba",
-    backend="pulp",  # auto-defaults to pulp/ortools when installed
-)
-print(session.decision.apply(partition="test").selected_ids[:10])
-
 session.decision.save_bundle("artifacts/decision_demo_bundle")
 ```
+
+For a budgeted allocation with PuLP or OR-Tools, install
+`buildml[optimize-industry]` and follow the
+[knapsack example](optimize-deep.md).
 
 ---
 
