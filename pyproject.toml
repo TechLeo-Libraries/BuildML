@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "buildml"
 version = "2.7.0"
-description = "Python machine-learning library where one object holds your data, split, preprocessing, model, and run history, and that same object also runs forecasting, AutoML, fairness, recommenders, RAG, graphs, NLP, Torch, and more."
+description = "Prepare data, train models, and evaluate them in a BuildML Session."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [
