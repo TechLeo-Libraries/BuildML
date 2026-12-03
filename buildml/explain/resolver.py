@@ -242,7 +242,7 @@ def prerequisite_status(session: Any, operation: str) -> dict[str, bool]:
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     """
     from buildml.session.facade_registry import resolve_operation_name
@@ -440,7 +440,7 @@ def explain_before(
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     ValueError
         ``level`` is not one of the three reading levels.
@@ -454,6 +454,7 @@ def explain_before(
 
     operation = resolve_operation_name(operation)
     spec = get_operation(operation)
+    tier = LearningLevel.coerce(level)
     step = next(item for item in resolve_workflow(session) if item.operation == operation)
     appropriateness = list(step.reasons)
     appropriateness.extend(spec.usual_ordering)
@@ -469,7 +470,8 @@ def explain_before(
         risks=spec.leakage_risks + spec.failure_modes + spec.anti_patterns,
         likely_state_changes=spec.state_changes,
         concept_notes=tuple(get_concept(key) for key in spec.concept_links),
-        beginner=primer_for(operation, level=LearningLevel.coerce(level)),
+        beginner=primer_for(operation, level=tier),
+        specification=spec if tier is LearningLevel.ADVANCED else None,
     )
 
 
@@ -510,7 +512,7 @@ def explain_after(
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     ValueError
         ``level`` is not one of the three reading levels.
@@ -523,7 +525,9 @@ def explain_after(
 
     operation = resolve_operation_name(operation)
     spec = get_operation(operation)
-    primer = primer_for(operation, level=LearningLevel.coerce(level))
+    tier = LearningLevel.coerce(level)
+    primer = primer_for(operation, level=tier)
+    specification = spec if tier is LearningLevel.ADVANCED else None
     records = [
         record
         for record in _history(session)
@@ -551,6 +555,7 @@ def explain_after(
             next_valid_choices=choices,
             concept_notes=tuple(get_concept(key) for key in spec.concept_links),
             beginner=primer,
+            specification=specification,
         )
     try:
         origin = DecisionOrigin(record.get("decision_origin", "explicit"))
@@ -573,6 +578,7 @@ def explain_after(
         next_valid_choices=choices,
         concept_notes=tuple(get_concept(key) for key in spec.concept_links),
         beginner=primer,
+        specification=specification,
     )
 
 

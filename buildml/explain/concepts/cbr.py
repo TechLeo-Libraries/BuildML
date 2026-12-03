@@ -151,7 +151,7 @@ CBR_NOTES: dict[str, ConceptNote] = {
             related_concepts=(
                 "cbr-case-memory",
                 "cbr-retrieve-reuse",
-                "rag-retrieve",
+                "rag-retrieval-metrics",
                 "leakage-boundary",
             ),
         ),
@@ -189,7 +189,7 @@ CBR_NOTES: dict[str, ConceptNote] = {
             ),
             related_concepts=(
                 "cbr-case-memory",
-                "checkpoint-boundary",
+                "checkpoint-integrity",
                 "leakage-boundary",
             ),
         ),

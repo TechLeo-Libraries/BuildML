@@ -54,6 +54,7 @@ _STAGE_OVERRIDES: dict[str, int] = {
     "train-serve-parity": 3,
     # 04 Evaluation
     "class-imbalance": 4,
+    "group-disparity": 4,
     "baselines": 4,
     "thresholds": 4,
     "probability-calibration": 4,

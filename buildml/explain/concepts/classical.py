@@ -141,9 +141,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "both sides make the taste test too easy."
             ),
             formal_idea=(
-                "A split plan is a function s: rows → {train, validation, test, ...} with disjoint images. "
-                "Random splits assume exchangeability; stratified splits preserve class proportions in "
-                "expectation; grouped/temporal splits keep dependence units intact across partitions."
+                "A split assigns membership so the row sets for train, validation, and test are "
+                "pairwise disjoint. Use a random split for exchangeable rows or stratify to keep "
+                "class proportions close after rounding. A group split keeps each entity on one "
+                "side of the boundary. A time split keeps evaluation later than training."
             ),
             why_it_matters=(
                 "Partition design determines whether holdout metrics estimate deployment risk or notebook luck.",
@@ -161,7 +162,8 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Random-split metrics assume rows are exchangeable; reject that reading for panels or time series.",
                 "Stratification fixes marginal class rates, not duplicate-row or entity leakage.",
                 "Keep the same membership when comparing preprocessors and estimators.",
-                "Tiny validation sets (e.g. dozens of positives) make ranking noisy:treat gaps cautiously.",
+                "With few positive labels, large changes in precision or recall can come from a "
+                "handful of rows. Compare error counts alongside the rates.",
             ),
             assumptions=(
                 "The sampling design matches how new data will arrive (i.i.d., by group, or over time).",
@@ -610,8 +612,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "performance; the fold standard deviation says how jumpy that estimate is."
             ),
             formal_idea=(
-                "For folds {(T_k, E_k)} partitioning the train population, compute S_k = score(fit(T_k), E_k). "
-                "Report mean(S) and std(S). Group and time splitters constrain which rows may co-occur in T_k."
+                "For each fold k, fit on its training set T_k and score its disjoint evaluation "
+                "set E_k. Summarize the fold scores with a mean and standard deviation. "
+                "Group splitters separate entities. Time splitters place each evaluation window "
+                "after its training window, and early rows may never be scored."
             ),
             why_it_matters=(
                 "Single holdout rankings are noisy on small data.",
@@ -638,7 +642,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "allow_session_global_preprocess=True; a fold-local recipe does not undo globally fitted transformations.",
                 "After hyperparameter search, prefer nested_cv_score outer mean±std over inner search means.",
                 "Confirm the selected recipe once on validation or test after search.",
-                "Large fold std relative to mean→std gaps means ranks are unstable.",
+                "Compare candidates on the same folds and inspect paired score differences. Fold "
+                "standard deviation describes spread. Overlapping training sets induce dependence, "
+                "so a mean plus or minus that spread is not a confidence interval.",
             ),
             assumptions=(
                 "Fold construction matches the dependence structure (i.i.d., group, or time).",
@@ -662,6 +668,7 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Refit winner on full train; evaluate once on the held-out partition.",
             ),
             related_concepts=("leakage-boundary", "model-selection", "evaluation-partitions", "data-splitting"),
+            references=("https://www.jmlr.org/papers/v5/grandvalet04a.html",),
         ),
         _note(
             key="diagnostic-uncertainty",
@@ -734,9 +741,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "rank rainy days above dry days yet still say 90% when the true rate is 60%."
             ),
             formal_idea=(
-                "Discrimination concerns ordering by score; calibration concerns P(Y=1 | s(x)=p) ≈ p. "
-                "Brier score decomposes calibration and sharpness components; reliability diagrams estimate "
-                "the calibration curve in bins. Calibrators must be fit on data not used to evaluate them."
+                "For binary outcomes, calibration means P(Y=1 | p(X)=p) = p. The Brier score "
+                "is the mean of (p - y)². Its standard decomposition adds reliability error "
+                "and outcome uncertainty, then subtracts resolution. Reliability diagrams "
+                "estimate event frequency within bins of predicted probability."
             ),
             why_it_matters=(
                 "Thresholding and expected-value decisions need trustworthy probabilities.",
@@ -751,8 +759,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Points near the diagonal on a reliability plot support calibration; systematic bows do not.",
-                "Brier score mixes calibration and sharpness:pair it with a curve.",
-                "With few positives, bin estimates are noisy:treat wiggles as uncertainty.",
+                "Use Brier score for overall probability accuracy and the reliability curve to "
+                "see where predicted probabilities tend to run high or low.",
+                "Compare models on the same holdout and report bin counts, especially when "
+                "there are few positives.",
                 "After heavy resampling, expect to re-check calibration on natural-prevalence data.",
             ),
             assumptions=(
@@ -776,6 +786,7 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "If decisions need costs, adjust thresholds only after reading calibration quality.",
             ),
             related_concepts=("thresholds", "evaluation-partitions", "class-imbalance"),
+            references=("https://doi.org/10.1175/1520-0450(1973)012%3C0595%3AANVPOT%3E2.0.CO%3B2",),
         ),
         _note(
             key="thresholds",

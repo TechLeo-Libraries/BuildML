@@ -13,6 +13,19 @@ from buildml.explain.overlays._common import (
 )
 from buildml.explain.schemas import OperationSpec
 
+_STABILITY_PARAMETERS = (
+    _p("bootstrap_samples", "int", "Resampling draws. Use zero to disable or an integer of at least two.", 0),
+    _p("stability_method", "bootstrap | stratified_subsample", "Sample with replacement for bootstrap. Subsampling draws within each group without replacement.", "bootstrap"),
+    _p("subsample_fraction", "float", "Fraction of each group drawn by stratified_subsample, in (0, 1].", 0.8),
+    _p("confidence_level", "float", "Central percentile band level, in (0, 1).", 0.95),
+    _p("random_state", "int | None", "Seed for reproducing the resampling draws.", 0),
+)
+
+_CLASSICAL_METRIC_PARAMETERS = (
+    _p("include_classical_metrics", "bool", "Report accuracy, precision, recall, and F1 by group.", True),
+    _p("include_scores", "bool", "Fetch probabilities for per-group ROC-AUC when available.", True),
+)
+
 _OPERATIONS: tuple[OperationSpec, ...] = (
     _operation(
         "evaluate_fairness",
@@ -47,36 +60,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Label treated as the positive / selected class.",
                 1,
             ),
-            _p(
-                "include_classical_metrics",
-                "bool",
-                "Attach per-group accuracy/precision/recall/F1 (and AUC when scores exist).",
-                True,
-            ),
-            _p(
-                "bootstrap_samples",
-                "int",
-                "Resample draws for stability bands; 0 disables.",
-                0,
-            ),
-            _p(
-                "stability_method",
-                "bootstrap | stratified_subsample",
-                "Resampling strategy when bootstrap_samples > 1.",
-                "bootstrap",
-            ),
-            _p(
-                "confidence_level",
-                "float",
-                "Central percentile interval for stability bands.",
-                0.95,
-            ),
-            _p(
-                "include_scores",
-                "bool",
-                "Fetch predict_proba scores for per-group ROC-AUC when available.",
-                True,
-            ),
+            *_CLASSICAL_METRIC_PARAMETERS,
+            *_STABILITY_PARAMETERS,
         ),
         inputs=("Fitted model, labeled partition, and a sensitive attribute column.",),
         outputs=("FairnessReport with rates, gaps, classical bridge, optional stability.",),
@@ -113,7 +98,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             "Prefer session.fairness.evaluate(...); document limitations; "
             "use suggest_thresholds / suggest_reweighing only as disclosed opt-in tools.",
         ),
-        concepts=("evaluation-partitions", "leakage-boundary", "diagnostic-uncertainty"),
+        concepts=("group-disparity", "evaluation-partitions", "leakage-boundary", "diagnostic-uncertainty"),
         plain="Check whether the model treats groups differently on a holdout set.",
         when_to_use=(
             "When a sensitive attribute is available and stakeholders need disparity numbers.",
@@ -156,12 +141,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Optional override; default uses last evaluate partition or test.",
                 None,
             ),
-            _p(
-                "bootstrap_samples",
-                "int",
-                "Resample draws for stability bands; 0 disables.",
-                0,
-            ),
+            *_CLASSICAL_METRIC_PARAMETERS,
+            *_STABILITY_PARAMETERS,
         ),
         inputs=("Fitted Session with a recent evaluate (recommended) and sensitive columns.",),
         outputs=("FairnessReport stored on session.fairness.last_report.",),
@@ -178,7 +159,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         state_changes=("Stores fairness report only.",),
         result_reading=("Same FairnessReport fields as evaluate_fairness.",),
         next_steps=("session.fairness.last_report.to_markdown()",),
-        concepts=("evaluation-partitions",),
+        concepts=("group-disparity", "evaluation-partitions"),
         plain="Attach a fairness audit to the partition you just evaluated.",
         when_to_use=("Right after classical evaluate when sensitive columns are available.",),
         when_not_to_use=("When you need a different partition than last evaluate.",),
@@ -218,6 +199,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "demographic_parity",
             ),
             _p("positive_label", "Any", "Positive class label.", 1),
+            _p("grid_size", "int", "Number of equally spaced candidate thresholds from 0 to 1. Minimum five.", 101),
         ),
         inputs=("Fitted classifier with probabilities and sensitive columns.",),
         outputs=("GroupThresholdSuggestion (thresholds + disclosures).",),

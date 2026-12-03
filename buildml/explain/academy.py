@@ -28,6 +28,7 @@ from buildml.explain.schemas import (
     GlossaryTerm,
     LearningLevel,
     OperationPrimer,
+    OperationSpec,
     SerializableSchema,
 )
 
@@ -36,9 +37,10 @@ from buildml.explain.schemas import (
 class LearningBrief(SerializableSchema):
     """Everything BuildML can teach about one topic, at one reading level.
 
-    Exactly one of ``concept`` or ``operation`` is populated for a resolved
-    topic; both are empty for the starting-point index, where ``suggested`` is
-    the useful field.
+    Concept and operation topics populate their corresponding field.
+    A glossary term may also link to a concept. The starting-point index
+    lists topics in ``suggested``. Advanced operation lessons include the
+    full catalog entry in ``specification``.
     """
 
     topic: str
@@ -51,6 +53,7 @@ class LearningBrief(SerializableSchema):
     read_next: tuple[ConceptNote, ...]
     related_operations: tuple[str, ...]
     suggested: tuple[str, ...]
+    specification: OperationSpec | None = None
 
 
 _RELATED_OPERATION_LIMIT = 12
@@ -162,6 +165,7 @@ def _operation_brief(name: str, level: LearningLevel) -> LearningBrief:
         read_next=linked,
         related_operations=spec.alternatives,
         suggested=spec.next_considerations,
+        specification=spec if level is LearningLevel.ADVANCED else None,
     )
 
 
@@ -267,23 +271,19 @@ def learn(
 ) -> LearningBrief:
     """Teach one topic, and say what should be read before and after it.
 
-    A beginner does not know whether the thing confusing them is a concept, an
-    operation, or a word, so this resolves all three from one argument. Concept
-    keys are tried first, then operation names, then the glossary, and each is
-    tried under several spellings: ``'ROC AUC'``, ``'roc-auc'``, and
-    ``'roc_auc'`` are the same question.
+    Look up a concept, Session operation, or glossary term. For each spelling,
+    BuildML checks concept keys, then operation names, then the glossary.
 
     Parameters
     ----------
     topic:
-        A concept key (``'leakage-boundary'``), an operation name
-        (``'split'``), or a piece of jargon (``'overfitting'``). ``None``
-        returns the foundation reading list, which is where a newcomer should
-        start.
+        A concept key such as ``'leakage-boundary'``, an operation name
+        such as ``'split'`` or ``'fairness.evaluate'``, or a glossary term
+        such as ``'overfitting'``. ``None`` returns the starting-point index.
     level:
         ``'beginner'`` (the default), ``'intermediate'``, or ``'advanced'``.
-        Affects how much of an operation primer is rendered; concept notes are
-        returned whole at every level.
+        Changes the operation primer. Advanced operation lessons also include
+        the full specification. Concept notes contain every reading level.
 
     Returns
     -------
@@ -319,6 +319,8 @@ def learn(
     buildml.explain.explain : What an operation does in a specific session.
     starting_points : The reading order for someone new to all of it.
     """
+    from buildml.session.facade_registry import resolve_operation_name
+
     tier = LearningLevel.coerce(level)
     if topic is None:
         return _index_brief(tier)
@@ -326,8 +328,9 @@ def learn(
     for form in _spellings(name):
         if form in CONCEPT_NOTES:
             return _concept_brief(form, tier)
-        if form in OPERATION_CATALOG:
-            return _operation_brief(form, tier)
+        operation = resolve_operation_name(form)
+        if operation in OPERATION_CATALOG:
+            return _operation_brief(operation, tier)
         term_brief = _glossary_brief(form, tier)
         if term_brief is not None:
             return term_brief

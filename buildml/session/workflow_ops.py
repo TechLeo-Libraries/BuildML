@@ -269,23 +269,17 @@ def explain(
     moment: Literal['before', 'after'] = "before",
     level: str = "beginner",
 ) -> Any:
-    """Ask what an operation does, in plain language, at any point.
+    """Check an operation's prerequisites or interpret its recorded result.
 
-    BuildML's explanations are part of the library rather than a separate
-    manual, so you can ask from inside your code. Name an operation and you
-    get an account of what it does, what it needs, what it will change, and
-    the traps worth knowing about: written for someone meeting the concept
-    for the first time.
-
-    The ``moment`` argument changes the tense and therefore the usefulness.
-    Before running a step, you get what it is about to do and what to watch
-    for. After running it, you get what it actually did to *this* session,
-    with the real numbers.
+    Before the operation, read the Session's current prerequisites and the
+    reasons to choose this method. After it runs, read the latest recorded
+    arguments, summary, and limitations. The result object returned by the
+    operation itself has the full metrics or predictions.
 
     Parameters
     ----------
     session:
-        Active Session instance this operation mutates or reads.
+        Session whose state or history is inspected.
     operation:
         The operation to explain, named as the method is
         (``'split'``, ``'encode'``, ``'cv_score'``). ``None`` returns the
@@ -294,11 +288,9 @@ def explain(
         ``'before'`` for what the step will do and what it requires;
         ``'after'`` for what it did here, grounded in this session's state.
     level:
-        How much depth to render: ``'beginner'`` (the default) leads with a
-        plain-language primer, an analogy, the steps in order, and a
-        glossary of the terms it uses; ``'intermediate'`` trims the
-        introductory material; ``'advanced'`` assumes the vocabulary and
-        keeps the full risk and assumption lists.
+        ``'beginner'`` (the default) includes an analogy and glossary,
+        ``'intermediate'`` trims the introductory material, and ``'advanced'``
+        includes the full catalog entry in ``specification``.
 
     Returns
     -------
@@ -309,17 +301,15 @@ def explain(
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         The named operation is not one BuildML knows.
     ValueError
-        ``level`` is not one of the three reading levels.
+        A named operation was supplied and ``moment`` or ``level`` is invalid.
 
     Notes
     -----
-    The conceptual material lives in :mod:`buildml.explain`, which is also
-    where the guides and the AI tooling read from: so what you are told
-    here is the same thing every other surface is told. The level changes
-    how much is shown, never what is true.
+    An after explanation has ``sequence=None`` when the Session has no
+    matching history entry.
 
     Examples
     --------
@@ -346,27 +336,25 @@ def explain(
 
 
 def learn(session, topic: str | None = None, *, level: str = "beginner") -> LearningBrief:
-    """Teach a concept, an operation, or a term: and say what to read first.
+    """Read about a concept, operation, or term and find related lessons.
 
-    :meth:`explain` answers "what will this call do here, now?".
-    :meth:`learn` answers the prior question: "what is this, and what do I
-    need to understand before it makes sense?". You can name either side of
-    the vocabulary: the operation (``'split'``), the concept behind it
-    (``'data-splitting'``), or the word you tripped over (``'leakage'``) :
-    and BuildML works out which you meant.
-
-    Called with no topic it returns the foundation concepts, which is the
-    sensible place to start if you are new to this.
+    Use this on an empty Session or while working through an analysis.
+    Look up an operation such as ``'split'`` or ``'fairness.evaluate'``,
+    a concept such as ``'data-splitting'``, or a glossary term such as
+    ``'leakage'``. Call without a topic for the starting-point index.
 
     Parameters
     ----------
     session:
-        Active Session instance this operation mutates or reads.
+        Session used to call this method. Topic lookup is independent of
+        the Session's data and history.
     topic:
         A concept key, an operation name, or a glossary term. ``None``
         returns the foundation reading list.
     level:
         ``'beginner'`` (the default), ``'intermediate'``, or ``'advanced'``.
+        Advanced operation lessons include the method specification.
+        Concept notes contain every reading level.
 
     Returns
     -------
@@ -384,18 +372,14 @@ def learn(session, topic: str | None = None, *, level: str = "beginner") -> Lear
 
     Examples
     --------
-    >>> import pandas as pd
-    >>> from sklearn.datasets import make_classification
-    >>> from sklearn.tree import DecisionTreeClassifier
     >>> from buildml import Session
-    >>> X, y = make_classification(n_samples=120, n_features=4, n_informative=3, n_redundant=0, random_state=42)
-    >>> frame = pd.DataFrame(X, columns=["a", "b", "c", "d"])
-    >>> frame["target"] = y
-    >>> session = Session.ingest(frame).set_roles({"target": "target"})
-    >>> _ = session.split(test_size=0.2, validation_size=0.2, stratify=True, random_state=42)
-    >>> foundation = session.learn()
-    >>> leakage = session.learn("leakage-boundary")
-    >>> fitting = session.learn("fit", level="advanced")
+    >>> session = Session()
+    >>> lesson = session.learn("cross-validation")
+    >>> lesson.kind
+    'concept'
+    >>> scoring = session.learn("classical.cv_score", level="advanced")
+    >>> scoring.specification.name
+    'cv_score'
 
     See Also
     --------

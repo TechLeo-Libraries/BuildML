@@ -11,21 +11,23 @@ RAG_NOTES: dict[str, ConceptNote] = {
     for note in (
         _note(
             key="rag-eval-contamination",
-            title="RAG eval contamination",
-            summary="Evaluation answers must stay out of the indexed corpus or retrieval metrics become circular.",
+            title="Contamination in retrieval evaluation",
+            summary="Keep benchmark questions, answer keys, and relevance judgments separate from the indexed corpus.",
             definition=(
-                "Eval contamination in retrieval is indexing documents that contain labeled answers or "
-                "passages used only for evaluation queries, so the index can return the answer by identity "
-                "rather than by generalization over held-out text."
+                "A retrieval test uses a fixed search corpus and a separate set of questions and "
+                "relevance judgments. The corpus should contain the source passages a real user "
+                "would need. Adding a benchmark answer key can turn the test into a lookup "
+                "for material available only during evaluation."
             ),
             intuition=(
                 "If the answer sheet is in the library, finding it is not evidence that search works on "
                 "new questions. Mark eval-only documents and keep them out of the index build."
             ),
             formal_idea=(
-                "Let C_index be the indexed corpus and Q_eval the evaluation query set with relevance "
-                "labels over documents D_eval. Require C_index ∩ D_eval = ∅ for any claim that retrieval "
-                "metrics estimate performance on unseen answers."
+                "Let C be the fixed corpus and R(q) the relevant source IDs for evaluation "
+                "query q. To test ranking over C, label relevant sources in C and keep q and "
+                "the judgments outside the index. Use a separate tuning set before scoring "
+                "the final questions."
             ),
             why_it_matters=(
                 "Contaminated indexes inflate recall@k and MRR without improving real retrieval.",
@@ -34,11 +36,12 @@ RAG_NOTES: dict[str, ConceptNote] = {
             how_buildml_uses=(
                 "Documents may carry role=index or role=eval_only.",
                 "session.rag.embed_and_index raises LeakageError when any eval_only document is present.",
-                "Catalog leakage fields warn against indexing labeled eval answers.",
+                "session.rag.evaluate accepts relevance judgments separately from the index.",
             ),
             interpretation_rules=(
                 "Read which corpus was indexed beside every recall@k / MRR number.",
-                "If eval answers were indexed, treat metrics as invalid for generalization claims.",
+                "Check whether the retrieved passages were legitimate sources or eval-only material.",
+                "Report questions with no answerable source separately when judging ranking quality.",
             ),
             assumptions=(
                 "Callers label eval-only material before indexing.",
@@ -46,7 +49,7 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             failure_modes=(
                 "Silently concatenating a FAQ answer key into the index folder.",
-                "Reusing the same docs for indexing and as the only relevant targets without disclosure.",
+                "Reusing final evaluation questions to choose chunk size, embedder, or reranker.",
             ),
             anti_patterns=(
                 "Indexing eval_only documents to 'make the demo look good'.",
@@ -119,9 +122,10 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "classifier predicted a class label."
             ),
             formal_idea=(
-                "For query q with relevant set R_q, recall@k = |{ids in top-k} ∩ R_q| / |R_q|. "
-                "MRR averages 1/rank of the first relevant hit. nDCG@k discounts later ranks; "
-                "hit-rate@k is the fraction of queries with at least one relevant hit."
+                "For each query, recall@k divides distinct relevant IDs found by the "
+                "number of labeled relevant IDs. Reciprocal rank is 1/rank for the first "
+                "hit and zero for a miss. Binary nDCG divides discounted hit gains by the "
+                "gain of an ideal ranking. Hit rate is the share of queries with any hit."
             ),
             why_it_matters=(
                 "A single unlabeled 'accuracy' hides k, relevance mode, and corpus identity.",
@@ -135,7 +139,10 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Always read metrics with k, relevance_mode, and retrieve_mode.",
-                "Do not call recall@k 'accuracy'.",
+                "If k=3 finds one of two relevant IDs at rank two, recall is 0.5 and "
+                "reciprocal rank is 0.5 for that query.",
+                "Document mode counts a parent document once among the retrieved chunks. "
+                "Use chunk mode when the precise passage matters.",
             ),
             assumptions=(
                 "Qrels ids match the claimed relevance_mode (doc_id or chunk_id).",

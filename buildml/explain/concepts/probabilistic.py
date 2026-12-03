@@ -145,10 +145,9 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             title="Train-only split conformal intervals / sets",
             summary="MAPIE-style absolute-residual (regression) or 1−p(y) (classification) conformal carve from train only.",
             definition=(
-                "When conformal=True, BuildML randomly (or stratified) carves a "
-                "calibration subset from Session train, fits on the remainder, "
-                "and stores a finite-sample conformal quantile. Holdout never "
-                "enters calibration."
+                "For native split conformal, BuildML samples a calibration subset from "
+                "Session train without using the labels to choose its members. The model "
+                "fits on the remaining training rows. Validation and test stay outside calibration."
             ),
             intuition=(
                 "Keep a sealed envelope of train examples to measure how wrong "
@@ -156,7 +155,11 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "rate: without peeking at the test set."
             ),
             formal_idea=(
-                "Split conformal: q̂ = s_{(k)}, k=⌈(n+1)(1−α)⌉ on calibration scores."
+                "Sort the n calibration scores and take the kth smallest, where "
+                "k = ceil((n + 1)(1 - alpha)). If k exceeds n, BuildML requires more "
+                "calibration rows or a larger alpha for a finite cutoff. Regression adds "
+                "and subtracts the cutoff from each point prediction. Classification "
+                "includes class y when 1 - p(y) is at most the cutoff."
             ),
             why_it_matters=(
                 "Distribution-free finite-sample coverage (exchangeability) "
@@ -166,18 +169,23 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "session.probabilistic.fit(conformal=True) → session.probabilistic.predict_interval / evaluate coverage.",
             ),
             interpretation_rules=(
-                "Coverage is marginal under exchangeability; conditional coverage "
-                "is not guaranteed.",
+                "At alpha=0.10 with 19 calibration rows, the cutoff is the 18th smallest "
+                "score. Report observed coverage together with interval width or prediction-set size.",
+                "The coverage guarantee is marginal under exchangeability. Report subgroup "
+                "coverage separately when that is part of the decision.",
             ),
             assumptions=(
-                "Exchangeable scores; enough train rows; classification needs "
-                "≥2 train rows per class for the stratified carve.",
+                "Calibration and future examples are exchangeable under the chosen sampling design.",
+                "For classification, the fit subset must contain every class in training.",
             ),
             failure_modes=(
-                "Tiny train; distribution shift vs holdout; alpha mismatch after load.",
+                "A small calibration subset can make the requested coverage unattainable "
+                "with a finite cutoff.",
+                "Distribution shift or time dependence can break the exchangeability assumption.",
             ),
             anti_patterns=(
-                "Using Session test as the conformal calibration set.",
+                "Using Session test to choose a cutoff or adjust the model.",
+                "Fitting preprocessing on all of Session train before carving out calibration rows.",
             ),
             worked_example_pattern=(
                 "session.probabilistic.fit(conformal=True, alpha=0.1) → "
@@ -187,6 +195,7 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "probabilistic-uncertainty",
                 "leakage-boundary",
             ),
+            references=("https://arxiv.org/abs/2107.07511",),
         ),
         _note(
             key="probabilistic-bundle-boundary",

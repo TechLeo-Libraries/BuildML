@@ -218,7 +218,7 @@ KG_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "session.kg.save_bundle(path) → session.kg.load_bundle(path) → session.kg.evaluate()."
             ,),
-            related_concepts=("kg-triples", "checkpoint-boundary"),
+            related_concepts=("kg-triples", "checkpoint-integrity"),
         ),
     )
 }

@@ -1,6 +1,6 @@
 """EDA to modeling Concept Academy curriculum (Industry App + full catalog).
 
-The learning hub covers every ``CONCEPT_NOTES`` entry (~204) as a first-class
+The learning hub covers every ``CONCEPT_NOTES`` entry as a first-class
 lesson, plus readiness-path curriculum slugs that are not themselves catalog
 keys. Handcrafted ``stage_*.py`` / ``stage_gaps.py`` lessons win on slug
 collision; ``note_binder`` fills the rest at the same pedagogical bar.

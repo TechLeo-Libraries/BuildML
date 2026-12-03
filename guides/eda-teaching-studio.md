@@ -290,9 +290,46 @@ print(operation_lesson.operation.plain_summary)
 
 A concept lesson can point to topics to read first, follow-up topics, and
 BuildML operations that put the concept into practice. The reading level
-changes the detail of an operation primer. Concept notes have the same
-content at all three levels. The app's Concept academy uses the same
-teaching material and can show related values from the open report.
+changes the detail of an operation primer. Concept notes contain the
+beginner and technical material at every level. The app's Concept Academy
+uses the same concept notes and can show related values from the open report.
+
+### Read the assumptions before choosing a method
+
+For a concept, start with `formal_idea`, `assumptions`, and
+`interpretation_rules`. For an operation, use `level="advanced"` to
+include its full catalog specification.
+
+The `specification` field is available on development builds. With the
+2.7.0 wheel, use the same concept fields and read the operation primer
+with `session.learn("cv_score", level="advanced").operation`.
+
+```python
+from buildml import Session
+
+session = Session()
+concept = session.learn("cross-validation").concept
+print(concept.formal_idea)
+print(concept.assumptions)
+
+lesson = session.learn("classical.cv_score", level="advanced")
+print(lesson.specification.parameters)
+print(lesson.specification.leakage_risks)
+
+before = session.explain("classical.cv_score", level="advanced")
+print(before.status, before.prerequisite_chain)
+print(before.specification.result_reading)
+```
+
+For example, choose folds that reflect how data will arrive. Keep the
+same account out of both sides of a grouped fold and put evaluation
+after training in a time fold. Compare candidates on the same folds.
+The standard deviation describes variation across folds.
+
+After an operation runs, `session.explain(..., moment="after")` reports
+the latest recorded arguments and summary. `sequence` is `None` if
+the Session has no matching run. The returned result object carries
+the full metrics or per-row output.
 
 ---
 

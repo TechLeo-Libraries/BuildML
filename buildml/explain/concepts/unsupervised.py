@@ -197,7 +197,7 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "scale → session.unsupervised.fit(method='hdbscan') → session.unsupervised.assign('validation').",
             ),
-            related_concepts=("unsupervised-cluster-validity", "unsupervised-train-fit-holdout-assign"),
+            related_concepts=("cluster-validity-not-truth", "unsupervised-train-fit-holdout-assign"),
         ),
         _note(
             key="unsupervised-bundle-boundary",

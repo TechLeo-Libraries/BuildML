@@ -255,7 +255,7 @@ RANKING_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "session.ranking.save_bundle(path) → session.ranking.load_bundle(path) → session.ranking.evaluate()."
             ,),
-            related_concepts=("ltr-tabular-ranking", "checkpoint-boundary"),
+            related_concepts=("ltr-tabular-ranking", "checkpoint-integrity"),
         ),
     )
 }

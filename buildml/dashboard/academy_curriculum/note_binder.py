@@ -270,12 +270,19 @@ def _calculation(key: str, note: Any, ctx: Ctx) -> str:
             f"With n={fmt_n(rows)}, k-fold uses ≈{fmt_n(max(rows // 5, 1))} rows per fold at k=5; "
             "group/time CV replaces random folds when rows are dependent."
         )
-    elif key.startswith("probabilistic-") or "calibr" in key:
+    elif key == "probability-calibration":
         holdout = fmt_n(int(0.2 * rows)) if rows else " - "
         lines.append(
             "Calibration compares predicted probabilities to observed frequencies "
             f"on held-out rows (n≈{holdout} if test_size=0.2)."
         )
+    elif key == "group-disparity":
+        lines.extend((
+            "Suppose one group has 60 selections among 100 rows and another has 40 among 100. "
+            "Their selection rates are 0.60 and 0.40.",
+            "The gap is 0.20 and the min/max ratio is about 0.67. To compare error rates, "
+            "you also need observed outcomes for those rows.",
+        ))
     else:
         # Lift formal idea + session scope - still a real walkthrough, not a stub.
         if note.formal_idea:
