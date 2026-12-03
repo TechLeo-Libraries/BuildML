@@ -7,8 +7,8 @@ pip install buildml
 
 Use `session.kg` to work with facts such as “Paris is the capital of
 France.” Each row has a `head` entity, a `relation`, and a `tail` entity.
-Supply all three columns. BuildML fits its default TransE model on training
-triples and uses it to score possible links. To predict labels for nodes
+Supply all three columns. BuildML fits its default native TransE model on
+training triples and uses it to score possible links. To predict labels for nodes
 in a node table, use `session.graph`.
 
 [KG deep](kg-deep.md) ·

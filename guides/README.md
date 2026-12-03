@@ -58,7 +58,7 @@ contains longer workflows that save their results.
 | [Knowledge graphs](quickstart-kg.md) | Core | Learn from triples and score candidate links or query explicit relationships |
 | [Decisions and optimisation](quickstart-optimize.md) | Core | Turn model scores and costs into actions under a threshold, budget, or capacity limit |
 | [Fairness analysis](quickstart-fairness.md) | Core | Compare a fitted binary classifier's outcomes across groups on held-out rows |
-| [Synthetic data](quickstart-synthetic.md) | Core for native generators. SMOTE uses `imbalanced` and SDV uses `synthetic-industry` | Generate rows from training data and check how closely they match the source |
+| [Synthetic data](quickstart-synthetic.md) | Core for native generators. SMOTE uses `imbalanced`. SDV uses `synthetic-industry` with `sdv<2` on BuildML 2.7.0 | Generate rows from training data and check how closely they match the source |
 | [Natural language processing](quickstart-nlp.md) | Core for the text classifier. Optional methods use `nlp` or `nlp-industry` | Inspect a text collection, classify documents, and see which words contribute to a prediction |
 | [Torch](quickstart-torch.md) | `buildml[torch]` | Fit a neural network using the Session's existing train and evaluation splits |
 | [RAG](quickstart-rag.md) | Core for hashing retrieval. Semantic embeddings use `buildml[rag]` | Index passages and retrieve them for a question. The guide also shows generation and evaluation |

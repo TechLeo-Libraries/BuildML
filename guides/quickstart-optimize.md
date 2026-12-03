@@ -4,9 +4,9 @@
 pip install buildml
 ```
 
-Use `session.decision` to turn model scores into actions. Fit a classifier
-first for threshold or cost-matrix decisions. Choose the policy on validation
-rows, then evaluate the same policy on test rows.
+Use `session.decision` to turn model scores into actions. Threshold and
+cost-matrix decisions need a prior `session.fit` call with a classifier.
+Choose the policy on validation rows, then evaluate it on test rows.
 
 | What limits your decisions? | Method |
 | --- | --- |
