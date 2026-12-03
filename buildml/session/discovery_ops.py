@@ -230,14 +230,17 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
 
         session_type = _Session
     method = getattr(session_type, op_name, None)
-    is_method = callable(method)
-    if catalog_payload is None and not is_method and matrix_op is None:
-        raise ValidationError(
-            f"Unknown Session method {requested!r}. "
-            "Use Session.list_capabilities() or session.workflow() to browse."
-        )
-    docstring_summary = inspect.getdoc(method) if is_method else None
-    signature = str(inspect.signature(method)) if is_method else None
+    if callable(method):
+        docstring_summary = inspect.getdoc(method)
+        signature = str(inspect.signature(method))
+    else:
+        if catalog_payload is None and matrix_op is None:
+            raise ValidationError(
+                f"Unknown Session method {requested!r}. "
+                "Use Session.list_capabilities() or session.workflow() to browse."
+            )
+        docstring_summary = None
+        signature = None
 
     domain = None
     if matrix_op is not None:
