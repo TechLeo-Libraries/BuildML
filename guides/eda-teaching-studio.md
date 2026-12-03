@@ -260,9 +260,9 @@ are available at every level.
 
 | Question | Call | Start with |
 | --- | --- | --- |
-| What is the preferred API for splitting? | `Session.describe_method("split")` | `reference["preferred_path"]` and `reference["stability_tier"]` |
-| What happens when I split this Session? | `session.explain("split", moment="before")` | `explanation.beginner.plain_summary` and `explanation.prerequisite_chain` |
-| Why does splitting help prevent leakage? | `session.learn("leakage")` | `lesson.concept.plain_summary` and `lesson.read_next` |
+| What does the split method take and return? | `Session.describe_method("split")` | `reference["docstring"]` for the method reference |
+| What happens when I split this Session? | `session.explain("split", moment="before")` | `explanation.beginner.steps` and `explanation.prerequisite_chain` |
+| Why does splitting help prevent leakage? | `session.learn("leakage")` | `lesson.concept.definition` and `lesson.concept.worked_example_pattern` |
 
 `learn()` works with an empty Session. Give it a concept key, an operation
 name, or a term from the glossary. Use `kind` to tell which result you got.
@@ -271,21 +271,19 @@ name, or a term from the glossary. Use `kind` to tell which result you got.
 from buildml import Session
 
 session = Session()
-index = session.learn()
-print([note.title for note in index.read_first])
-
 lesson = session.learn("leakage")
-print(lesson.kind)  # concept
-print(lesson.concept.plain_summary)
-print(lesson.concept.check_yourself)
-print([note.title for note in lesson.read_next])
+print(lesson.concept.definition)
+for step in lesson.concept.worked_example_pattern:
+    print(step)
 
 operation_lesson = session.learn("split", level="intermediate")
-print(operation_lesson.kind)  # operation
-print(operation_lesson.operation.plain_summary)
+for step in operation_lesson.operation.steps:
+    print(step)
 ```
 
-Read `read_first` if you need background or `read_next` to keep going.
+The leakage lesson shows where information can cross a split. The split
+primer walks through how BuildML divides the rows. Call `session.learn()`
+for topics to start with, or read `lesson.read_next` for related lessons.
 Concept notes include both the introduction and the technical material
 at every level. The app's Concept Academy uses the same notes and can
 show examples from your open report.

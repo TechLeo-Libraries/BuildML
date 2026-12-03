@@ -91,6 +91,12 @@ print(report.demographic_parity_difference)
 print(report.selection_rate_by_group)
 print(report.classical_metrics_by_group["A"]["f1"])
 print(report.to_markdown().splitlines()[0])
+
+after = session.explain("fairness.evaluate", moment="after")
+print(after.parameters["positive_label"])
+print(after.result_summary)
+for tip in after.interpretation:
+    print(tip)
 ```
 
 Give the sensitive column role `ignore` (or leave it out of the
@@ -98,6 +104,35 @@ design matrix) so the classifier is not trained on the group id you
 later audit. Read `report.warnings` and `report.scope` before you
 quote a gap. Gaps describe one split. They do not establish causal discrimination or determine whether the
 model is suitable for deployment.
+
+## Read the audit
+
+The seeded example above predicts approval for 20 of 50 rows in group A
+and 18 of 50 in group B, a selection-rate difference of 4 percentage
+points. Among rows labeled `approved`, it correctly predicts approval for
+20 of 25 in A and all 12 in B. Among rows labeled `denied`, it predicts
+approval for none in A and 6 of 38 in B. Read the selection and error
+rates together to see which mistakes differ between groups.
+
+The explanation records which label counted as positive and summarizes
+the test audit. Use `report.tpr_by_group` and `report.fpr_by_group` for
+each group's true and false positive rates.
+
+In 2.7.0, `session.learn("evaluate_fairness").operation` gives you an
+operation lesson. In development builds, you can also read the
+group-disparity lesson for the formulas and how to interpret them.
+
+```python
+from buildml import Session
+
+concept = Session().learn("group-disparity").concept
+print(concept.definition)
+print(concept.formal_idea)
+for rule in concept.interpretation_rules:
+    print(rule)
+```
+
+## Attach an audit to an evaluation
 
 Attach a fairness report to the latest classical evaluation:
 

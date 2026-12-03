@@ -74,9 +74,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Train-only learning",
             summary="Any statistic, vocabulary, or model parameter must be learned from training rows only.",
             definition=(
-                "The leakage boundary is the rule that evaluation rows must not influence parameters used "
-                "to transform or score them:imputers, encoders, scalers, selectors, samplers, and estimators "
-                "all learn on train (or nested train folds) and apply a frozen plan elsewhere."
+                "Fit imputers, encoders, scalers, and models on training rows. Then use the "
+                "fitted settings to transform and score held-out rows. In cross-validation, "
+                "fit those steps again using the training rows for each fold."
             ),
             intuition=(
                 "Imagine studying for a quiz using the answer key of the quiz itself. Filling missing ages "
@@ -120,9 +120,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using test metrics to pick which leakage-prone columns to keep.",
             ),
             worked_example_pattern=(
-                "Split first; fit imputer/encoder/scaler on train only; transform validation and test with frozen params.",
-                "Compare a deliberately leaky full-data impute versus train-only impute on the same holdout.",
-                "Document any statistic that required looking at non-train rows and discard it from the pipeline.",
+                "Suppose the training ages are 20 and 40. A mean imputer fitted on those "
+                "rows fills missing ages with 30, including on held-out rows.",
+                "If you also include the test age of 80 when fitting the imputer, the mean "
+                "changes to about 46.7. Information from the test set has now changed a "
+                "setting used by the model.",
+                "Split the data first and fit the imputer on training rows so the test set "
+                "stays independent of that choice.",
             ),
             related_concepts=("data-splitting", "evaluation-partitions", "encoding-imputation-scaling"),
         ),
