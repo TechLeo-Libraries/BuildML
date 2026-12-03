@@ -52,9 +52,12 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
                 "Omitting acknowledgements and expecting defaults to invent causality.",
             ),
             worked_example_pattern=(
-                "session.causal.declare_assumptions(treatment='t', outcome='y', "
-                "confounders=['x1','x2'], acknowledge_unconfoundedness=True, "
-                "acknowledge_positivity=True) → session.causal.fit(method='aipw').",
+                "You want the effect of a reminder on appointment attendance. People with prior "
+                "missed visits may be more likely to receive reminders and less likely to attend.",
+                "Prior attendance is a candidate confounder. If everyone with a certain history "
+                "received the reminder, the data give little comparison for that group.",
+                "Describe the causal assumptions, check overlap, and report which groups support "
+                "the estimate before treating it as an effect.",
             ),
             related_concepts=(
                 "causal-ate-backdoor",
@@ -92,7 +95,15 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("No unmeasured confounding given W; positivity; SUTVA-style consistency.",),
             failure_modes=("Hidden confounders; poor overlap; interference.",),
             anti_patterns=("Claiming discovery of the causal graph from Session data.",),
-            worked_example_pattern=("session.causal.fit(method='aipw') → session.causal.evaluate('validation').",),
+            worked_example_pattern=(
+                "For a target population split evenly into two age groups, suppose adjusted "
+                "attendance effects are 4 and 10 percentage points.",
+                "Standardizing over the target mix gives an average effect of 7 points under the "
+                "stated assumptions. A population with a different mix can have a different "
+                "average.",
+                "Name the target population and check that both treatment options occur in the "
+                "confounder groups used for adjustment.",
+            ),
             related_concepts=("causal-assumptions", "causal-aipw", "causal-t-learner"),
         ),
         _note(
@@ -114,7 +125,14 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("Correct outcome regressions + CausalAssumptions.",),
             failure_modes=("Extrapolation when arms have different W support.",),
             anti_patterns=("Skipping propensity diagnostics entirely when overlap is thin.",),
-            worked_example_pattern=("session.causal.fit(method='t_learner', bootstrap_samples=100).",),
+            worked_example_pattern=(
+                "Fit separate outcome models for patients who did and did not receive a reminder. "
+                "For one profile, their predicted attendance is 0.72 and 0.62.",
+                "The estimated difference for that profile is 0.10. Average differences across "
+                "target profiles to summarize the effect for that population.",
+                "Check model fit by treatment arm and inspect regions with few treated or "
+                "untreated examples before interpreting large differences.",
+            ),
             related_concepts=("causal-aipw", "causal-assumptions"),
         ),
         _note(
@@ -136,7 +154,14 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("Correct propensity + CausalAssumptions.",),
             failure_modes=("Near-violations of positivity; propensity misspecification.",),
             anti_patterns=("Ignoring propensity_min/max disclosures.",),
-            worked_example_pattern=("session.causal.fit(method='ipw') → session.causal.refute('placebo_treatment').",),
+            worked_example_pattern=(
+                "A treated row has estimated treatment probability 0.05. Its inverse probability "
+                "weight is 20 before any clipping.",
+                "A few rows with weights this large can dominate the estimated effect. Clipping "
+                "reduces that influence and can change the estimate.",
+                "Inspect overlap and report the clipping rule. Compare estimates under plausible "
+                "clipping choices and describe where data are sparse.",
+            ),
             related_concepts=("causal-aipw", "causal-assumptions"),
         ),
         _note(
@@ -162,9 +187,13 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Both nuisances wrong; severe overlap failure.",),
             anti_patterns=("Calling AIPW 'assumption-free'.",),
             worked_example_pattern=(
-                "session.causal.declare_assumptions(...) → session.causal.fit('aipw') → "
-                "session.causal.evaluate → session.causal.save_bundle."
-            ,),
+                "For a treated row, suppose the outcome is 1, predicted treated outcome is 0.8, "
+                "predicted untreated outcome is 0.6, and propensity is 0.5.",
+                "The model difference is 0.2 and the treated residual correction is (1 − 0.8)/0.5 "
+                "= 0.4, giving a score of 0.6 for this row.",
+                "Average scores over the target rows. Inspect both nuisance models and overlap "
+                "since extreme propensities can magnify residual errors.",
+            ),
             related_concepts=("causal-t-learner", "causal-ipw", "causal-assumptions"),
         ),
         _note(
@@ -190,9 +219,14 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Stakeholder slides that equate MI with ATE.",),
             anti_patterns=("Asking the AI operator to 'infer causality from eda()'.",),
             worked_example_pattern=(
-                "Use eda() for associations; use session.causal.declare_assumptions + "
-                "session.causal.fit for effects."
-            ,),
+                "A chart shows that shops with more advertising also sell more. Large shops may "
+                "have both bigger advertising budgets and more visitors.",
+                "EDA shows the two measures move together across these shops. A causal estimate "
+                "needs a stated intervention and an adjustment argument for common causes such as "
+                "shop size.",
+                "Use the EDA result to identify confounders and study design questions before "
+                "fitting a causal model.",
+            ),
             related_concepts=("causal-assumptions", "feature-importance", "mutual-information"),
         ),
         _note(
@@ -212,7 +246,15 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("Bundle format buildml.causal_bundle.v1.",),
             failure_modes=("Expecting checkpoint_load to restore CausalPlan.",),
             anti_patterns=("Treating causal bundles as interchangeable with probabilistic bundles.",),
-            worked_example_pattern=("session.causal.save_bundle('artifacts/causal_bundle').",),
+            worked_example_pattern=(
+                "Save the causal model for a reminder study and later reopen the Session data. "
+                "Load the causal bundle to reproduce a prediction on fixed rows.",
+                "The model and declared treatment, outcome, and confounders must agree with the "
+                "original study. A different confounder set would change the interpretation of "
+                "the estimate.",
+                "Check the saved assumptions and scope along with the numerical result before "
+                "reusing it on another population.",
+            ),
             related_concepts=("causal-assumptions", "leakage-boundary"),
         ),
         _note(
@@ -240,7 +282,15 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("Same CausalAssumptions gate as native; graph reflects declared confounders only.",),
             failure_modes=("Misspecified graph; refutation false negatives.",),
             anti_patterns=("Treating DoWhy refutation p-values as assumption validation.",),
-            worked_example_pattern=("session.causal.fit(backend='dowhy') → session.causal.refute('add_unobserved_common_cause').",),
+            worked_example_pattern=(
+                "Draw a graph in which prior appointment history affects both the reminder and "
+                "attendance. Fit the declared backdoor model and run a random-common-cause "
+                "refutation.",
+                "The graph expresses assumptions you supplied. A stable estimate under this "
+                "refutation is one check of the analysis.",
+                "Document why the proposed common causes are sufficient and review other "
+                "plausible graphs or study designs.",
+            ),
             related_concepts=("causal-assumptions", "causal-ate-backdoor", "causal-eda-boundary"),
         ),
         _note(
@@ -268,7 +318,14 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             assumptions=("CausalAssumptions + correct nuisance models under DML theory.",),
             failure_modes=("Weak overlap; forest overfit on small n.",),
             anti_patterns=("Shipping policy_tree output without domain review.",),
-            worked_example_pattern=("session.causal.fit(backend='econml', method='dml', bootstrap_samples=50).",),
+            worked_example_pattern=(
+                "Estimate whether a reminder has a different effect for people with and without a "
+                "previous missed visit.",
+                "A causal forest can estimate differences across profiles. Weak overlap or a "
+                "small subgroup can make large differences unreliable.",
+                "Check treatment support and evaluation quality within each subgroup before using "
+                "the estimates for a decision.",
+            ),
             related_concepts=("causal-assumptions", "causal-ate-backdoor", "causal-aipw"),
         ),
     )

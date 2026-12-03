@@ -205,6 +205,7 @@ def _build_curriculum_entry(
         *tags,
         note["summary"],
         note["definition"],
+        *note["worked_example_pattern"],
     ]
 
     return {

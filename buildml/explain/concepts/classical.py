@@ -14,9 +14,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Column roles",
             summary="Roles label how each column participates in modeling, not what its dtype happens to be.",
             definition=(
-                "A column role is an explicit workflow label:feature, target, identifier, group, time, "
-                "weight, or ignore:that tells BuildML which columns may train, which must be predicted, "
-                "and which must stay out of the estimator matrix."
+                "A column role tells BuildML how to use that column. Features go into the model, "
+                "targets carry the outcomes, and group and time roles help define splits. "
+                "Identifiers, weights, and ignored columns can carry useful workflow information "
+                "without becoming features."
             ),
             intuition=(
                 "Think of roles as sticky notes on spreadsheet headers. An integer customer id looks "
@@ -63,9 +64,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Changing roles after comparing models without re-running the full train-fit path.",
             ),
             worked_example_pattern=(
-                "List columns and ask: known at prediction time? label? row identity? grouping key?",
-                "Assign feature/target/id/ignore, then verify the intended X/y columns before split.",
-                "Re-open roles after EDA if a column looks like an id, leakage carrier, or constant.",
+                "Build a model to predict late deliveries. Mark the late flag as the target, "
+                "courier as a group if you split by courier, and delivery ID as an identifier.",
+                "An actual arrival time would almost reveal the target and is known too late for "
+                "this prediction. Set it to ignore and inspect the feature list before fitting.",
+                "Check that each remaining feature is available when you make the prediction. "
+                "Keep fields needed for evaluation even when they stay outside the model.",
             ),
             related_concepts=("leakage-boundary", "feature-schema", "data-splitting"),
         ),
@@ -120,13 +124,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using test metrics to pick which leakage-prone columns to keep.",
             ),
             worked_example_pattern=(
-                "Suppose the training ages are 20 and 40. A mean imputer fitted on those "
-                "rows fills missing ages with 30, including on held-out rows.",
-                "If you also include the test age of 80 when fitting the imputer, the mean "
-                "changes to about 46.7. Information from the test set has now changed a "
-                "setting used by the model.",
-                "Split the data first and fit the imputer on training rows so the test set "
-                "stays independent of that choice.",
+                "Suppose the training ages are 20 and 40. Fit a mean imputer on those rows and "
+                "use 30 to fill missing ages in both partitions.",
+                "Including a test age of 80 would change the fill value to about 46.7. A row held "
+                "out for scoring has now influenced a transformation used by the model.",
+                "Split before fitting preprocessing. Inside cross-validation, fit the imputer "
+                "again using each fold's training rows.",
             ),
             related_concepts=("data-splitting", "evaluation-partitions", "encoding-imputation-scaling"),
         ),
@@ -135,9 +138,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Partition design",
             summary="A split assigns each row a membership that controls what may train, guide, and assess the model.",
             definition=(
-                "Data splitting partitions rows into disjoint sets:commonly train, validation, and test:so "
-                "learning, iterative choices, and final estimation use separate observations under a stated "
-                "sampling design (random, stratified, grouped, or temporal)."
+                "A split puts each row in one partition. Fit on the training partition, make "
+                "choices on validation, and use test for the final evaluation. Choose random, "
+                "stratified, grouped, or time-ordered splitting to match how new data arrives."
             ),
             intuition=(
                 "Splitting is not shuffling for luck; it is deciding which rows are allowed to teach the "
@@ -185,9 +188,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Stratifying on a column that is not the modeling target and calling it 'balanced'.",
             ),
             worked_example_pattern=(
-                "State the deployment unit (row, customer, day), then choose random, stratified, grouped, or temporal split.",
-                "Fix membership, fit only on train, score validation; reserve test until the recipe is frozen.",
-                "Sanity-check overlap of group keys and label rates across partitions before modeling.",
+                "You have five visits per patient and want to predict for new patients. Assign "
+                "patient ID as the group and split whole patients across partitions.",
+                "With a random row split the same patient can appear in train and test. A grouped "
+                "split measures performance on patients the model has never seen.",
+                "Check the overlap of patient IDs across partitions. For a forecast of future "
+                "visits from known patients, also consider a time-based split.",
             ),
             related_concepts=("leakage-boundary", "evaluation-partitions", "dataset-drift", "cross-validation"),
         ),
@@ -243,9 +249,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Averaging train and test scores into one vanity number.",
             ),
             worked_example_pattern=(
-                "Freeze split; iterate model and threshold choices on validation only.",
-                "Once frozen, score test once and report partition, metric, and sample size.",
-                "If test disappoints, diagnose with train/validation curves:do not mine test for fixes.",
+                "Fit two models on train and compare their cutoffs on validation. Write down the "
+                "model, threshold, and metric before scoring test.",
+                "An accuracy increase found while repeatedly changing settings on validation "
+                "measures the selection process. The test score uses rows kept out of those "
+                "choices.",
+                "If a test result leads to another model change, reserve fresh data for the final "
+                "estimate.",
             ),
             related_concepts=("data-splitting", "model-selection", "overfitting"),
         ),
@@ -299,9 +309,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Treating checkpoint success as proof of semantic equivalence after renames.",
             ),
             worked_example_pattern=(
-                "Record feature names after the full train-fitted transform on train.",
-                "Apply the same frozen pipeline to validation and assert identical column sets.",
-                "Introduce a deliberate rename and show the failure or misalignment before deploy.",
+                "A pipeline learns one-hot columns for red and blue during training. At score "
+                "time a record contains green and an input column arrives in a different order.",
+                "The stored vocabulary and unknown-level policy determine what green maps to. The "
+                "transformed matrix still needs the same columns the estimator saw in training.",
+                "Run a small score-time check with an unseen category and compare the transformed "
+                "names, types, and order with the fitted feature list.",
             ),
             related_concepts=("categorical-encoding", "checkpoint-integrity", "column-roles"),
         ),
@@ -310,9 +323,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Missing-data treatment",
             summary="Imputation fills gaps with a train-learned rule; it does not prove missingness is harmless.",
             definition=(
-                "Missing-data treatment decides how nulls and sentinel missings are handled:drop, impute, "
-                "or model natively:using policies justified by the missingness mechanism and by what will "
-                "be available at score time."
+                "Missing-data handling decides which rows or values to keep and how to represent "
+                "missing measurements. Choose between dropping rows, filling values, and using an "
+                "estimator that handles missing values based on why the values are missing and "
+                "what will be available at scoring time."
             ),
             intuition=(
                 "A blank cell is information about the measurement process, not just an inconvenience. "
@@ -357,9 +371,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using target-aware fills that peek at labels for feature columns.",
             ),
             worked_example_pattern=(
-                "Profile missing rates by column and by partition after split.",
-                "Fit a train-only median/mode imputer; transform validation; compare distributions.",
-                "Optionally add missing indicators and see whether validation metric moves.",
+                "A temperature sensor sometimes stops recording when equipment overheats. "
+                "Summarize missing counts by time and machine before choosing an imputer.",
+                "A train median fills gaps with a typical value. That can hide the outage signal "
+                "when missingness is tied to high temperatures.",
+                "Compare a median fill with a missing indicator or native missing-value handling "
+                "on validation rows that include outages.",
             ),
             related_concepts=("leakage-boundary", "encoding-imputation-scaling", "diagnostic-uncertainty"),
         ),
@@ -368,9 +385,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Categorical encoding",
             summary="Encoding maps category labels into numeric columns an estimator can consume.",
             definition=(
-                "Categorical encoding is a deterministic mapping from discrete level labels to numeric "
-                "features:commonly one-hot/dummy columns or ordinal integers:fit from the training "
-                "vocabulary and applied with an explicit unknown-level policy at score time."
+                "Categorical encoding maps labels to numbers or indicator columns. Learn the "
+                "mapping from the training vocabulary and choose how to represent unseen labels "
+                "at scoring time."
             ),
             intuition=(
                 "Models that expect numbers cannot read the word 'red'. One-hot gives separate switches "
@@ -414,9 +431,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Dropping unknowns at score time only when they hurt the reported metric.",
             ),
             worked_example_pattern=(
-                "On train, list levels and cardinalities; choose one-hot or ordinal with a written reason.",
-                "Fit encoder on train; transform validation; count unknown-level occurrences.",
-                "Compare model family sensitivity: tree versus regularized linear on the same encoding.",
+                "Train on color labels red and blue, then encode a held-out green row with the "
+                "fitted one-hot mapping.",
+                "Red and blue retain their training columns. The unknown-level policy determines "
+                "whether green gives zeros, uses a reserved column, or raises.",
+                "Choose and test the policy before deployment. Check that its representation "
+                "matches what the model sees for infrequent known colors.",
             ),
             related_concepts=("feature-schema", "leakage-boundary", "encoding-imputation-scaling"),
         ),
@@ -425,9 +445,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Feature scaling",
             summary="Scaling rewrites numeric units; it adds no new information and must be train-fitted.",
             definition=(
-                "Feature scaling applies an affine or robust transform to numeric columns:standardization, "
-                "min–max, or quantile-style maps:so magnitudes become comparable for scale-sensitive "
-                "learners, using parameters estimated on training rows only."
+                "Scaling changes the units of numeric features so a model can compare their "
+                "magnitudes. Standardization, min–max scaling, and robust scaling learn their "
+                "parameters from training rows."
             ),
             intuition=(
                 "Measuring height in millimeters and income in dollars makes 'distance' meaningless. "
@@ -475,9 +495,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Comparing scaled and unscaled models without keeping the rest of the pipeline fixed.",
             ),
             worked_example_pattern=(
-                "Pick a scale-sensitive model and an unscaled baseline on the same split.",
-                "Fit standard scaling on train only; transform validation; compare validation metrics.",
-                "Inspect a wide-range column before/after to confirm units changed, not rank information.",
+                "A distance model sees values measured in dollars and metres. A difference of 100 "
+                "dollars can dominate a difference of 2 metres in unscaled Euclidean distance.",
+                "Fitting a scaler on training rows makes differences comparable in units of "
+                "training spread. A held-out value 2 training standard deviations above the mean "
+                "maps to 2 under standardization.",
+                "Keep the same scaler for scoring and compare validation results with and without "
+                "scaling, especially when outliers affect the spread.",
             ),
             related_concepts=("leakage-boundary", "principal-components", "encoding-imputation-scaling"),
         ),
@@ -531,16 +555,19 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Forcing 50/50 training balance without recalibrating decisions to real prevalence.",
             ),
             worked_example_pattern=(
-                "Compute class rates on train/validation/test after a stratified split.",
-                "Fit a baseline and a candidate; compare PR and confusion counts on validation.",
-                "Try class weights or threshold move before adding synthetic sampling complexity.",
+                "Twenty of 1,000 alerts are real faults. A classifier that says normal for every "
+                "row is correct on 980 rows.",
+                "Its accuracy is 98% and its recall for faults is zero. A useful comparison also "
+                "needs the false alarms and positives found at the chosen threshold.",
+                "Keep the holdout prevalence intact. If you resample, do it on train and compare "
+                "precision, recall, and review volume on validation.",
             ),
             related_concepts=("thresholds", "evaluation-partitions", "probability-calibration", "baselines"),
         ),
         _note(
             key="model-selection",
             title="Model comparison",
-            summary="A ranked score supports one criterion under one protocol:not a universal best model.",
+            summary="Compare candidate models using a shared metric and evaluation design.",
             definition=(
                 "Model selection compares candidate estimators (and often pipelines) under a fixed data "
                 "partitioning protocol and metric, then chooses a candidate for deployment or further testing "
@@ -590,9 +617,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Discarding the baseline because it is not fashionable.",
             ),
             worked_example_pattern=(
-                "Fix split and preprocessing; define metric and constraints (latency, interpretability).",
-                "Score baseline + candidates with CV or validation; note gaps versus fold uncertainty.",
-                "Freeze the winner; score test once; record why non-score factors did or did not veto.",
+                "Compare a linear predictor and a tree using the same grouped folds, "
+                "preprocessing protocol, and balanced accuracy. Record latency as well as score.",
+                "A small average advantage may occur on just one fold. A slightly slower model "
+                "may be acceptable if it consistently improves the errors that matter.",
+                "Read paired fold scores and the cost of using each candidate. Lock the choice "
+                "before evaluating on test.",
             ),
             related_concepts=(
                 "evaluation-partitions",
@@ -670,12 +700,14 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Applying shuffled K-fold to strong time series without a time strategy.",
             ),
             worked_example_pattern=(
-                "For repeated account rows, set aside entire accounts for the final test. "
-                "Then use grouped folds on the remaining accounts.",
-                "Score two model settings on the same folds. Pass a PreprocessRecipe if "
-                "you need to refit preprocessing inside each fold.",
-                "Choose a setting from the training-fold results, fit it on the full "
-                "training partition, and score the accounts set aside for test.",
+                "For repeated account rows, set aside entire accounts for the final test. Compare "
+                "two tree depths on the same grouped folds of the remaining accounts.",
+                "In the teaching guide, the shallow tree scores about 0.692 on average and the "
+                "deeper tree about 0.659. The shallow tree leads on two folds and ties on the "
+                "third.",
+                "Choose from the training-fold results, refit on all training rows, and test once "
+                "on the unseen accounts. Use outer folds to estimate a tuning procedure when "
+                "needed.",
             ),
             related_concepts=("leakage-boundary", "model-selection", "evaluation-partitions", "data-splitting"),
             references=("https://www.jmlr.org/papers/v5/grandvalet04a.html",),
@@ -683,11 +715,11 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="diagnostic-uncertainty",
             title="Diagnostic uncertainty",
-            summary="Metrics, curves, and importances are sample estimates:not exact truths about the world.",
+            summary="Read a diagnostic result with the data and evaluation design that produced it.",
             definition=(
-                "Diagnostic uncertainty is the recognition that reported figures:scores, p-values, "
-                "importance ranks, drift stats:vary with sample size, split, and data composition, and "
-                "must be read with those limits attached."
+                "A score, feature-importance rank, or drift statistic can change with the number "
+                "and mix of rows used to compute it. Read the estimate alongside the sample size, "
+                "partition, and any intervals or repeated results."
             ),
             intuition=(
                 "A reliability curve built on forty positives will wiggle. That wiggle is the diagnostic "
@@ -732,9 +764,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Reporting four-decimal metrics on n = 30.",
             ),
             worked_example_pattern=(
-                "Compute a metric on validation; repeat with another seed or fold; note the spread.",
-                "Downsample the holdout and redraw a curve to see instability.",
-                "Write the decision you might take and the uncertainty that should block it.",
+                "A holdout shows that 8 of 10 cases in a rare subgroup were classified correctly. "
+                "A second group has 800 of 1,000 correct.",
+                "Both rates are 80%. One changed decision shifts the first rate by 10 percentage "
+                "points and the second by only 0.1 points.",
+                "Report the denominators, examine variation across appropriate samples, and "
+                "collect more subgroup evidence before acting on a narrow comparison.",
             ),
             related_concepts=("model-selection", "feature-importance", "dataset-drift", "overfitting"),
         ),
@@ -791,9 +826,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Ignoring that multiclass calibration needs per-class or joint checks.",
             ),
             worked_example_pattern=(
-                "On validation, bin predictions and compare mean predicted p to observed rate.",
-                "Note discrimination (AUC/PR) and calibration (curve/Brier) as separate findings.",
-                "If decisions need costs, adjust thresholds only after reading calibration quality.",
+                "Put 100 held-out predictions near 0.70 into a probability bin, then count 50 "
+                "observed positives.",
+                "The bin's observed positive rate is 0.50. The model may still rank cases well "
+                "even when this interval is too confident.",
+                "Inspect bin sizes and other probability ranges. Fit any recalibration on "
+                "validation data and evaluate it on a separate holdout.",
             ),
             related_concepts=("thresholds", "evaluation-partitions", "class-imbalance"),
             references=("https://doi.org/10.1175/1520-0450(1973)012%3C0595%3AANVPOT%3E2.0.CO%3B2",),
@@ -808,9 +846,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "it does not retrain the underlying scorer."
             ),
             intuition=(
-                "The model outputs a dial from 'probably no' to 'probably yes'. The threshold is where you "
-                "decide to act:send an alert, block a payment, call a patient. 0.5 is only special if costs "
-                "and calibration make it so."
+                "A higher score means the model sees more evidence for the positive class. The "
+                "cutoff determines when to act, such as sending an alert. Choose it using the "
+                "costs of acting and missing cases, and check whether the model's scores are well "
+                "calibrated."
             ),
             formal_idea=(
                 "For binary decisions, pick t to optimize an expected-cost or utility criterion on "
@@ -850,9 +889,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Treating threshold tuning as a substitute for better features or labels.",
             ),
             worked_example_pattern=(
-                "Fix a model; sweep t on validation; record precision, recall, and cost proxy.",
-                "Pick t under an explicit constraint (e.g. recall ≥ 0.8).",
-                "Apply that t once to test; report partition-tagged confusion counts.",
+                "On validation, threshold A produces 6 false alarms and 8 misses. Threshold B "
+                "produces 14 false alarms and 3 misses.",
+                "At costs of 1 per false alarm and 5 per miss, the totals are 46 for A and 29 for "
+                "B. This comparison holds for those stated costs and rows.",
+                "Choose the cutoff with the objective and review budget in view. Freeze it before "
+                "measuring the final result on test.",
             ),
             related_concepts=("probability-calibration", "class-imbalance", "evaluation-partitions"),
         ),
@@ -861,9 +903,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Checkpoint integrity",
             summary="A checkpoint preserves data state, split membership, and workflow history for safe resume.",
             definition=(
-                "Checkpoint integrity means a saved bundle can be reattached only when row/column "
-                "fingerprints, schema expectations, and bundle contents match enough to restore a coherent "
-                "Session:or fail loudly when they do not."
+                "A checkpoint refers to a particular dataset layout, split, and fitted plans. "
+                "BuildML checks the data fingerprint and expected schema before restoring those "
+                "parts of the Session."
             ),
             intuition=(
                 "A checkpoint is a save file for the lab notebook: data version, who is train versus test, "
@@ -907,9 +949,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Mixing model-bundle paths with checkpoint_load APIs.",
             ),
             worked_example_pattern=(
-                "Split and impute; checkpoint_save; reload and confirm membership and roles match.",
-                "Alter a column or row counts; show reattach validation failing.",
-                "Contrast data_only load versus full load on the same bundle.",
+                "Save a checkpoint after splitting a customer table. Later, attach a table with a "
+                "different row order or a renamed measurement.",
+                "The saved split indices and fitted plans refer to the original layout. A "
+                "mismatch should stop the restore before rows can be assigned to the wrong "
+                "partitions.",
+                "Use the original matching data to resume. Start a new Session if the data itself "
+                "has changed.",
             ),
             related_concepts=("feature-schema", "reproducibility", "data-splitting"),
         ),
@@ -918,9 +964,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Reproducibility",
             summary="Seeds, versions, inputs, and recorded choices are all required to recreate a result.",
             definition=(
-                "Reproducibility is the ability for someone (including future you) to regenerate the same "
-                "modeling artifacts and metrics from documented inputs, package versions, seeds, and "
-                "operation parameters:within the limits of platform nondeterminism."
+                "To reproduce a workflow, keep its input data, package versions, random seeds, "
+                "and operation settings. Some platform differences can affect the exact numbers, "
+                "so state how closely a rerun should match the original."
             ),
             intuition=(
                 "A result without its recipe is a story. Seeds fix supported randomness; they do not freeze "
@@ -963,9 +1009,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Assuming checkpoints alone replace dataset versioning in object storage.",
             ),
             worked_example_pattern=(
-                "Run split+fit twice with the same seed; confirm matching membership and metrics.",
-                "Change one library version; note which outputs move.",
-                "Save a checkpoint and replay explain()/metrics after reload.",
+                "Run a seeded grouped split and model comparison twice on the same input "
+                "snapshot. Compare group membership, estimator parameters, and predictions.",
+                "Matching scores alone can hide changed membership. The history and saved input "
+                "contract let you check where two runs diverge.",
+                "Save versions and seeds alongside the data identity and split. Investigate "
+                "platform-dependent differences with tolerances suited to the metric.",
             ),
             related_concepts=("checkpoint-integrity", "engine-choice", "data-splitting"),
         ),
@@ -974,9 +1023,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Execution engine choice",
             summary="The engine controls data access and materialization, not the meaning of the estimator.",
             definition=(
-                "An execution engine (pandas, polars, duckdb, ...) is the compute backend behind a Dataset "
-                "handle. It determines how scans, filters, and aggregates run and when data materializes to "
-                "sklearn-facing frames:not which loss the classifier optimizes."
+                "An execution engine determines how BuildML reads, filters, and aggregates a "
+                "dataset. It also affects when the data must be collected into a frame for an "
+                "estimator."
             ),
             intuition=(
                 "Engines are kitchens, not recipes. A larger kitchen helps when ingredients do not fit on "
@@ -1027,9 +1076,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Skipping scale estimates at ingest and guessing.",
             ),
             worked_example_pattern=(
-                "Ingest a medium frame; note recommended engine/mode from the ingest report.",
-                "Run the same filter/profile path under two engines; compare time and peak memory.",
-                "Materialize to pandas only at the model boundary; keep roles/splits unchanged.",
+                "Read a large events table and compute counts by day before fitting a small "
+                "sklearn model. Compare in-memory scanning with the supported lazy engine for "
+                "that input.",
+                "Both scans should agree on row counts and aggregates. The faster scan may still "
+                "need to materialize a frame before estimator fitting.",
+                "Measure memory at collection and fitting. Choose the backend using that "
+                "end-to-end cost and check matching output types.",
             ),
             related_concepts=("reproducibility", "checkpoint-integrity", "feature-schema"),
         ),
@@ -1038,9 +1091,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Baselines",
             summary="A baseline anchors whether added model complexity improves the decision-relevant metric.",
             definition=(
-                "A baseline is a simple, transparent predictor:prevalence/majority class, mean/median "
-                "target, or a shallow policy:evaluated under the same partition and metric protocol as "
-                "candidate models."
+                "A baseline is a simple predictor you can explain, such as predicting the most "
+                "common class or the training median. Use the same partitions and metric to "
+                "compare it with more complex candidates."
             ),
             intuition=(
                 "Before praising a complex model, ask whether predicting the everyday average already "
@@ -1084,9 +1137,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Training a complex model to rediscover the majority class.",
             ),
             worked_example_pattern=(
-                "Define majority/mean/median baseline from train statistics only.",
-                "Score baseline and candidate on validation with the same metric.",
-                "Decide whether complexity is justified before touching test.",
+                "Predict tomorrow's demand using yesterday's value as a baseline and compare it "
+                "with a trained model on the same future windows.",
+                "If mean absolute error is 12 for the baseline and 11 for the model, the "
+                "improvement is one unit on those windows.",
+                "Check whether the gain persists during peaks and pays for extra inputs or "
+                "maintenance. Report the baseline alongside the model.",
             ),
             related_concepts=("model-selection", "evaluation-partitions", "class-imbalance"),
         ),
@@ -1095,9 +1151,8 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Overfitting",
             summary="Overfitting is a harmful gap between training fit and behavior on relevant unseen rows.",
             definition=(
-                "Overfitting occurs when a model captures training-sample idiosyncrasies:noise, spurious "
-                "correlations, or leakage:so that training performance looks strong while performance on "
-                "appropriately held-out data is materially worse."
+                "A model overfits when it learns patterns peculiar to the training sample. It can "
+                "score well on those rows and perform poorly on new rows drawn for the same task."
             ),
             intuition=(
                 "Memorizing yesterday's trivia questions is not the same as understanding the subject. "
@@ -1141,16 +1196,22 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Equating any train > validation gap with immediate feature deletion panics.",
             ),
             worked_example_pattern=(
-                "Fit a high-capacity model and a regularized/simpler sibling on the same split.",
-                "Plot or tabulate train versus validation scores as capacity or epochs change.",
-                "If the gap is large, try leakage audit and capacity control before new feature factories.",
+                "A deep tree reaches 99% training accuracy and 72% validation accuracy. A "
+                "shallower tree scores 86% and 80% on the same partitions.",
+                "The deeper tree fits the training rows better but does worse on held-out rows. A "
+                "large gap suggests checking complexity and the split before adding features.",
+                "Compare depths on fixed validation folds and verify that related rows are "
+                "separated when the deployment task requires it.",
             ),
             related_concepts=("evaluation-partitions", "diagnostic-uncertainty", "leakage-boundary", "model-selection"),
         ),
         _note(
             key="feature-importance",
             title="Feature importance",
-            summary="Importance describes fitted-model reliance under a dataset and score:not causal effect.",
+            summary=(
+                "Feature importance measures how much a fitted model relies on a feature for a "
+                "given score and dataset."
+            ),
             definition=(
                 "Feature importance methods quantify how much a fitted model's score degrades (or how much "
                 "impurity/gain concentrates) when a feature's information is removed or perturbed, relative "
@@ -1199,9 +1260,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using importance to justify keeping a clearly post-outcome column.",
             ),
             worked_example_pattern=(
-                "Fit a model; compute permutation importance on validation with repeats.",
-                "Note top features and correlated companions; form audit questions, not causes.",
-                "Ablate a top feature with a refit to confirm metric impact.",
+                "A fitted model scores 0.82 on a holdout. Shuffling one column lowers its score "
+                "to 0.75 on average across repeats.",
+                "The average drop of 0.07 measures how much that model used the column on those "
+                "rows. A correlated column can substitute for it and shrink the measured drop.",
+                "Check repeat spread and feature relationships. If you plan to choose features, "
+                "use validation data for that choice.",
             ),
             related_concepts=("diagnostic-uncertainty", "model-selection", "mutual-information", "leakage-boundary"),
         ),
@@ -1210,14 +1274,14 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Dataset drift",
             summary="Drift is a measured distribution change across defined populations or time windows.",
             definition=(
-                "Dataset drift is a statistically detected difference in feature and/or label "
-                "distributions between two collections:train versus recent traffic, batch A versus batch B:"
-                "without automatically proving that model quality changed."
+                "Dataset drift is a change in the distribution of features or outcomes across "
+                "datasets, such as training data and recent traffic. Score recent labeled rows to "
+                "measure any effect on model quality."
             ),
             intuition=(
-                "If last quarter's ages look older than training ages, something in the world or in the "
-                "pipeline moved. That something might break the model:or it might be harmless seasonality. "
-                "Drift is a smoke alarm, not a fire report."
+                "If recent customers are older on average than the training sample, check whether "
+                "the difference comes from the people using the service, the data collection "
+                "process, or a seasonal pattern."
             ),
             formal_idea=(
                 "Compare samples P and Q via distances or tests on marginals/joints (PSI-like scores, "
@@ -1257,9 +1321,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Declaring 'no drift' from a single weak univariate check.",
             ),
             worked_example_pattern=(
-                "Define reference = train features and candidate = recent unlabeled batch.",
-                "Compute per-column drift screens; rank by effect size, not only p-value.",
-                "Trace top movers to collection or product changes before altering the model.",
+                "Training traffic was 20% mobile and a recent batch is 60% mobile. Compare the "
+                "feature distributions using the same category definitions.",
+                "The mobile share rose by 40 percentage points. Performance could change if the "
+                "model behaves differently on that traffic.",
+                "Check for logging changes and score recent labeled cases by device. Decide "
+                "whether to monitor, recalibrate, or retrain after measuring the effect.",
             ),
             related_concepts=("data-splitting", "diagnostic-uncertainty", "feature-schema"),
         ),
@@ -1315,9 +1382,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using MI alone as a leakage detector without a timing audit.",
             ),
             worked_example_pattern=(
-                "After roles are set, compute MI ranks of features versus target on train.",
-                "Open the top few columns: ask when they become known and what they proxy.",
-                "Fit with/without a suspicious high-MI column and compare validation metrics.",
+                "Plot a target that rises for very low and very high temperatures but stays flat "
+                "in the middle. A linear correlation can be small even when the curve is clear.",
+                "Mutual information can rank that nonlinear association highly. Its estimate "
+                "depends on sample size and on how the variables and estimator were specified.",
+                "Inspect the plot and test whether the feature helps on held-out rows. Check when "
+                "temperature becomes available before using it.",
             ),
             related_concepts=("feature-importance", "leakage-boundary", "diagnostic-uncertainty", "column-roles"),
         ),
@@ -1373,25 +1443,31 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Applying VIF cutoffs blindly to tree-only workflows.",
             ),
             worked_example_pattern=(
-                "Select numeric features with adequate complete cases; compute VIF ranks.",
-                "Inspect pairs among high-VIF columns for duplicated measurements.",
-                "For a linear model, compare coefficients before/after dropping or combining one member of a pair.",
+                "Predict one numeric feature from the other model features and obtain an "
+                "auxiliary R² of 0.90.",
+                "Its VIF is 1/(1 − 0.90) = 10. In the linear-model calculation, this feature's "
+                "coefficient variance is inflated relative to the orthogonal case.",
+                "Review correlated inputs before interpreting coefficients. Compare "
+                "regularization or removing redundant measurements on validation data.",
             ),
             related_concepts=("principal-components", "feature-schema", "model-selection", "feature-scaling"),
         ),
         _note(
             key="principal-components",
             title="Principal component analysis",
-            summary="PCA finds orthogonal linear combinations that capture shared numeric variance:not guaranteed predictive value.",
+            summary=(
+                "PCA finds uncorrelated combinations of numeric features that capture training "
+                "variation."
+            ),
             definition=(
                 "Principal component analysis rotates numeric features into uncorrelated components ordered "
                 "by captured variance. It is a compression and collinearity tool; explained variance is not "
                 "a synonym for supervised utility."
             ),
             intuition=(
-                "If many columns move together, PCA builds a few 'summary directions' of that joint motion. "
-                "Those directions may help a linear model or visualization:or they may summarize noise you "
-                "did not care about."
+                "When measurements move together, a principal component can summarize their "
+                "shared movement. Check whether the directions you keep also contain the "
+                "information your model needs."
             ),
             formal_idea=(
                 "For centered (usually scaled) matrix X, PCA uses eigenvectors of the covariance (or SVD of X). "
@@ -1432,16 +1508,22 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Comparing models with different PCA fits as if features matched.",
             ),
             worked_example_pattern=(
-                "Scale numeric train features; fit PCA on train; transform validation with the same rotation.",
-                "Plot cumulative explained variance; pick a candidate k.",
-                "Compare validation metric with raw features versus k components for a linear model.",
+                "Two scaled sensor channels move together. The first principal component explains "
+                "90% of their training variation.",
+                "It can compress the pair to one coordinate. A fault signal could still lie in "
+                "the remaining low-variance direction.",
+                "Fit PCA on training rows and compare validation performance with one and two "
+                "components before choosing how much to retain.",
             ),
             related_concepts=("variance-inflation", "leakage-boundary", "feature-scaling", "mutual-information"),
         ),
         _note(
             key="normality-screens",
             title="Normality screens",
-            summary="Normality tests ask whether a numeric sample is compatible with a Gaussian reference:not whether ML is allowed.",
+            summary=(
+                "Compare the shape of a numeric sample with a normal distribution and inspect "
+                "where they differ."
+            ),
             definition=(
                 "A normality screen applies a statistical test or visual check (histogram, Q–Q) to assess "
                 "compatibility of a numeric sample with a normal distribution under the chosen procedure."
@@ -1489,9 +1571,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Chasing normality until every feature is warped beyond interpretation.",
             ),
             worked_example_pattern=(
-                "Pick a skewed numeric feature; view histogram/Q–Q and a normality screen on train.",
-                "Note p-value, n, and skew; decide whether a robust imputer or nonlinear model matters more.",
-                "Compare validation metric with and without a transform motivated by the screen.",
+                "A normality test flags a large sample of delivery times. The Q–Q plot shows the "
+                "largest departures at long delays.",
+                "The flag locates a distributional issue worth looking at. The effect on your "
+                "analysis depends on which assumptions it uses and whether the tail matters.",
+                "Check residuals if your model assumes normal errors, and compare robust "
+                "summaries when long delays drive decisions.",
             ),
             related_concepts=("feature-scaling", "diagnostic-uncertainty", "missing-data"),
         ),
@@ -1500,8 +1585,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Outlier handling",
             summary="Outlier fences are heuristic screens; learn them on train and choose detect, cap, or drop deliberately.",
             definition=(
-                "Outlier handling estimates numeric fences:commonly IQR Tukey bounds or z-score thresholds:on "
-                "training rows, then detects, caps (winsorizes), or drops values outside those frozen bounds."
+                "Fit a rule for flagging unusual numeric values on train, such as a fence based "
+                "on the interquartile range. The chosen policy determines whether values outside "
+                "the bounds are flagged, capped, or removed from eligible rows."
             ),
             intuition=(
                 "A few extreme ages or incomes can dominate means and distance models. Fences ask which points "
@@ -1544,9 +1630,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using IsolationForest labels from EDA as silent row filters without a plan.",
             ),
             worked_example_pattern=(
-                "Split; run handle_outliers(action='detect') and inspect n_flagged_train.",
-                "Decide cap versus drop with a domain reason; re-check train/holdout ranges.",
-                "Fit a scale-sensitive model and compare validation metrics with and without capping.",
+                "Fit IQR fences to train values with Q1 = 10 and Q3 = 14. Using 1.5 times the IQR "
+                "gives an upper fence of 20.",
+                "A holdout value of 23 crosses that fence. Capping changes it to 20 if that "
+                "policy was chosen and applied, while detection keeps 23 and flags it.",
+                "Review the flagged records for faults or valid extremes. Choose the policy on "
+                "training and validation evidence and reuse the same fences at score time.",
             ),
             related_concepts=("leakage-boundary", "diagnostic-uncertainty", "feature-scaling"),
         ),
@@ -1555,9 +1644,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Feature binning",
             summary="Binning replaces numeric magnitudes with train-fitted intervals for compactness or stepwise effects.",
             definition=(
-                "Feature binning discretizes a numeric column into ordered intervals whose edges are estimated "
-                "from training data:quantile occupancy or uniform width:and then emits ordinal codes or one-hot "
-                "indicators for those intervals."
+                "Binning divides a numeric range into intervals. Learn the edges from train using "
+                "a rule such as equal width or quantiles, then use the fitted intervals to encode "
+                "new rows."
             ),
             intuition=(
                 "Sometimes 'about 30–40' is more stable than the exact age 37. Binning trades within-bin detail "
@@ -1599,9 +1688,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Hiding target-based cut-points inside unsupervised binning claims.",
             ),
             worked_example_pattern=(
-                "On train, compare quantile versus uniform edges for one skewed feature.",
-                "Fit Session.bin(...); inspect edges_ and validation occupancy.",
-                "Compare a linear model on bins versus a tree on the original continuous column.",
+                "Learn bin edges for travel distance on train, then map held-out trips using "
+                "those same edges.",
+                "The model can learn separate effects for categories such as short and long "
+                "trips. Changing boundaries for each scoring batch would give the same trip a "
+                "different representation.",
+                "Inspect boundary and out-of-range cases in validation. Compare with a model "
+                "using the original distance before keeping the bins.",
             ),
             related_concepts=("feature-schema", "leakage-boundary", "encoding-imputation-scaling"),
         ),
@@ -1655,9 +1748,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Skipping holdout confirmation after a large cardinality collapse.",
             ),
             worked_example_pattern=(
-                "Split; compare infrequent one-hot versus target encoding on a high-cardinality column.",
-                "Inspect OOF warnings and validation metric lift.",
-                "If selecting models with CV, move supervised encoding into fold-local preparation.",
+                "A rare category appears twice in train with labels 0 and 1. Encode each held-out "
+                "row with category statistics and a prior fitted on that fold's training rows.",
+                "The fit for the fold's training rows provide the category estimate, possibly "
+                "shrunk towards its training prior. Holdout rows use the map fitted on all "
+                "training rows.",
+                "Check the fallback for unseen levels. Use fold-local encoding for "
+                "cross-validation and keep the final map with the model.",
             ),
             related_concepts=("categorical-encoding", "leakage-boundary", "cross-validation"),
         ),
@@ -1666,9 +1763,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Feature selection",
             summary="Feature selection chooses a subset using train-only scores and must be frozen before honest evaluation.",
             definition=(
-                "Feature selection retains a subset of candidate predictors according to a rule:variance filters, "
-                "univariate association scores, or model-based importance:fit exclusively on training rows and then "
-                "applied as a frozen keep-list."
+                "Feature selection chooses a subset of inputs using a rule such as variance, "
+                "association with the target, or model-based importance. Fit the rule on training "
+                "rows and apply the resulting feature list to other partitions."
             ),
             intuition=(
                 "Not every column earns its place. Selection asks which features look useful on train under a stated "
@@ -1711,9 +1808,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Re-selecting after every peek at test error.",
             ),
             worked_example_pattern=(
-                "Encode/impute on train; run variance filter; then univariate top-k.",
-                "Fit the intended estimator; compare validation metrics against the full feature set.",
-                "Only then evaluate once on test with the frozen keep-list.",
+                "Rank 100 features on training data and keep 10 for a model candidate. Compare "
+                "that pipeline with one using all features.",
+                "A good score can disappear if the feature ranking used evaluation labels. "
+                "Running selection inside each fold lets those rows remain held out.",
+                "Compare scores and feature stability across folds. After choosing the rule, "
+                "refit the selector on all training rows.",
             ),
             related_concepts=("leakage-boundary", "feature-importance", "feature-schema"),
         ),
@@ -1722,9 +1822,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             title="Imputation, encoding, and scaling",
             summary="These transforms change representation and must be train-fitted inside a modeling pipeline.",
             definition=(
-                "Imputation, categorical encoding, and feature scaling are representation transforms: they "
-                "fill missing values, map categories to numbers, and rewrite numeric units. In supervised "
-                "pipelines they are estimators of their own:fit on train, applied frozen to other partitions."
+                "Imputation fills missing values, encoding turns category labels into numeric "
+                "inputs, and scaling changes numeric units. Fit their parameters on train and "
+                "apply the same settings to other partitions."
             ),
             intuition=(
                 "Before a model studies the data, you often translate the data into a language the model "
@@ -1769,9 +1869,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Applying heavy transforms for tree-only experiments without a reason.",
             ),
             worked_example_pattern=(
-                "Split; impute train-fitted; encode train-fitted; scale train-fitted; then fit the estimator.",
-                "Transform validation with the same frozen objects; confirm schema and null policies.",
-                "Only after validation selection, apply once to test for the reported estimate.",
+                "Prepare a classifier with missing prices and a city column. Fit the price "
+                "imputer, city vocabulary, and scaler using only train.",
+                "Validation receives the same fill value, encoded columns, and scale. A city "
+                "missing from training follows the frozen unknown-level policy.",
+                "Check the transformed validation schema before fitting downstream models. Save "
+                "the learned transforms together with the estimator.",
             ),
             related_concepts=("missing-data", "categorical-encoding", "feature-scaling", "leakage-boundary"),
         ),
@@ -1784,8 +1887,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "hashed token buckets, or TF-IDF weights learned from a training corpus."
             ),
             intuition=(
-                "A short product review is not a usable float. Token features turn repeated words into "
-                "columns a linear or tree model can consume:still ignoring most grammar."
+                "Token counts can make recurring words useful to a classifier. The representation "
+                "can lose word order and grammar, so check that it captures the kind of wording "
+                "your task depends on."
             ),
             formal_idea=(
                 "Given documents D_train, a vectorizer learns a mapping f: text → R^k. Score-time texts "
@@ -1823,9 +1927,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Treating hashed feature indices as stable semantic tokens across runs with different widths.",
             ),
             worked_example_pattern=(
-                "Split; call text_features on the review column with tfidf and a modest max_features.",
-                "Fit a linear baseline; compare validation metrics against a no-text model.",
-                "Inspect feature width and holdout errors before widening the vocabulary.",
+                "Use TF-IDF to classify support tickets. A product name occurs only in test, "
+                "while the training vocabulary contains common error terms.",
+                "The unseen word follows the fitted vectorizer's vocabulary policy. Recomputing "
+                "the vocabulary or document frequencies on test would change the feature space.",
+                "Inspect sparse feature dimensions and test an unseen-word input. Fit the "
+                "vectorizer inside each training fold when selecting a model.",
             ),
             related_concepts=("feature-schema", "leakage-boundary", "feature-scaling"),
         ),
@@ -1838,8 +1945,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Fit may inspect training rows only; transform applies the frozen artifact to any partition."
             ),
             intuition=(
-                "When a domain clip, score, or lookup is not built in, register it once, fit it on train, "
-                "and reuse the same artifact at score time:same discipline as a scaler."
+                "If your task needs a calculation that BuildML does not provide, register the fit "
+                "and transform steps. Learn any settings from train and reuse them for "
+                "validation, test, and scoring."
             ),
             formal_idea=(
                 "Registration stores fit: X_train → A and transform: (X, A) → X'. Leakage occurs if fit "
@@ -1874,8 +1982,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Marking serializable=True for unpicklable artifacts.",
             ),
             worked_example_pattern=(
-                "Register a train-quantile clipper; apply_custom_transform on selected columns after split.",
-                "Save a pipeline; restart; re-register the same name; score new rows.",
+                "Register a transform that subtracts the median of a sensor column. Its fit "
+                "function records a train median of 12.",
+                "A held-out value of 15 transforms to 3 even if the holdout median is 18. The "
+                "transform uses the frozen fitted value.",
+                "Check row alignment, output names, and reproducibility before adding the "
+                "transform to a workflow.",
             ),
             related_concepts=("leakage-boundary", "feature-schema", "reproducibility"),
         ),
@@ -1888,8 +2000,8 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "state and reports availability, blockers, estimated effects, and known leakage risks."
             ),
             intuition=(
-                "Before you run a risky transform, ask what would happen: what is missing, what would "
-                "change, and which leakage notes apply:without writing history or fitting anything."
+                "Before running a transform, preview its prerequisites, effects, and leakage "
+                "risks. The preview leaves the Session and its history as they were."
             ),
             formal_idea=(
                 "Dry-run maps an operation (or sequence) through the explanation catalog and workflow "
@@ -1920,8 +2032,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Using dry-run as a substitute for holdout evaluation.",
             ),
             worked_example_pattern=(
-                "After ingest and roles, dry_run('split') then dry_run(['impute','scale','fit']).",
-                "Resolve blockers, execute, then summarize_history for open risks.",
+                "Preview imputation followed by fitting on a Session whose rows are loaded but "
+                "unsplit.",
+                "The preview can show that the split requirement is missing and warn about "
+                "fitting preprocessing on the wrong rows. The Session data and operation history "
+                "remain unchanged.",
+                "Create a split suited to your task, preview the same operations again, and run "
+                "them after the stated requirements hold.",
             ),
             related_concepts=("leakage-boundary", "reproducibility", "diagnostic-uncertainty"),
         ),
@@ -1934,8 +2051,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "decision origin, warnings, and before/after workflow state."
             ),
             intuition=(
-                "History is the session notebook: what ran, in what order, with which knobs:and which "
-                "warnings fired. It cannot prove where a CSV originally came from."
+                "The history records the order of calls, the arguments supplied, and the warnings "
+                "raised. Save the input data identity if someone will need to trace the run back "
+                "to its source."
             ),
             formal_idea=(
                 "Each record is a schema-versioned event. summarize_history aggregates counts and surfaces "
@@ -1966,7 +2084,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Clearing history to hide experimental dead-ends before handoff.",
             ),
             worked_example_pattern=(
-                "Run a short prep+fit path; call summarize_history(); resolve listed risks before export.",
+                "A teammate asks which rows and cutoff produced a report. Read the history entry "
+                "and compare it with the report's recorded partition and parameters.",
+                "The latest call may be different from the one quoted. Its sequence and arguments "
+                "let you distinguish the runs.",
+                "Record the relevant sequence with the result. Keep the fitted artifact or report "
+                "when someone needs the full output later.",
             ),
             related_concepts=("reproducibility", "leakage-boundary", "dry-run-plans"),
         ),

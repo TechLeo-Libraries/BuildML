@@ -55,9 +55,12 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "Confusing with session.recommender.fit user–item CF.",
             ),
             worked_example_pattern=(
-                "group_split(group_column='query_id') → "
-                "session.ranking.fit(method='pointwise', query_column=..., item_column=...) "
-                "→ session.ranking.evaluate(k=10).",
+                "For each search query, create one row per candidate document with its features "
+                "and relevance judgment. Hold out whole queries before fitting.",
+                "Item scores order candidates within each query. Reusing the same query across "
+                "partitions can make the score less useful for unseen searches.",
+                "Check query membership, candidate generation, and relevance levels. Report "
+                "holdout ranking metrics per query.",
             ),
             related_concepts=(
                 "ltr-pointwise",
@@ -98,8 +101,13 @@ RANKING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Calibration mismatch; dominance by frequent queries.",),
             anti_patterns=("Reporting only regression loss as ranking quality.",),
             worked_example_pattern=(
-                "session.ranking.fit(method='pointwise', pointwise_estimator='ridge') → rank()."
-            ,),
+                "Fit a regressor to relevance grades for individual search results. Sort its "
+                "predicted scores within each validation query.",
+                "Low squared error can still put the best result second when candidate scores are "
+                "close. Ordering quality is measured separately.",
+                "Compare with a simple retrieval baseline using query-level nDCG and inspect "
+                "small sets of misordered top results.",
+            ),
             related_concepts=("ltr-tabular-ranking", "ltr-pairwise", "ltr-ranking-metrics"),
         ),
         _note(
@@ -138,8 +146,13 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "Calling this LambdaMART or a production search stack.",
             ),
             worked_example_pattern=(
-                "session.ranking.fit(method='pairwise') → session.ranking.evaluate(k=5)."
-            ,),
+                "In one query, document A has relevance 3 and document B has relevance 0. Sample "
+                "that pair to train a preference for A over B.",
+                "The learning signal concerns their order for one query. A document from a "
+                "different query is outside that comparison.",
+                "Record pair sampling and group sizes. Compare the ranked top results on held-out "
+                "queries, including queries with few judged pairs.",
+            ),
             related_concepts=("ltr-tabular-ranking", "ltr-pointwise", "ltr-ranking-metrics"),
         ),
         _note(
@@ -150,8 +163,10 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "or CatBoost YetiRank when buildml[ranking-industry] is installed."
             ),
             definition=(
-                "Listwise/pairwise GBDT objectives optimize ranking metrics directly "
-                "on query-grouped judgment rows, unlike sklearn pointwise regression."
+                "Gradient-boosted rankers use objectives that compare items within "
+                "a query group. Some weight comparisons by how they affect the "
+                "order near the top. Evaluate the trained ranker with the metric "
+                "and cutoff that match your application."
             ),
             intuition=(
                 "When gradient-boosted rankers are installed, they become the "
@@ -180,8 +195,13 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "Mixing session.ranking.evaluate numbers with session.rag.evaluate.",
             ),
             worked_example_pattern=(
-                "session.ranking.fit(backend='industry') → session.ranking.evaluate(k=10)."
-            ,),
+                "Fit an optional tree ranker and a pointwise baseline using the same query groups "
+                "and features.",
+                "A group-aware objective can prioritize differences in ordering. Group counts or "
+                "sort order errors can change the comparisons the model sees.",
+                "Verify the backend, grouping, and metric settings, then compare both models at "
+                "the same evaluation cutoff.",
+            ),
             related_concepts=(
                 "ltr-tabular-ranking",
                 "ltr-pointwise",
@@ -219,8 +239,13 @@ RANKING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("All-zero labels; tiny k; leaked query overlap.",),
             anti_patterns=("Mixing RAG evaluate metrics with LTR session.ranking.evaluate.",),
             worked_example_pattern=(
-                "session.ranking.evaluate(k=10) → inspect metrics['ndcg_at_k']."
-            ,),
+                "For one query, the first relevant item is at rank 3. At cutoff 2 there are no "
+                "relevant results. At cutoff 3 the reciprocal rank is 1/3.",
+                "Reciprocal rank captures the first useful result. Graded nDCG gives more credit "
+                "to higher-relevance items near the top.",
+                "Choose a cutoff that matches the interface. Average over queries and inspect the "
+                "queries where the metrics tell different stories.",
+            ),
             related_concepts=("ltr-tabular-ranking", "leakage-boundary"),
         ),
         _note(
@@ -253,8 +278,13 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "Treating ranker bundles as RAG corpora or recommender catalogs.",
             ),
             worked_example_pattern=(
-                "session.ranking.save_bundle(path) → session.ranking.load_bundle(path) → session.ranking.evaluate()."
-            ,),
+                "Save a ranker and replay a few fixed queries with the same candidate feature "
+                "rows before and after loading.",
+                "Verify feature order and resulting top-k item IDs. Matching a few individual "
+                "scores is less useful if candidates were grouped or ordered differently.",
+                "Keep the candidate generation and query-group contract with the ranker for "
+                "evaluation and serving.",
+            ),
             related_concepts=("ltr-tabular-ranking", "checkpoint-integrity"),
         ),
     )

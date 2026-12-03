@@ -60,9 +60,13 @@ FAIRNESS_NOTES = {
             "Using a small gap alone to decide whether a policy is fair.",
         ),
         worked_example_pattern=(
-            "Freeze the decision rule and select the audit population and positive label.",
-            "Compare the selection, true positive, and false positive rates with their row counts.",
-            "Report the largest gaps alongside sparse or undefined groups and the decision context.",
+            "On a held-out audit, group A receives 20 approvals among 50 rows and B receives 18 "
+            "among 50. Use the same decision rule for both.",
+            "The selection gap is 4 percentage points. Among rows labeled positive, A has five "
+            "misses and B has none. Among rows labeled negative, B has six false approvals and A "
+            "has none.",
+            "Choose which errors matter, then read their denominators and stability. Use "
+            "validation data to select any change and keep an untouched holdout for assessment.",
         ),
         related_concepts=("evaluation-partitions", "thresholds", "diagnostic-uncertainty"),
         references=(

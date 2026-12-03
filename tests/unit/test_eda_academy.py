@@ -214,6 +214,10 @@ def test_academy_payload_covers_catalog_at_full_depth() -> None:
             assert section_key in sections
         assert sections["what_it_means"]
         assert sections["technical_depth"]
+        case = CONCEPT_NOTES[key].worked_example_pattern
+        assert case
+        assert item["worked_example_pattern"] == list(case)
+        assert case[0] in item["search"]
         assert sections["calculation"]["walkthrough"]
         code = sections["worked_example"]["code"]
         assert code.strip()

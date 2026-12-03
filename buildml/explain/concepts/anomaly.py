@@ -54,7 +54,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "Calling sklearn fit_predict on concatenated train+test for 'evaluation'.",
             ),
             worked_example_pattern=(
-                "split → scale → session.anomaly.fit → session.anomaly.evaluate(partition='validation').",
+                "Fit a detector and set its threshold using last month's sensor readings. Score "
+                "this month's readings with the same plan.",
+                "If last month triggered 2 alerts per 100 rows and this month triggers 9, the "
+                "change was measured with one fixed rule.",
+                "Check whether the input population or instrumentation changed. Fit a new rule on "
+                "a separate training window if you decide to recalibrate.",
             ),
             related_concepts=("leakage-boundary", "evaluation-partitions", "anomaly-threshold-alert-rate"),
         ),
@@ -87,7 +92,7 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Prefer validation/test alert rates for operational claims.",
-                "Under labels, pair alert_rate with precision/recall@k and PR-AUC.",
+                "When labels are available, read alert rate with average precision and precision or recall at the review cutoff.",
             ),
             assumptions=(
                 "Train score distribution is a reasonable calibration reference.",
@@ -101,7 +106,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "Retuning τ on the test partition after peeking at labels.",
             ),
             worked_example_pattern=(
-                "session.anomaly.fit(contamination=0.05) → session.anomaly.score → read alert_rate.",
+                "A single detector scores 200 held-out records. The frozen cutoff flags 12 of "
+                "them.",
+                "The alert rate is 6%. If a review team can handle only 5 alerts per 100 records, "
+                "this operating point exceeds its capacity on this sample.",
+                "Compare thresholds on validation data using both the review budget and known "
+                "missed anomalies. Freeze the chosen cutoff for test.",
             ),
             related_concepts=("anomaly-train-fit-holdout-score", "anomaly-imbalance-metrics"),
         ),
@@ -149,33 +159,39 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "Filtering to normal on train and then claiming a fully unsupervised detector.",
             ),
             worked_example_pattern=(
-                "session.anomaly.fit(mode='novelty', normal_label_column='is_fraud', "
-                "normal_label_value=0) → session.anomaly.evaluate.",
+                "Suppose machine logs contain 800 confirmed normal windows and 200 unreviewed "
+                "ones. Fit a novelty detector using the confirmed normal training rows.",
+                "A high score means a row is unlike the normal reference. An unsupervised "
+                "detector trained on the mixed pool learns a different reference.",
+                "Compare both on the same later windows with verified labels. Use novelty mode "
+                "when the normal set represents the conditions you expect to monitor.",
             ),
             related_concepts=("anomaly-train-fit-holdout-score", "anomaly-eda-boundary"),
         ),
         _note(
             key="anomaly-imbalance-metrics",
-            title="Imbalance-honest anomaly metrics",
-            summary="When labels exist, prefer PR-AUC and precision/recall@k; accuracy and raw ROC-AUC can mislead under rare positives.",
+            title="Evaluating rare anomalies",
+            summary="For rare anomalies, pair average precision with the number of faults found and the alert volume.",
             definition=(
-                "Imbalance-honest evaluation reports ranking and operating-point metrics "
-                "that remain informative when positives are rare: average precision "
-                "(PR-AUC), precision/recall/F1 at the disclosed threshold, and "
-                "precision@k / recall@k, alongside alert_rate and positive_rate."
+                "Average precision summarizes precision as recall increases down the ranked "
+                "list. Precision and recall at a threshold or cutoff describe the alerts "
+                "you would act on. Report alert rate and the fraction of true anomalies "
+                "alongside these numbers."
             ),
             intuition=(
-                "If fraud is 1%, a model that never alerts is 99% accurate and useless. "
-                "Ask how well rare events rank and what you pay in false alarms."
+                "If faults make up 1% of the data, a model that calls every reading "
+                "normal has 99% accuracy and finds zero faults. Check how many faults "
+                "the alerts find and how much review they require."
             ),
             formal_idea=(
-                "With y ∈ {0,1} and scores s, AP = area under the precision-recall curve. "
-                "At threshold τ, precision/recall use ŷ=1[s≥τ]. At budget k, "
-                "precision@k uses the top-k scores."
+                "Average precision sums precision at each score threshold weighted by "
+                "the increase in recall at that threshold. A trapezoidal area under the "
+                "precision-recall curve uses a different interpolation. At threshold τ, "
+                "precision and recall use the rows with scores at least τ."
             ),
             why_it_matters=(
-                "Fraud-like tasks are almost always imbalanced.",
-                "Supervised mode reuses classical binary patterns but must use the same held-out evaluation boundaries.",
+                "The fraction of faults in the population affects precision and review volume.",
+                "Use the same holdout rows to compare supervised and unsupervised detectors.",
             ),
             how_buildml_uses=(
                 "session.anomaly.evaluate fills labeled_metrics when a label/target is available.",
@@ -184,23 +200,26 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "use labels for evaluation only.",
             ),
             interpretation_rules=(
-                "Always publish positive_rate and alert_rate with labeled metrics.",
-                "Do not equate PR-AUC with causal recovery of fraud mechanisms.",
+                "Report the fraction of true anomalies and the fraction of rows flagged.",
+                "Read ranking scores alongside the recall achieved within the review budget.",
             ),
             assumptions=(
-                "Labels used for evaluation are scoped honestly (no peeking into fit for unsupervised).",
-                "positive_label matches the rare/event class of interest.",
+                "The positive label identifies the event you want to detect.",
+                "The holdout prevalence and label quality reflect the evaluation task.",
             ),
             failure_modes=(
                 "Reporting accuracy alone on imbalanced fraud data.",
                 "Tuning k or τ on the test partition after seeing labels.",
             ),
             anti_patterns=(
-                "Claiming a 'fraud platform' from batch PR-AUC on a static table.",
+                "Generalizing a score from one labeled batch to a different deployment population.",
             ),
             worked_example_pattern=(
-                "session.anomaly.fit → session.anomaly.evaluate(label_column='is_fraud') → read "
-                "average_precision and precision_at_k.",
+                "A detector flags 20 of 1,000 readings, including 6 of the 10 known faults.",
+                "Precision is 6/20 or 30%, recall is 6/10 or 60%, and the alert rate is 2%. A "
+                "detector that flags nothing would still have 99% accuracy.",
+                "Use the ranked precision-recall results to compare detectors, then choose an "
+                "alert threshold on validation data that matches review capacity.",
             ),
             related_concepts=("anomaly-threshold-alert-rate", "evaluation-partitions"),
         ),
@@ -247,7 +266,13 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "Renaming EDA IsolationForest output columns to is_anomaly without a plan.",
             ),
             worked_example_pattern=(
-                "eda() for exploration → separately session.anomaly.fit after split/scale.",
+                "An exploratory outlier screen flags a batch of unusual sensor readings. You want "
+                "a rule you can use on next week's data.",
+                "The screen identifies rows to inspect. A train-fitted anomaly plan supplies a "
+                "saved detector and threshold that you can apply unchanged to future "
+                "observations.",
+                "Set aside next week's equivalent as a holdout and measure alert volume and "
+                "labeled errors before using the detector routinely.",
             ),
             related_concepts=("anomaly-train-fit-holdout-score", "unsupervised-train-fit-holdout-assign"),
         ),
@@ -293,7 +318,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "Hand-copying only scores without threshold/mode disclosures.",
             ),
             worked_example_pattern=(
-                "session.anomaly.fit → session.anomaly.save_bundle → Session().anomaly.load_bundle → session.anomaly.score.",
+                "Save a fitted anomaly detector, then score five fixed validation rows before and "
+                "after loading the anomaly bundle.",
+                "Compare both the scores and alert decisions. Matching the scores alone would "
+                "miss a changed threshold or comparison rule.",
+                "Keep the matching feature list and threshold with the detector. Use a Session "
+                "checkpoint as well if you need to resume splitting or preprocessing.",
             ),
             related_concepts=("anomaly-train-fit-holdout-score", "anomaly-eda-boundary"),
         ),
@@ -319,7 +349,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             failure_modes=("High-dimensional sparse data without scaling.",),
             anti_patterns=("Fitting on train+test before split.",),
             worked_example_pattern=(
-                "session.anomaly.fit(method='isolation_forest', contamination=0.05) → session.anomaly.evaluate.",
+                "Train on a cloud of ordinary vibration and temperature readings. Score a "
+                "held-out reading far from that cloud and one near its center.",
+                "A point quickly separated by random splits tends to receive a higher anomaly "
+                "score. Use labeled fault outcomes to see whether the model's ranking is useful.",
+                "Compare alert precision at your review budget and check a range of operating "
+                "conditions before freezing the threshold.",
             ),
             related_concepts=("anomaly-train-fit-holdout-score", "anomaly-threshold-alert-rate"),
         ),
@@ -341,7 +376,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Curse of dimensionality with too many weak features.",),
             anti_patterns=("Using LOF on unscaled mixed-scale columns.",),
             worked_example_pattern=(
-                "session.anomaly.fit(method='lof') → session.anomaly.score(partition='test').",
+                "Train on readings from a busy line and a quieter line. A new reading is far from "
+                "the first line but close to its neighbors on the quieter line.",
+                "Local outlier factor compares density with nearby points. A reading in a sparse "
+                "but consistent neighborhood can be ordinary for that neighborhood.",
+                "Vary the number of neighbors on validation data. Check whether rare operating "
+                "modes form their own supported neighborhoods.",
             ),
             related_concepts=("anomaly-isolation-forest", "anomaly-threshold-alert-rate"),
         ),
@@ -350,9 +390,10 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             title="One-Class SVM (sklearn backend)",
             summary="Learn a tight boundary around normal train data; points outside score as anomalies.",
             definition=(
-                "One-Class SVM finds a hypersphere or hyperplane envelope around "
-                "train-normal structure. method='one_class_svm' supports "
-                "threshold_policy='decision_zero' using sklearn's decision_function sign."
+                "One-Class SVM learns a decision boundary from the training distribution. "
+                "With the RBF kernel this boundary can be nonlinear in the input space. "
+                "The decision_zero policy in BuildML flags rows when the estimator's "
+                "decision function is zero or below."
             ),
             intuition="Draw the smallest fence around normal examples; outsiders are anomalies.",
             formal_idea="Minimize volume of envelope subject to most train points inside (ν fraction may be outliers).",
@@ -365,7 +406,13 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Slow on large n; poor with high-dimensional sparse text.",),
             anti_patterns=("Using default RBF without scaling.",),
             worked_example_pattern=(
-                "session.anomaly.fit(method='one_class_svm', nu=0.05) → session.anomaly.evaluate.",
+                "Fit an RBF one-class SVM to confirmed normal sensor windows. Look at a new "
+                "window on each side of the learned boundary.",
+                "Under the decision-zero rule, the sign of the estimator's decision function "
+                "distinguishes inside from outside. The native anomaly score orientation and "
+                "threshold tell you which values produce alerts.",
+                "Check the stored threshold policy and scale numeric inputs from train. Compare "
+                "the alert rate on labeled normal holdout rows before choosing the model.",
             ),
             related_concepts=("anomaly-novelty-vs-unsupervised", "anomaly-threshold-alert-rate"),
         ),
@@ -389,7 +436,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing buildml[anomaly-industry] raises MissingExtraError.",),
             anti_patterns=("Claiming PyOD path without the extra installed.",),
             worked_example_pattern=(
-                "pip install 'buildml[anomaly-industry]'; session.anomaly.fit(method='copod').",
+                "Compare histogram and tail-based detectors for a pair of sensor measurements. "
+                "Each measurement can look ordinary on its own even when the pair is unusual.",
+                "HBOS uses per-feature histograms and can miss a rare combination of common "
+                "values. A large tail score describes unusualness under the learned score.",
+                "Use held-out unusual combinations as well as single-feature extremes when "
+                "selecting the detector.",
             ),
             related_concepts=("anomaly-isolation-forest", "anomaly-train-fit-holdout-score"),
         ),
@@ -411,7 +463,12 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Under-trained AE; tiny train sets.",),
             anti_patterns=("Scoring before scaling or with mismatched feature columns.",),
             worked_example_pattern=(
-                "session.anomaly.fit(backend='torch', method='autoencoder') → session.anomaly.score.",
+                "Train an autoencoder on typical equipment windows, then score ordinary and "
+                "faulty held-out examples using reconstruction error.",
+                "Errors of 0.02 and 0.48 suggest the second window was harder to reconstruct. Use "
+                "verified fault labels if you need to distinguish fault types.",
+                "Check which features contribute to the error and compare alerts with verified "
+                "faults on validation data before setting a cutoff.",
             ),
             related_concepts=("anomaly-novelty-vs-unsupervised", "anomaly-threshold-alert-rate"),
         ),

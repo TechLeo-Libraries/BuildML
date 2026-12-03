@@ -55,8 +55,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Advertising a probabilistic-programming platform.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='bayesian_ridge', conformal=True) → "
-                "session.probabilistic.predict_interval('test') → session.probabilistic.evaluate('validation').",
+                "Two machines have the same predicted demand of 15 units. Their prediction "
+                "intervals are [13, 17] and [6, 24].",
+                "The point estimates match but the second interval is wider. An interval is "
+                "useful only in the context of its coverage target and evaluation population.",
+                "Check coverage and width on held-out outcomes, including machines with less "
+                "training data.",
             ),
             related_concepts=(
                 "probabilistic-bayesian-ridge",
@@ -98,7 +102,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Strong nonlinearity; heteroscedasticity extremes.",),
             anti_patterns=("Calling BayesianRidge a full hierarchical Bayes model.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='bayesian_ridge', alpha=0.1, conformal=True).",
+                "Fit a Bayesian ridge model and request predictive standard deviations for "
+                "familiar and unusual input rows.",
+                "Two rows with predicted means of 10 can have standard deviations of 1 and 4. "
+                "Under the fitted model the second prediction is less precise.",
+                "Evaluate interval coverage on holdout. If comparing with a conformal interval, "
+                "use the same coverage target and report widths.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
@@ -133,7 +142,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Large n; poorly scaled features; overclaiming deep GPs.",),
             anti_patterns=("Using GPs as a silent default on huge tables.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='gaussian_process_regressor', conformal=True).",
+                "Fit a smooth response curve to sensor readings, then evaluate a row near dense "
+                "training observations and one in a gap.",
+                "The kernel controls similarity and lets nearby observations inform predictions. "
+                "Predictive uncertainty often grows in the gap under the chosen model.",
+                "Hold out contiguous input regions to check extrapolation and review whether the "
+                "kernel and noise assumptions fit your data.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
@@ -189,8 +203,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Fitting preprocessing on all of Session train before carving out calibration rows.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.fit(conformal=True, alpha=0.1) → "
-                "session.probabilistic.evaluate(); read interval_coverage.",
+                "Set aside 19 training rows for calibration. For 90% nominal coverage, use the "
+                "18th smallest absolute residual as the split-conformal cutoff.",
+                "If that residual is 3 and a new prediction is 12, the resulting symmetric "
+                "interval is [9, 15]. The coverage argument depends on exchangeability.",
+                "Report coverage and typical interval width on the separate holdout. Inspect "
+                "groups or time periods where exchangeability may fail.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
@@ -224,7 +242,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Treating federated or online bundles as probabilistic plans.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.save_bundle(path); other.probabilistic.load_bundle(path).",
+                "Save a fitted probabilistic model and compare intervals or prediction sets on "
+                "fixed held-out rows before and after loading.",
+                "Matching point predictions alone would miss a changed conformal cutoff, alpha, "
+                "or class mapping. Verify both bounds or all set labels.",
+                "Record the calibration protocol and who the coverage statement applies to. Use "
+                "the matching artifact when scoring new records.",
             ),
             related_concepts=("probabilistic-uncertainty", "federated-bundle-boundary"),
         ),
@@ -258,7 +281,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing extra; too-small train for MAPIE cv.",),
             anti_patterns=("Calibrating MAPIE on Session test.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(backend='mapie', estimator='split', task='regression').",
+                "Compare split conformal and CV+ on the same regression task with a held-out test "
+                "partition.",
+                "Both use training data for calibration or internal resampling. They can give "
+                "different interval widths and computational costs at the same nominal coverage.",
+                "Compare realized holdout coverage and width at the same alpha. Record which "
+                "calibration procedure produced each interval.",
             ),
             related_concepts=("probabilistic-split-conformal", "probabilistic-uncertainty"),
         ),
@@ -289,7 +317,14 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing ngboost extra; binary-only Bernoulli classifier path.",),
             anti_patterns=("Calling NGBoost a Bayesian MCMC posterior.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(backend='ngboost', estimator='ngboost_regressor', conformal=True).",
+                "Compare two predictive distributions that have the same mean demand but "
+                "different spreads. Evaluate them on held-out observations with a distribution "
+                "score.",
+                "A distribution assigning very low density to a common observed outcome can score "
+                "poorly even when its mean is accurate. Width and placement both affect the "
+                "assessment.",
+                "Read negative log likelihood or CRPS alongside point error and empirical "
+                "interval coverage.",
             ),
             related_concepts=("probabilistic-uncertainty", "diagnostic-uncertainty"),
         ),

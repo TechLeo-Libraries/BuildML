@@ -14,8 +14,8 @@ DL_NOTES: dict[str, ConceptNote] = {
             title="Batch and loader leakage",
             summary="Train-only shuffling and train-fit batch transforms must not remix evaluation rows into learning.",
             definition=(
-                "Batch leakage occurs when evaluation-partition rows influence training batches:through "
-                "shared shuffling, oversampling, or statistics (normalize/augment) fit on more than train."
+                "Batch leakage occurs when evaluation rows influence model training, for example "
+                "through shared sampling or normalization fitted before the split."
             ),
             intuition=(
                 "If the DataLoader that updates weights can see test rows, or if batch normalize peeks at "
@@ -50,8 +50,12 @@ DL_NOTES: dict[str, ConceptNote] = {
                 "Building one shuffled DataLoader over the full table, then slicing batches by index later.",
             ),
             worked_example_pattern=(
-                "Split → session.dl.make_loaders(shuffle_train=True) → assert validation/test loaders do not shuffle.",
-                "Compare train-fit normalize versus full-table normalize on the same holdout.",
+                "Build loaders after splitting image sequences by device. Draw augmented "
+                "minibatches from training devices and keep validation and test loaders separate.",
+                "If nearly identical frames from the same device cross the split, held-out "
+                "accuracy can be misleading even when the loaders look separate.",
+                "Check device IDs and transform fitting before training. Shuffle and augment the "
+                "training batches using the intended settings.",
             ),
             related_concepts=("leakage-boundary", "evaluation-partitions", "data-splitting"),
         ),
@@ -60,8 +64,8 @@ DL_NOTES: dict[str, ConceptNote] = {
             title="Early-stopping partition",
             summary="Stopping rules may read validation metrics; the test partition remains a final estimate only.",
             definition=(
-                "Early stopping selects a training epoch using a monitor partition:almost always validation:"
-                "so that test metrics stay out of the stopping decision."
+                "Early stopping monitors a metric, usually on validation, to decide when training "
+                "should end. Keep test aside until the stopping rule and model are chosen."
             ),
             intuition=(
                 "Validation tells you when to put the pencil down. If you watch the official test score to "
@@ -97,8 +101,12 @@ DL_NOTES: dict[str, ConceptNote] = {
                 "Using test loss as the early-stopping monitor.",
             ),
             worked_example_pattern=(
-                "session.dl.fit(..., early_stopping_patience=3) → read early_stop.reason → "
-                "session.dl.evaluate(partition='test') once.",
+                "Validation loss is lowest at epoch 8 and rises afterward. Set early stopping to "
+                "monitor validation loss while leaving test aside.",
+                "The stop may occur several epochs after epoch 8 because of patience. Check which "
+                "weights the training result retained before scoring.",
+                "Use validation to select monitoring and patience. Run the final model on test "
+                "after these choices are fixed.",
             ),
             related_concepts=("evaluation-partitions", "leakage-boundary", "batch-leakage", "training-curves"),
         ),
@@ -145,7 +153,12 @@ DL_NOTES: dict[str, ConceptNote] = {
                 "Publishing a loss plot without stating validation vs test scope.",
             ),
             worked_example_pattern=(
-                "session.dl.fit → session.dl.training_curve → read disclosures → session.dl.evaluate(partition='test').",
+                "Training loss keeps falling from epoch 5 to 25 while validation loss starts "
+                "rising at epoch 12.",
+                "The model keeps fitting train while performance worsens on unseen rows. Compare "
+                "the pattern with any learning-rate changes or small validation samples.",
+                "Use the validation curve to compare earlier stopping or regularization, then "
+                "evaluate the chosen setup on test.",
             ),
             related_concepts=("early-stopping-partition", "evaluation-partitions", "batch-leakage"),
         ),

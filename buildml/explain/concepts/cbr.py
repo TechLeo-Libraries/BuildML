@@ -47,8 +47,12 @@ CBR_NOTES: dict[str, ConceptNote] = {
                 "Calling CBR 'tabular RAG'.",
             ),
             worked_example_pattern=(
-                "session.cbr.fit(metric='euclidean', k=5) → "
-                "session.cbr.predict(return_traces=True).",
+                "Build a case base from historical repair tickets whose fixes are known. Hold out "
+                "next month's tickets before building the memory.",
+                "A retrieved ticket can provide a known resolution and an example of a similar "
+                "failure. Holdout tickets stay outside the case base during evaluation.",
+                "Check relevance and solution accuracy on the holdout. Retain new tickets after "
+                "their fixes are verified and the evaluation has ended.",
             ),
             related_concepts=(
                 "cbr-retrieve-reuse",
@@ -97,8 +101,12 @@ CBR_NOTES: dict[str, ConceptNote] = {
                 "Treating in-sample train_score as holdout accuracy.",
             ),
             worked_example_pattern=(
-                "session.cbr.fit(reuse='distance_weighted') → session.cbr.evaluate → "
-                "session.cbr.retain(labeled_frame=..., source_disclosure=...).",
+                "Three nearby repair cases have labels A, A, and B. Two A cases are far away "
+                "compared with the B case.",
+                "Unweighted voting picks A. Distance-weighted voting can pick B, depending on the "
+                "weights, because it gives the closest case more influence.",
+                "Inspect distance and neighbor labels when the rules disagree. Choose the rule on "
+                "validation cases, then keep it fixed for test.",
             ),
             related_concepts=(
                 "cbr-case-memory",
@@ -145,8 +153,12 @@ CBR_NOTES: dict[str, ConceptNote] = {
                 "Requiring buildml[rag] extras for CBR.",
             ),
             worked_example_pattern=(
-                "session.cbr.fit(...) for tabular kNN reasoning; "
-                "session.rag.ingest_corpus(...) for document RAG.",
+                "A user asks which repair code fits a known combination of sensor readings and "
+                "then asks what the code means.",
+                "Case-based reasoning can reuse the repair labels of similar training records. "
+                "Retrieval from manuals can supply passages explaining the code.",
+                "Evaluate the predicted repair code against labeled tickets and assess the "
+                "retrieved explanation separately against the manuals.",
             ),
             related_concepts=(
                 "cbr-case-memory",
@@ -185,7 +197,11 @@ CBR_NOTES: dict[str, ConceptNote] = {
                 "Treating RAG bundles and CBR bundles as interchangeable.",
             ),
             worked_example_pattern=(
-                "session.cbr.save_bundle(path) → new Session → session.cbr.load_bundle(path).",
+                "Save a case base and query it with a fixed fault record before and after reload.",
+                "Check the returned case order, distances, and reused repair label. Changes to "
+                "distance settings or feature order can change all three.",
+                "Keep the loaded cases, feature contract, and distance rule together when moving "
+                "the model.",
             ),
             related_concepts=(
                 "cbr-case-memory",

@@ -54,7 +54,14 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Indexing eval_only documents to 'make the demo look good'.",
             ),
             worked_example_pattern=(
-                "session.rag.ingest_corpus(index docs) → session.rag.embed_and_index → session.rag.evaluate(qrels on held-out queries).",
+                "Evaluate retrieval against a manual and keep benchmark questions and relevance "
+                "labels outside the search corpus. Compare with a corpus accidentally containing "
+                "the answer key.",
+                "Retrieval can score highly by returning the answer key itself. The clean "
+                "evaluation measures whether the retriever can find the source material users "
+                "have.",
+                "Inspect the top results for a fixed set of held-out questions and check their "
+                "document roles before reporting a gain.",
             ),
             related_concepts=("leakage-boundary", "rag-chunk-index-boundary", "evaluation-partitions"),
         ),
@@ -101,7 +108,13 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Embedding the vector index inside a Session checkpoint.",
             ),
             worked_example_pattern=(
-                "session.rag.ingest_corpus → session.rag.chunk → session.rag.embed_and_index → session.rag.save_bundle.",
+                "Split a troubleshooting manual into chunks, build an index, and run a fixed "
+                "question before and after reloading it.",
+                "A useful retrieval needs the right text, document IDs, chunk offsets, and "
+                "compatible embeddings. Changing chunk size changes what the retriever can "
+                "return.",
+                "Rebuild and version the index when you change the chunking or embedding model. "
+                "Check the returned passages on the same questions.",
             ),
             related_concepts=("rag-eval-contamination", "reproducibility", "leakage-boundary"),
         ),
@@ -117,8 +130,8 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "hits for each evaluation query, using gold relevance labels (qrels)."
             ),
             intuition=(
-                "Ask whether the right book showed up near the top of the search results:not whether a "
-                "classifier predicted a class label."
+                "When you search a manual, check how early the first useful passage appears and "
+                "how many of the relevant passages you retrieved."
             ),
             formal_idea=(
                 "Recall@k is the fraction of a query's relevant IDs found among the first k "
@@ -156,7 +169,12 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Reporting only top-1 hit rate as proof the RAG system is production-ready.",
             ),
             worked_example_pattern=(
-                "session.rag.embed_and_index → session.rag.evaluate(qrels, k=5) → read recall_at_k, mrr, and ndcg_at_k.",
+                "Two documents are relevant to a question. The top three include just one "
+                "relevant document at rank 2.",
+                "Recall@3 is 1/2 and reciprocal rank is 1/2. For other questions, those metrics "
+                "can diverge because recall counts all hits and reciprocal rank uses the first.",
+                "Choose document or chunk relevance to match the task and report the cutoff. "
+                "Inspect missed evidence as well as the average scores.",
             ),
             related_concepts=("rag-eval-contamination", "rag-chunk-index-boundary", "evaluation-partitions"),
         ),

@@ -6,6 +6,28 @@ what you will measure before you train. These choices determine what a
 holdout score tells you. You can look up the same concepts from a Session,
 for example with ``session.learn("leakage")``.
 
+Read a worked example
+---------------------
+
+Each concept has a worked example that starts with a situation, shows
+how to read the result, and describes what to check next. Start with
+``plain_summary`` and the example. When you need the reasoning behind
+the result, read ``formal_idea``, ``assumptions``, and
+``interpretation_rules``. The same examples appear in :doc:`eda-teaching-studio`
+in the Concept Academy.
+
+.. code-block:: python
+
+   from buildml import Session
+   from buildml.explain import list_concepts
+
+   lesson = Session().learn("cross-validation")
+   for paragraph in lesson.concept.worked_example_pattern:
+       print(paragraph)
+
+   # Use a concept's key to look it up with Session.learn().
+   concept_keys = [note.key for note in list_concepts()]
+
 Roles
 -----
 

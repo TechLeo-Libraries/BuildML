@@ -1041,6 +1041,7 @@ async function openConcept(key) {
       <p><strong>${escapeHtml(note.summary || "")}</strong></p>
     </div>
     ${conceptSection("Definition", note.definition || note.details?.slice?.(0, 1)?.[0])}
+    ${conceptSection("Worked example", note.worked_example_pattern)}
     ${conceptSection("Intuition", note.intuition)}
     ${conceptSection("Formal idea", note.formal_idea)}
     ${conceptSection("Why it matters in ML workflows", note.why_it_matters)}
@@ -1049,7 +1050,6 @@ async function openConcept(key) {
     ${conceptSection("Assumptions", note.assumptions)}
     ${conceptSection("Failure modes", note.failure_modes)}
     ${conceptSection("Anti-patterns", note.anti_patterns)}
-    ${conceptSection("Worked example pattern", note.worked_example_pattern)}
     ${
       !note.intuition && !note.formal_idea && (note.details || []).length
         ? `<div class="drawer-section"><h3>Details</h3>${listHtml(note.details)}</div>`

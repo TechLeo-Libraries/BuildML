@@ -53,8 +53,12 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "Running Session-global impute/scale then AutoML without the allow flag.",
             ),
             worked_example_pattern=(
-                "split (before fitting transforms) → session.automl.run(method='randomized', selection='cv') "
-                "→ session.automl.evaluate(partition='test').",
+                "A logistic model with tuned regularization scores 0.76 in validation. You also "
+                "want to compare tree models and different preprocessing strategies.",
+                "Single-model search explores logistic settings. AutoML can compare model "
+                "families and recipes under a specified budget.",
+                "Give candidates the same fold setup and metric. Report the tried candidates and "
+                "evaluate the winner on the final holdout.",
             ),
             related_concepts=(
                 "automl-recipe-strategy-search",
@@ -101,8 +105,13 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "Fitting Session.impute/encode/scale on full train, then AutoML.",
             ),
             worked_example_pattern=(
-                "ingest → roles → split → session.automl.run(include_recipe_search=True) "
-                "without Session-global prep.",
+                "Compare median imputation plus scaling with median imputation alone for a "
+                "dataset with missing pressure readings.",
+                "A fold-local strategy learns its median and scale on that fold's training rows. "
+                "The strategy comparison includes the effect of preprocessing on the evaluation "
+                "rows.",
+                "Inspect the selected recipe and fold scores. Start from raw rows if an earlier "
+                "Session step already fit preprocessing across the whole train partition.",
             ),
             related_concepts=(
                 "automl-beyond-hpo",
@@ -148,7 +157,12 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "Reporting the best trial's train-CV mean as final test performance.",
             ),
             worked_example_pattern=(
-                "session.automl.run(selection='nested') → session.automl.evaluate(partition='test').",
+                "Run 30 trials and observe 0.83 on the inner folds for the winning configuration. "
+                "The same search procedure averages 0.77 on outer folds.",
+                "The 0.83 helped choose the winner. The 0.77 comes from outer evaluation rows "
+                "that did not choose it.",
+                "Report which estimate you are presenting. Fit the selected procedure and keep "
+                "the final Session test aside until selection is complete.",
             ),
             related_concepts=(
                 "automl-beyond-hpo",
@@ -186,7 +200,13 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Incomplete bundle missing automl_plan.joblib.",),
             anti_patterns=("Treating AutoML bundles as Session checkpoints.",),
             worked_example_pattern=(
-                "session.automl.run → session.automl.save_bundle → session.automl.load_bundle → session.automl.evaluate.",
+                "Save the model selected by AutoML with its fitted recipe. Reload the bundle and "
+                "submit the same five raw records.",
+                "Matching predictions show that the selected estimator and transformations were "
+                "recovered together. Passing already processed records would exercise a different "
+                "input contract.",
+                "Record the expected raw columns, backend, and package versions. Keep a matching "
+                "Session checkpoint to revisit the search workflow.",
             ),
             related_concepts=("automl-beyond-hpo", "ensemble-bundle-boundary"),
         ),
@@ -232,8 +252,12 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "Passing Session test rows into industry adapter fit.",
             ),
             worked_example_pattern=(
-                "session.automl.run(backend='flaml', time_budget=120, selection='validation') "
-                "→ session.automl.evaluate(partition='test').",
+                "Compare a native recipe search with an optional AutoML adapter on the same "
+                "labeled dataset.",
+                "The adapter uses its own featurization and search controls. A nominally equal "
+                "trial count need not represent equal time or identical preprocessing.",
+                "Record the backend, time budget, and metric. Compare both on the same untouched "
+                "holdout before reusing a winner.",
             ),
             related_concepts=(
                 "automl-beyond-hpo",

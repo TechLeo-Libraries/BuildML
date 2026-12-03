@@ -67,6 +67,11 @@ class FairnessSessionMixin:
             Group counts, selection rates, true and false positive rates,
             differences between group rates, and optional classification
             metrics and resampling intervals.
+
+        See Also
+        --------
+        :func:`buildml.session.fairness_ops.evaluate_fairness_op`
+            Parameters, validation rules, and options for resampling.
         """
         return cast(
             "FairnessReport",
