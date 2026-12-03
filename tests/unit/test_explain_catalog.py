@@ -20,6 +20,7 @@ from buildml.explain import (
     WorkflowStep,
     WorkflowStepStatus,
 )
+from buildml.explain.overlays import _OPERATIONS
 
 
 def _public_session_operations() -> set[str]:
@@ -78,6 +79,12 @@ def test_catalog_defaults_follow_the_installed_signatures() -> None:
                 except (SyntaxError, ValueError):
                     expected = repr(expected)
             assert argument.default == expected, (name, argument.name)
+
+
+def test_public_parameters_have_authored_descriptions() -> None:
+    for overlay in _OPERATIONS:
+        described = {item.name for item in overlay.parameters if item.description.strip()}
+        assert described == {item.name for item in OPERATION_CATALOG[overlay.name].parameters}, overlay.name
 
 
 def test_explanation_schemas_serialize_nested_enums_and_mappings() -> None:

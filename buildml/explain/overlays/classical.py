@@ -42,6 +42,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("engine", "EngineName | str | None", "Execution engine override."),
             _p("dry_run", "bool", "Plan ingestion without requiring materialized data.", False),
             _p("read_nrows", "int | None", "Optional CSV row cap for sampling."),
+            _p("mock_byte_estimate", "int | None", "Override the size estimate used to choose an ingestion mode. The source data stays the same."),
         ),
         inputs=("Tabular source and optional loading policy.",),
         outputs=("Session with Dataset and IngestReport, or report-only dry-run Session.",),

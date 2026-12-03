@@ -42,6 +42,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("api_key_env", "str", "Environment variable for API key.", "BUILDML_OPENAI_API_KEY"),
             _p("egress_level", "str", "Default egress: schema_only, stats_only (default), redacted_sample, full_sample.", "stats_only"),
             _p("max_iterations", "int", "Maximum tool iterations per call.", 10),
+            _p("max_tokens", "int | None", "Maximum generation length requested for each provider call."),
+            _p("max_cost_usd", "float | None", "Soft budget in US dollars for provider calls during an autonomy loop."),
         ),
         inputs=("Provider configuration and optional API key from environment.",),
         outputs=("Session with configured AI provider and transcript store.",),
@@ -144,6 +146,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         parameters=(
             _p("question", "str", "The question to ask about the workflow.", required=True),
             _p("level", "str | None", "Override egress level for this call."),
+            _p("confirm", "bool", "Record explicit confirmation when the configured policy requires it for sending context or making a write."),
         ),
         inputs=("Question text, Session state, and configured provider.",),
         outputs=("AdvisorResult with answer, evidence, recommendations, and limitations.",),
@@ -181,6 +184,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         parameters=(
             _p("goal", "str", "The workflow goal to plan for.", required=True),
             _p("level", "str | None", "Override egress level for this call."),
+            _p("confirm", "bool", "Record explicit confirmation when the configured policy requires it for sending context or making a write."),
         ),
         inputs=("Goal text, Session state, and configured provider.",),
         outputs=("PlanResult with steps, assumptions, limitations, and alternatives.",),
