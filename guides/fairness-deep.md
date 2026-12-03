@@ -118,6 +118,20 @@ The explanation records which label counted as positive and summarizes
 the test audit. Use `report.tpr_by_group` and `report.fpr_by_group` for
 each group's true and false positive rates.
 
+Start with the mistake that matters for your use case. If missed
+approvals are the concern, inspect the five missed positives in A.
+If false approvals are the concern, inspect the six false positives
+in B. Look at the labeled rows behind the errors and check whether the
+labels were collected in the same way for both groups.
+
+Report the counts beside the rates. Group B's 100% true positive rate
+comes from 12 positive examples. When you need to see how much a gap
+varies with the sampled rows, use the [stability bands](#stability-bands).
+Those bands resample the observed labels and predictions from the same
+partition with the classifier held fixed. If the audit leads you to
+choose a different model or threshold, make the choice on validation
+data and use a fresh holdout for the final assessment.
+
 In 2.7.0, `session.learn("evaluate_fairness").operation` gives you an
 operation lesson. In development builds, you can also read the
 group-disparity lesson for the formulas and how to interpret them.
@@ -303,6 +317,12 @@ report = session.fairness.evaluate(
 band = report.stability.metrics["demographic_parity_difference"]
 print(band["point"], band["ci_low"], band["ci_high"])
 ```
+
+In this example, the 4-point selection gap has a 95% bootstrap band
+of about 0.5 to 22.6 percentage points. Some resamples give much larger
+gaps than the original test set. The band describes variation across
+these resamples of the test rows. To see how the gap varies when the
+model is retrained, repeat the training and evaluation.
 
 ## Suggestions that stay suggestions
 

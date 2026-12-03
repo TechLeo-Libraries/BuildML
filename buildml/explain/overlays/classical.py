@@ -1694,13 +1694,24 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         alternatives=("Use grouped permutation, coefficients, tree importance, or SHAP with their own caveats.",),
         rationale=("Use permutation for model-agnostic reliance; group correlated features when possible.",),
         assumptions=("The chosen score and partition reflect the behavior of interest.",),
-        failures=("Tiny partition, unsupported scoring, costly estimator, or near-constant features.",),
+        failures=(
+            "Scores can vary widely when the evaluation partition is small.",
+            "Check that the estimator supports the selected score and can make repeated predictions in the time available.",
+            "Shuffling a feature that barely varies may change few rows.",
+        ),
         leakage=("Importance on test can drive feature selection and contaminate final evaluation.",),
         anti_patterns=("Interpreting importance as causality or zero importance as universal irrelevance.",),
         state_changes=("Stores last_diagnostic; data and fit remain unchanged.",),
-        result_reading=("Compare mean to repeat spread and account for correlated substitutes.",),
+        result_reading=(
+            "Compare the average score drop with how much it varies across shuffles.",
+            "A feature can appear less important when another column carries much of the same information.",
+        ),
         next_steps=("Validate reliance across folds, time, and relevant subgroups.",),
         concepts=("diagnostic-uncertainty", "model-selection", "evaluation-partitions", "feature-importance"),
+        plain=(
+            "Shuffle one column at a time and see how the fitted model's score changes. "
+            "A large score drop suggests the model relied on that column on these rows."
+        ),
     ),
     _operation(
         "explain_shap",

@@ -605,15 +605,15 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="cross-validation",
             title="Cross-validation",
-            summary="Fold-wise refitting estimates score spread without consuming the final holdout.",
+            summary="Compare model scores across training folds before using the final test set.",
             definition=(
-                "Cross-validation repeatedly fits on a subset of training rows and scores the held-out "
-                "fold, then summarizes mean and spread. It estimates selection uncertainty inside train "
-                "while keeping a Session test partition untouched."
+                "Cross-validation fits a fresh model on each fold's training rows and scores it "
+                "on that fold's evaluation rows. Use the average and individual scores to compare "
+                "candidates before evaluating the chosen model on the Session's test partition."
             ),
             intuition=(
-                "Instead of one lucky validation slice, CV rotates who sits out. The mean says typical "
-                "performance; the fold standard deviation says how jumpy that estimate is."
+                "A single split shows how a model performed on one set of rows. Cross-validation "
+                "shows how the score changes across several splits."
             ),
             formal_idea=(
                 "For each fold k, fit on its training set T_k and score its disjoint evaluation "
@@ -622,9 +622,9 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "after its training window, and early rows may never be scored."
             ),
             why_it_matters=(
-                "Single holdout rankings are noisy on small data.",
-                "Fold spread warns when a 'winner' is fragile.",
-                "Nested preprocess-in-fold prevents train-global statistics from leaking into fold scores.",
+                "On a small dataset, a model can rank higher on one split simply because of the rows it scored.",
+                "Comparing candidates on the same folds shows whether one consistently scores higher.",
+                "Fitting preprocessing within each fold keeps its evaluation rows out of the fitted settings.",
             ),
             how_buildml_uses=(
                 "Session.cv_score draws folds only from train and never scores Session test rows.",
@@ -644,8 +644,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Always report population=train, fold count, strategy, and mean±std for the primary metric.",
                 "If Session-global impute/scale already ran, CV/search refuse unless "
                 "allow_session_global_preprocess=True; a fold-local recipe does not undo globally fitted transformations.",
-                "After hyperparameter search, prefer nested_cv_score outer mean±std over inner search means.",
-                "Confirm the selected recipe once on validation or test after search.",
+                "Use nested_cv_score to estimate a tuning procedure. Read the outer fold "
+                "scores for evaluation and the inner scores for the choices made during tuning.",
+                "After choosing a model and recipe, fit them on the full training partition "
+                "and evaluate once on the untouched test partition.",
                 "Compare candidates by subtracting their scores on each shared fold. The fold "
                 "standard deviation describes how much scores vary from fold to fold. Any "
                 "interval estimating uncertainty in the mean must account for the dependence "
@@ -668,9 +670,12 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "Applying shuffled K-fold to strong time series without a time strategy.",
             ),
             worked_example_pattern=(
-                "Split (group/time/random) → optional fold PreprocessRecipe → cv_score or search on train.",
-                "For tuned selection claims, run nested_cv_score and read outer mean±std.",
-                "Refit winner on full train; evaluate once on the held-out partition.",
+                "For repeated account rows, set aside entire accounts for the final test. "
+                "Then use grouped folds on the remaining accounts.",
+                "Score two model settings on the same folds. Pass a PreprocessRecipe if "
+                "you need to refit preprocessing inside each fold.",
+                "Choose a setting from the training-fold results, fit it on the full "
+                "training partition, and score the accounts set aside for test.",
             ),
             related_concepts=("leakage-boundary", "model-selection", "evaluation-partitions", "data-splitting"),
             references=("https://www.jmlr.org/papers/v5/grandvalet04a.html",),

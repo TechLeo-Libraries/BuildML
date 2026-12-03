@@ -217,9 +217,9 @@ Use the explanation to decide whether the operation suits your data.
 
 ### Reading levels
 
-The default `beginner` level introduces the operation and defines
-terms as you go. Use `intermediate` or `advanced` when you want fewer
-introductory details.
+Start with `beginner` for the purpose, an analogy, and the steps to run
+the operation. Use `intermediate` if you know the terms and want more
+parameter details and pitfalls.
 
 ```python
 import pandas as pd
@@ -240,21 +240,22 @@ session = (
     .split(test_size=0.25, validation_size=0.25, stratify=True, random_state=0)
 )
 
-primer = session.explain("feature_importance").beginner
-print(primer.plain_summary)          # what this is, in ordinary words
-print(primer.analogy)                # the intuition
-primer.steps                         # what happens, in order
-primer.prerequisites_in_plain_words  # what must be true first, and how to get there
-primer.key_parameters                # parameter meanings, effects, and typical values
-primer.common_pitfalls               # how this goes wrong
-primer.glossary                      # the jargon this answer used, defined
-primer.mini_example                  # an example of the operation
-
-session.explain("feature_importance", level="advanced")  # a more detailed technical explanation
+explanation = session.explain("feature_importance")
+primer = explanation.beginner
+print(primer.plain_summary)
+print(explanation.prerequisite_status)
+for pitfall in primer.common_pitfalls:
+    print(pitfall)
 ```
 
-`advanced` shows more parameters and pitfalls. The operation's risks
-are available at every level.
+Here the primer tells you to fit a model first and describes when its
+importance scores need care. Read `primer.glossary` for unfamiliar terms
+or `primer.mini_example` for an example call.
+
+On development builds, use `level="advanced"` and read
+`explanation.specification` when you need the full parameter list,
+assumptions, failure modes, and guidance on interpreting the result.
+The cross-validation example below shows how to use those fields.
 
 ### `learn`: the concept behind the call
 
@@ -292,8 +293,10 @@ show examples from your open report.
 
 Choose folds that reflect how your model will see new data. If one account
 has several rows, keep those rows together in grouped folds. For a time
-series, put each evaluation window after its training window. The lesson
-explains the assumptions behind each choice.
+series, put each evaluation window after its training window. Use the
+same rule for the final holdout. For example, if you want to predict for
+new accounts, set whole accounts aside with `group_split()` before using
+grouped cross-validation on the training accounts.
 
 ```python
 from buildml import Session
@@ -322,11 +325,61 @@ print(before.prerequisite_status)
 print(before.specification.leakage_risks)
 ```
 
-Once you run `cv_score()`, compare candidates on the same folds and look
-at how much their scores vary from fold to fold. Read `result.folds`
-for individual scores. `session.explain("cv_score", moment="after")`
-shows which arguments the last run used and what it recorded.
-If you have yet to run it, the explanation has `sequence=None`.
+#### Compare two models on the same folds
+
+Here each account has five rows. Set aside whole accounts for the final
+test, then use the same three training folds to compare two tree depths.
+Balanced accuracy averages recall across the classes, so each class
+contributes equally to the score.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+
+from buildml import Session
+
+rng = np.random.default_rng(21)
+account = np.repeat(np.arange(24), 5)
+signal = rng.normal(size=len(account))
+target = (signal + rng.normal(scale=0.9, size=len(account)) > 0).astype(int)
+frame = pd.DataFrame({"account": account, "signal": signal, "target": target})
+
+session = (
+    Session.ingest(frame)
+    .set_roles({"account": "group", "signal": "feature", "target": "target"})
+    .group_split(test_size=0.25, random_state=0)
+)
+metric = "balanced_accuracy"
+options = {"cv": 3, "cv_strategy": "group", "scoring_metric": metric}
+shallow = session.cv_score(DecisionTreeClassifier(max_depth=1, random_state=0), **options)
+deep = session.cv_score(DecisionTreeClassifier(max_depth=4, random_state=0), **options)
+
+for left, right in zip(shallow.folds, deep.folds, strict=True):
+    shallow_score = left.metrics[metric]
+    deep_score = right.metrics[metric]
+    print(left.fold, round(shallow_score, 3), round(deep_score, 3))
+
+after = session.explain("cv_score", moment="after")
+print(after.parameters["cv_strategy"], after.result_summary["mean"])
+```
+
+In this run, the shallower tree scored about 0.692 on average and the
+deeper tree scored about 0.659. The shallower tree led on two folds
+and tied on the third. If you had to choose between the two, the simpler
+tree is a reasonable choice. Fit it on the full training partition
+and score it once on the accounts set aside for test.
+
+Compare the scores fold by fold to see where the difference comes from.
+Fold standard deviation measures variation across the folds. The fits
+share training rows, so an uncertainty interval for the mean needs to
+account for that dependence. If you tune many model settings and want
+an estimate of the entire selection procedure, read about
+[`nested_cv_score()`](leakage-cv-recipes.md#nested-cv-with-preprocessing-parameters).
+
+`session.explain("cv_score", moment="after")` describes the most recent
+run. Here that is the deeper tree. Read both result objects to compare
+the candidates. Before any run, the explanation has `sequence=None`.
 
 ---
 
