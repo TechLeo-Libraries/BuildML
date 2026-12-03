@@ -19,7 +19,7 @@ from scripts.check_documentation_examples import static_check
 pytest.importorskip("fastapi")
 
 # Exact catalog inventory the Academy must teach at full depth.
-EXPECTED_CATALOG_COUNT = 204
+EXPECTED_CATALOG_COUNT = 205
 
 # Redesign pack ~67 concepts (must all be present as curriculum slugs).
 REDESIGN_SLUGS = {
@@ -172,9 +172,10 @@ def _regression_session() -> Session:
     )
 
 
-def test_catalog_inventory_is_204() -> None:
+def test_catalog_inventory_includes_group_disparity() -> None:
     assert len(CONCEPT_NOTES) == EXPECTED_CATALOG_COUNT
     assert catalog_concept_count() == EXPECTED_CATALOG_COUNT
+    assert "group-disparity" in curriculum_slugs()
 
 
 def test_curriculum_covers_redesign_gaps_and_full_catalog() -> None:
@@ -213,6 +214,10 @@ def test_academy_payload_covers_catalog_at_full_depth() -> None:
             assert section_key in sections
         assert sections["what_it_means"]
         assert sections["technical_depth"]
+        case = CONCEPT_NOTES[key].worked_example_pattern
+        assert case
+        assert item["worked_example_pattern"] == list(case)
+        assert case[0] in item["search"]
         assert sections["calculation"]["walkthrough"]
         code = sections["worked_example"]["code"]
         assert code.strip()

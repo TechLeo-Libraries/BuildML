@@ -42,7 +42,7 @@ def test_demonstration_data_exercises_the_lesson(slug, tmp_path, monkeypatch):
         assert frame["interaction_ab"].equals(frame["measurement"] * frame["amount"])
 
 
-@pytest.mark.parametrize("key", ["nlp-rule-vs-statistical-ner", "nlp-text-normalization"])
+@pytest.mark.parametrize("key", ["nlp-rule-vs-statistical-ner", "nlp-text-normalization", "group-disparity"])
 def test_catalog_example_is_complete_and_executes(key):
     note = CONCEPT_NOTES[key]
     source = _example_code(key, note, {})

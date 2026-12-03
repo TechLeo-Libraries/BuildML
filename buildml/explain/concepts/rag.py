@@ -11,21 +11,22 @@ RAG_NOTES: dict[str, ConceptNote] = {
     for note in (
         _note(
             key="rag-eval-contamination",
-            title="RAG eval contamination",
-            summary="Evaluation answers must stay out of the indexed corpus or retrieval metrics become circular.",
+            title="Contamination in retrieval evaluation",
+            summary="Keep benchmark questions, answer keys, and relevance judgments separate from the indexed corpus.",
             definition=(
-                "Eval contamination in retrieval is indexing documents that contain labeled answers or "
-                "passages used only for evaluation queries, so the index can return the answer by identity "
-                "rather than by generalization over held-out text."
+                "A retrieval test uses a fixed search corpus and a separate set of questions and "
+                "relevance judgments. The corpus should contain the source passages a real user "
+                "would need. Adding a benchmark answer key can turn the test into a lookup "
+                "for material available only during evaluation."
             ),
             intuition=(
                 "If the answer sheet is in the library, finding it is not evidence that search works on "
                 "new questions. Mark eval-only documents and keep them out of the index build."
             ),
             formal_idea=(
-                "Let C_index be the indexed corpus and Q_eval the evaluation query set with relevance "
-                "labels over documents D_eval. Require C_index ∩ D_eval = ∅ for any claim that retrieval "
-                "metrics estimate performance on unseen answers."
+                "For each test question, record which documents in the corpus count as a hit. "
+                "Keep the questions and those judgments outside the index. Tune things like "
+                "chunk size on a separate set of questions before scoring the final set."
             ),
             why_it_matters=(
                 "Contaminated indexes inflate recall@k and MRR without improving real retrieval.",
@@ -34,11 +35,12 @@ RAG_NOTES: dict[str, ConceptNote] = {
             how_buildml_uses=(
                 "Documents may carry role=index or role=eval_only.",
                 "session.rag.embed_and_index raises LeakageError when any eval_only document is present.",
-                "Catalog leakage fields warn against indexing labeled eval answers.",
+                "session.rag.evaluate accepts relevance judgments separately from the index.",
             ),
             interpretation_rules=(
                 "Read which corpus was indexed beside every recall@k / MRR number.",
-                "If eval answers were indexed, treat metrics as invalid for generalization claims.",
+                "Check that the retrieved passages came from the same sources users will search.",
+                "Report questions with no answerable source separately when judging ranking quality.",
             ),
             assumptions=(
                 "Callers label eval-only material before indexing.",
@@ -46,13 +48,20 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             failure_modes=(
                 "Silently concatenating a FAQ answer key into the index folder.",
-                "Reusing the same docs for indexing and as the only relevant targets without disclosure.",
+                "Reusing final evaluation questions to choose chunk size, embedder, or reranker.",
             ),
             anti_patterns=(
                 "Indexing eval_only documents to 'make the demo look good'.",
             ),
             worked_example_pattern=(
-                "session.rag.ingest_corpus(index docs) → session.rag.embed_and_index → session.rag.evaluate(qrels on held-out queries).",
+                "Evaluate retrieval against a manual and keep benchmark questions and relevance "
+                "labels outside the search corpus. Compare with a corpus accidentally containing "
+                "the answer key.",
+                "Retrieval can score highly by returning the answer key itself. The clean "
+                "evaluation measures whether the retriever can find the source material users "
+                "have.",
+                "Inspect the top results for a fixed set of held-out questions and check their "
+                "document roles before reporting a gain.",
             ),
             related_concepts=("leakage-boundary", "rag-chunk-index-boundary", "evaluation-partitions"),
         ),
@@ -99,7 +108,13 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Embedding the vector index inside a Session checkpoint.",
             ),
             worked_example_pattern=(
-                "session.rag.ingest_corpus → session.rag.chunk → session.rag.embed_and_index → session.rag.save_bundle.",
+                "Split a troubleshooting manual into chunks, build an index, and run a fixed "
+                "question before and after reloading it.",
+                "A useful retrieval needs the right text, document IDs, chunk offsets, and "
+                "compatible embeddings. Changing chunk size changes what the retriever can "
+                "return.",
+                "Rebuild and version the index when you change the chunking or embedding model. "
+                "Check the returned passages on the same questions.",
             ),
             related_concepts=("rag-eval-contamination", "reproducibility", "leakage-boundary"),
         ),
@@ -115,13 +130,15 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "hits for each evaluation query, using gold relevance labels (qrels)."
             ),
             intuition=(
-                "Ask whether the right book showed up near the top of the search results:not whether a "
-                "classifier predicted a class label."
+                "When you search a manual, check how early the first useful passage appears and "
+                "how many of the relevant passages you retrieved."
             ),
             formal_idea=(
-                "For query q with relevant set R_q, recall@k = |{ids in top-k} ∩ R_q| / |R_q|. "
-                "MRR averages 1/rank of the first relevant hit. nDCG@k discounts later ranks; "
-                "hit-rate@k is the fraction of queries with at least one relevant hit."
+                "Recall@k is the fraction of a query's relevant IDs found among the first k "
+                "results. Reciprocal rank is one divided by the rank of the first hit, or zero "
+                "for a miss. Binary nDCG gives more credit to hits near the top and divides "
+                "the score by what a perfect ranking would get. Hit rate is the share of "
+                "queries with at least one hit."
             ),
             why_it_matters=(
                 "A single unlabeled 'accuracy' hides k, relevance mode, and corpus identity.",
@@ -135,7 +152,10 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Always read metrics with k, relevance_mode, and retrieve_mode.",
-                "Do not call recall@k 'accuracy'.",
+                "If the top three results contain one of two relevant IDs, recall@3 is 0.5. "
+                "If that hit is the second result, reciprocal rank is also 0.5.",
+                "Document mode counts a parent document once among the retrieved chunks. "
+                "Use chunk mode when the precise passage matters.",
             ),
             assumptions=(
                 "Qrels ids match the claimed relevance_mode (doc_id or chunk_id).",
@@ -149,7 +169,12 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Reporting only top-1 hit rate as proof the RAG system is production-ready.",
             ),
             worked_example_pattern=(
-                "session.rag.embed_and_index → session.rag.evaluate(qrels, k=5) → read recall_at_k, mrr, and ndcg_at_k.",
+                "Two documents are relevant to a question. The top three include just one "
+                "relevant document at rank 2.",
+                "Recall@3 is 1/2 and reciprocal rank is 1/2. For other questions, those metrics "
+                "can diverge because recall counts all hits and reciprocal rank uses the first.",
+                "Choose document or chunk relevance to match the task and report the cutoff. "
+                "Inspect missed evidence as well as the average scores.",
             ),
             related_concepts=("rag-eval-contamination", "rag-chunk-index-boundary", "evaluation-partitions"),
         ),

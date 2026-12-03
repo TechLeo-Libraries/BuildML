@@ -51,8 +51,12 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Confusing with RAG retrieve/generate.",
             ),
             worked_example_pattern=(
-                "split → session.kg.fit(method='transe', head_column=..., "
-                "relation_column=..., tail_column=...) → session.kg.evaluate(k=10).",
+                "Create a knowledge graph with triples such as a library, located_in, and a city. "
+                "Hold out some triples for link prediction before fitting.",
+                "A training triple establishes a known typed relationship. An entity or relation "
+                "absent from the training vocabulary needs separate handling at evaluation.",
+                "Check vocabulary coverage of the holdout and decide whether the task is "
+                "completion among known entities or prediction for new entities.",
             ),
             related_concepts=(
                 "kg-transe-distmult",
@@ -105,9 +109,14 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Training negatives from test triples.",
             ),
             worked_example_pattern=(
-                "session.kg.fit(backend='pykeen', method='rotate', epochs=50) → "
-                "session.kg.predict_links(mode='tail')."
-            ,),
+                "Compare model scores for pairs linked by an asymmetric relation such as "
+                "parent_of. In a one-dimensional TransE example, let head = 2, relation = 3, and "
+                "tail = 5.",
+                "The TransE distance is zero in that direction. DistMult's product is unchanged "
+                "when head and tail are swapped for the same relation.",
+                "Inspect performance by relation type and compare a model that can express "
+                "direction when reversed triples matter.",
+            ),
             related_concepts=("kg-triples", "kg-link-prediction"),
         ),
         _note(
@@ -145,8 +154,13 @@ KG_NOTES: dict[str, ConceptNote] = {
             failure_modes=("All-OOV holdout; k larger than catalog.",),
             anti_patterns=("Reporting raw loss as link-prediction quality.",),
             worked_example_pattern=(
-                "session.kg.evaluate(k=10) → inspect metrics['mrr'] / hits_at_10."
-            ,),
+                "A tail-ranking query places a known alternative true answer first, an incorrect "
+                "candidate second, and the held-out truth third.",
+                "Removing the other known true answer moves the truth to rank 2. Its reciprocal "
+                "rank is 1/2 and it counts as a hit at 2.",
+                "Report the filtering set and metric cutoff. Compare performance on rare "
+                "relations and queries with several valid answers.",
+            ),
             related_concepts=("kg-triples", "kg-transe-distmult", "leakage-boundary"),
         ),
         _note(
@@ -184,8 +198,13 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Treating session.kg.query as Cypher/Neo4j or as RAG retrieve.",
             ),
             worked_example_pattern=(
-                "session.kg.query(mode='typed', entity='Alice', relation='works_at')."
-            ,),
+                "Store triples from a book to an author and from that author to a city. Query for "
+                "a path from the book to the city with a two-hop limit.",
+                "The path links two stored relationships. A one-hop limit cannot return that "
+                "two-edge path.",
+                "Check the directions, relation types, and hop limit. Use link prediction "
+                "separately when you want to rank missing relationships.",
+            ),
             related_concepts=("kg-triples", "kg-link-prediction"),
         ),
         _note(
@@ -216,9 +235,14 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Loading a Graph ML or RAG bundle via session.kg.load_bundle.",
             ),
             worked_example_pattern=(
-                "session.kg.save_bundle(path) → session.kg.load_bundle(path) → session.kg.evaluate()."
-            ,),
-            related_concepts=("kg-triples", "checkpoint-boundary"),
+                "Save a trained KG bundle and rerun a fixed link query and a fixed path query "
+                "after reloading.",
+                "Link ranking checks embeddings and vocabulary order. The path query checks the "
+                "saved train adjacency.",
+                "Keep the source triples and split with your experiment if you need to retrain or "
+                "audit which edges were available.",
+            ),
+            related_concepts=("kg-triples", "checkpoint-integrity"),
         ),
     )
 }

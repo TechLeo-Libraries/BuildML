@@ -52,8 +52,13 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
                 "Confusing with RAG retrieve or EDA Recommendation Findings.",
             ),
             worked_example_pattern=(
-                "session.recommender.fit(method='item_knn', user_column=..., item_column=...) "
-                "→ session.recommender.evaluate(k=10).",
+                "A user tried two books that frequent readers often pair with a third. Fit "
+                "collaborative filtering from earlier interactions and recommend among known "
+                "catalog items.",
+                "The new recommendation comes from co-occurrence patterns. Popular items can "
+                "dominate, especially when users have little history.",
+                "Compare against popularity using later interactions and report performance for "
+                "users with short and long histories.",
             ),
             related_concepts=(
                 "recommender-ranking-metrics",
@@ -93,7 +98,12 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing/non-numeric features; empty user history.",),
             anti_patterns=("Fitting content scalers on holdout item rows.",),
             worked_example_pattern=(
-                "session.recommender.fit(method='content', item_feature_columns=['f1','f2']).",
+                "A user mostly reads books tagged gardening and design. Build a profile from "
+                "training interactions and item features.",
+                "A book with similar features can rank highly even when it has few interactions, "
+                "provided it is in the scoring catalog.",
+                "Check the feature representation and assess whether the ranking supplies useful "
+                "variety on held-out interactions.",
             ),
             related_concepts=(
                 "recommender-collaborative-filtering",
@@ -127,7 +137,14 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
             assumptions=("Frozen train plan; exclude train history from candidates.",),
             failure_modes=("No warm users → zeros with disclosure.",),
             anti_patterns=("Reporting train reconstruction error as ranking quality.",),
-            worked_example_pattern=("session.recommender.evaluate(partition='test', k=10).",),
+            worked_example_pattern=(
+                "A user has three relevant holdout items. The top five recommendations include "
+                "two of them.",
+                "Precision@5 is 2/5 and recall@5 is 2/3. A ranking metric with position discounts "
+                "also distinguishes whether those hits appeared first or last.",
+                "Match the cutoff to the list users see. Report metrics with user coverage and "
+                "the rule for the candidate catalog.",
+            ),
             related_concepts=(
                 "recommender-collaborative-filtering",
                 "recommender-cold-start",
@@ -159,7 +176,13 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Most users cold → ranking averages over few warm users.",),
             anti_patterns=("Adding test-only items into the similarity graph.",),
             worked_example_pattern=(
-                "session.recommender.fit(cold_start='popularity') → recommend(partition='test').",
+                "Include a user who appears only in test and an item that was absent from the "
+                "training catalog. Compare popularity fallback with skipping the user.",
+                "Popularity can give the new user a list of known items. The unseen item remains "
+                "outside a known-item evaluation, and skipping affects which users enter the "
+                "metric.",
+                "Report coverage and metrics for warm and cold users separately. Choose the "
+                "fallback using the user experience you want to measure.",
             ),
             related_concepts=(
                 "recommender-ranking-metrics",
@@ -209,8 +232,12 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
                 "Using implicit backend with explicit-only rating semantics.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[recommenders-industry]' → "
-                "session.recommender.fit(feedback='implicit') → session.recommender.evaluate(k=10).",
+                "Compare an implicit-feedback model using clicks and a hybrid ranker that also "
+                "receives item tags.",
+                "A non-click represents unobserved preference unless your feedback design says "
+                "otherwise. Tags can add signal when known items have few interactions.",
+                "Use the same chronological split, item universe, and scoring cutoff. Report "
+                "which feedback and features each backend received.",
             ),
             related_concepts=(
                 "recommender-collaborative-filtering",
@@ -241,7 +268,12 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Mixing recommender bundles with RAG / TDA bundles.",),
             anti_patterns=("Expecting checkpoint_load to restore RecommenderPlan.",),
             worked_example_pattern=(
-                "session.recommender.save_bundle(path) → session.recommender.load_bundle(path).",
+                "Save a recommender and reload it. Request five recommendations for a known user "
+                "and for a new user governed by the fallback.",
+                "Check item ID mapping, score order, known-item filtering, and cold-user output. "
+                "Those behaviors need to survive reload along with learned factors.",
+                "Save the catalog identity and interaction snapshot needed to reproduce the "
+                "results.",
             ),
             related_concepts=("recommender-collaborative-filtering",),
         ),

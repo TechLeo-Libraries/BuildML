@@ -43,7 +43,13 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Calling BC a robotics / MuJoCo platform.",
             ),
             worked_example_pattern=(
-                "session.rl.fit_imitation() → session.rl.evaluate_imitation(partition='validation').",
+                "Train a policy on demonstrated moves from recorded simulator episodes and hold "
+                "out entire episodes. Compare action agreement before trying a rollout.",
+                "A model can agree on familiar states and still make errors that take it into "
+                "states the expert never visited.",
+                "Report held-out agreement separately from rollout performance. Collect "
+                "representative recovery examples when the policy repeatedly leaves the "
+                "demonstrated region.",
             ),
             related_concepts=(
                 "imitation-bundle-boundary",
@@ -70,7 +76,13 @@ RL_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Mixing imitation bundles with RL / CBR / RAG bundles.",),
             anti_patterns=("Expecting checkpoint_load to restore the BC policy.",),
             worked_example_pattern=(
-                "session.rl.save_imitation_bundle(path) → session.rl.load_imitation_bundle(path).",
+                "Save a cloned policy and compare predictions on a fixed batch of ordinary and "
+                "recovery states before and after reload.",
+                "Check feature order and the mapping from predicted class to simulator action. A "
+                "reordering of actions could leave labels looking plausible while changing "
+                "behavior.",
+                "Keep the observation and action contracts with the policy and recheck them when "
+                "the simulator changes.",
             ),
             related_concepts=("imitation-behavioral-cloning", "rl-bundle-boundary"),
         ),
@@ -111,8 +123,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Updating the bandit from validation/test.",
             ),
             worked_example_pattern=(
-                "session.rl.fit(algorithm='linucb', reward_column='reward') → "
-                "session.rl.evaluate(partition='validation').",
+                "Use past help-centre impressions to choose between two support prompts. Each "
+                "record contains its context, the prompt shown, and one immediate outcome.",
+                "The model estimates which prompt would work in each context from logged data. "
+                "Sparse records for one prompt leave that estimate weak in some contexts.",
+                "Check action support and use an offline estimate with the logged propensities "
+                "where available before planning a controlled comparison.",
             ),
             related_concepts=(
                 "rl-offline-metrics",
@@ -150,7 +166,13 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             anti_patterns=("Calling offline IPS 'production lift'.",),
             worked_example_pattern=(
-                "Inspect session.rl.evaluate().metrics['ips'] and disclosures.",
+                "Your policy matches the logged action on one of two rows. The matching action "
+                "had reward 1 and a logged probability of 0.25.",
+                "That row contributes 1/0.25 = 4 to the unnormalized IPS sum. Dividing by both "
+                "logged rows gives an estimate of 2, illustrating how one weighted row can "
+                "dominate a small sample.",
+                "Check overlap, propensity quality, and the weight distribution. Report why a "
+                "direct-model estimate may differ.",
             ),
             related_concepts=("rl-contextual-bandit",),
         ),
@@ -190,7 +212,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Importing gymnasium into core paths.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[rl]'; session.rl.fit(mode='gym_reinforce', n_episodes=300).",
+                "Train a policy on CartPole and examine two completed episodes of different "
+                "lengths. Assign each step the rewards that follow it in its own episode.",
+                "An action sampled in a long episode can receive a larger return than one in a "
+                "short episode. Single episodes give noisy policy updates.",
+                "Compare multiple held-out evaluation seeds and report the spread of episode "
+                "returns before choosing settings.",
             ),
             related_concepts=(
                 "rl-contextual-bandit",
@@ -259,8 +286,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "online env loop, not batch RL from a fixed dataset.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[rl]'; session.rl.fit(mode='tabular_q', "
-                "algorithm='q_learning', env_id='FrozenLake-v1', n_episodes=3000).",
+                "From one grid state an action gives reward 2. The next state's best estimated "
+                "action value is 5 and gamma is 0.9.",
+                "The one-step target is 2 + 0.9 × 5 = 6.5. The update moves the current estimate "
+                "toward that target by the learning rate.",
+                "Check whether the next state is terminal. Evaluate the learned policy separately "
+                "from the exploratory training runs.",
             ),
             related_concepts=(
                 "rl-sarsa-on-policy",
@@ -318,10 +349,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Assuming SARSA and Q-learning must converge to the same policy.",
             ),
             worked_example_pattern=(
-                "Fit a SARSA policy with mode='tabular_q', algorithm='sarsa', and "
-                "n_episodes=2000. Select the CliffWalking environment version registered "
-                "by your Gymnasium installation; session.learn('rl-sarsa-on-policy') "
-                "provides the complete example.",
+                "Suppose an exploratory policy selects a next action valued at 1 even though the "
+                "best available action is valued at 5. The reward is 2 and gamma is 0.9.",
+                "SARSA uses the selected value and targets 2.9. The difference from Q-learning "
+                "comes from which next action enters the update.",
+                "Compare under the exploration policy you intend to study and report the policy "
+                "used for evaluation.",
             ),
             related_concepts=(
                 "rl-tabular-q-learning",
@@ -379,8 +412,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "state space were the same.",
             ),
             worked_example_pattern=(
-                "session.rl.fit(mode='tabular_q', env_id='CartPole-v1', n_bins=6, "
-                "n_episodes=4000); inspect session.rl.plan.config['discretizer'].",
+                "Bin position and velocity into five buckets each to construct a table for a "
+                "simple simulator.",
+                "The two indices form up to 25 combined states. Finer bins retain more "
+                "distinctions and can leave many states rarely visited.",
+                "Inspect bucket occupancy and observations beyond the fitted bounds. Compare "
+                "coarser and finer grids under the same training budget.",
             ),
             related_concepts=(
                 "rl-tabular-q-learning",
@@ -429,8 +466,13 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Confusing bandit offline IPS with SB3 online returns.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[rl-industry]'; "
-                "session.rl.fit(mode='gym_sb3', algorithm='ppo', total_timesteps=25000).",
+                "Train an optional PPO policy and a small baseline policy on the same simulator "
+                "with equal interaction budgets.",
+                "Recorded training returns include the exploration and sampling behavior used "
+                "during training. Separate seeded evaluation episodes give a comparable "
+                "performance measure.",
+                "Record the algorithm, environment, wrappers and seeds, then compare return "
+                "distributions across multiple runs.",
             ),
             related_concepts=(
                 "rl-gym-reinforce",
@@ -475,7 +517,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Calling REINFORCE 'actor-critic': it is Monte Carlo policy gradient without a critic.",
             ),
             worked_example_pattern=(
-                "session.rl.fit(mode='gym_reinforce', env_id='CartPole-v1', n_episodes=300).",
+                "An episode ends after rewards 1, 2 and 3. Use a discount factor of 0.5 to "
+                "calculate the return from the first step.",
+                "The return is 1 + 0.5 × 2 + 0.25 × 3 = 2.75. The target uses rewards observed "
+                "before the episode ended.",
+                "Check how terminal and time-limited episodes are handled, and compare "
+                "variability across episodes before adjusting the training budget.",
             ),
             related_concepts=("rl-gym-reinforce", "rl-n-step-td", "rl-actor-critic"),
         ),
@@ -515,7 +562,12 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Confusing one-step tabular_q with Monte Carlo REINFORCE returns.",
             ),
             worked_example_pattern=(
-                "session.rl.fit(mode='tabular_q', algorithm='q_learning', env_id='FrozenLake-v1').",
+                "For a two-step target, observe rewards 1 and 2, then estimate the following "
+                "state's value at 4. Use gamma = 0.5.",
+                "The target is 1 + 0.5 × 2 + 0.25 × 4 = 3. A terminal end after those rewards "
+                "removes the bootstrapped value.",
+                "Check which returns the selected algorithm actually implements. Treat this "
+                "calculation as a way to understand the one-step case as well.",
             ),
             related_concepts=(
                 "rl-tabular-q-learning",
@@ -561,8 +613,13 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Claiming SB3 path equals production robotics stack.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[rl-industry]'; "
-                "session.rl.fit(mode='gym_sb3', algorithm='a2c', total_timesteps=25000).",
+                "A critic predicts return 5 for a state. The observed return estimate for the "
+                "chosen action is 7.",
+                "An advantage estimate of 2 provides evidence for increasing the action's "
+                "probability under the policy update. A poor critic can make the signal "
+                "unreliable.",
+                "Inspect value errors and episode returns together. Compare across seeds before "
+                "treating a training improvement as a stable policy gain.",
             ),
             related_concepts=(
                 "rl-sb3-industry",
@@ -589,7 +646,15 @@ RL_NOTES: dict[str, ConceptNote] = {
             assumptions=("Bundle format matches buildml.rl_bundle.v1.",),
             failure_modes=("Mixing RL bundles with imitation / CBR / RAG bundles.",),
             anti_patterns=("Expecting checkpoint_load to restore the RL policy.",),
-            worked_example_pattern=("session.rl.save_bundle(path) → session.rl.load_bundle(path).",),
+            worked_example_pattern=(
+                "Save a simulator policy and replay a fixed set of recorded observations after "
+                "loading.",
+                "Check both the observation transformation and action mapping, along with any "
+                "discretizer or policy settings. A saved policy needs the same environment "
+                "contract.",
+                "Record the environment version and evaluate fresh episodes before replacing a "
+                "deployed policy.",
+            ),
             related_concepts=(
                 "rl-contextual-bandit",
                 "rl-gym-reinforce",

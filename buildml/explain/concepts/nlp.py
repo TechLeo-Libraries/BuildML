@@ -67,7 +67,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Stripping punctuation before sentiment scoring and then wondering why emphasis disappeared.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_classifier(normalize_steps=['strip_html', 'lowercase', 'collapse_whitespace'], stopword_language='en') -> inspect session.nlp.text_plan.normalize_plan.",
+                "Compare the sentences “Order #471 was late” and “Order #684 was late” after "
+                "applying a plan that removes numbers.",
+                "Removing numbers helps merge otherwise similar complaints. It also removes a "
+                "useful signal if the number encodes a product type.",
+                "Inspect transformed text before fitting. Save the plan and use the same steps "
+                "when scoring, especially when case, accents, or codes carry meaning.",
             ),
             related_concepts=(
                 "nlp-document-representation",
@@ -81,11 +86,10 @@ NLP_NOTES: dict[str, ConceptNote] = {
             summary="Every text model turns documents into vectors; the choice decides whether the model is interpretable, how it generalizes, and what it costs.",
             definition=(
                 "A document representation maps text to a numeric vector. "
-                "BuildML offers three: train-fitted bag-of-n-grams (TF-IDF, "
-                "counts, or hashing over word or character n-grams), frozen "
-                "sentence-transformer embeddings, and a frozen mean-pooled "
-                "Hugging Face encoder. Only the first has an invertible "
-                "vocabulary, meaning a feature position can be named as a token."
+                "BuildML supports counts, TF-IDF, hashing, and frozen encoders. "
+                "Count and TF-IDF models can map each vector position to a learned "
+                "word or character n-gram. Hashing can send several n-grams to one "
+                "position. Frozen encoders provide learned coordinates."
             ),
             intuition=(
                 "Bag-of-n-grams asks 'which words appear, and how surprising are "
@@ -131,7 +135,13 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Reporting 'the model looks at the word X' after fitting a hashing vectorizer.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_classifier(vectorizer='tfidf', ngram_range=(1, 2)) -> session.nlp.evaluate() -> read metrics and oov_rate.",
+                "Compare a TF-IDF model and a frozen encoder for categorizing support tickets "
+                "with new product names.",
+                "TF-IDF may miss unfamiliar words but makes learned terms easy to inspect. Frozen "
+                "embeddings can represent new wording through the encoder's existing vocabulary "
+                "and training.",
+                "Use the same held-out tickets to compare accuracy, latency, and the need for "
+                "token-level explanations.",
             ),
             related_concepts=(
                 "nlp-text-normalization",
@@ -192,7 +202,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Treating high coefficients as causal effects of words.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_classifier(estimator='logistic') -> session.nlp.interpret(top_k=12) -> compare document_attributions with global_top_tokens.",
+                "A linear text model gives a term weight of 1.5 for the billing class, and the "
+                "document's vector has a value of 0.4 at that term's position.",
+                "The term contributes 0.6 to that class's linear score before probability "
+                "conversion. The bias and other terms account for the rest.",
+                "Compare contributions across documents and inspect tokens that encode accidental "
+                "shortcuts, such as a queue label appended after classification.",
             ),
             related_concepts=(
                 "nlp-document-representation",
@@ -255,7 +270,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Comparing coherence across different vectorizer settings as if it were an absolute scale.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_topics(method='nmf', n_topics=8, min_df=2) -> inspect coherence -> session.nlp.assign_topics(partition='test').",
+                "Fit topics on training tickets and inspect a topic with high weights for "
+                "invoice, bill, and payment.",
+                "Those words make “billing” a useful label for reading the topic. A new ticket "
+                "can have weight on billing and delivery at the same time.",
+                "Read sample documents, train mass, and coherence together. Compare stability on "
+                "another sample before using topics as workflow categories.",
             ),
             related_concepts=(
                 "nlp-document-representation",
@@ -317,7 +337,13 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Treating keyphrases and topics as the same product.",
             ),
             worked_example_pattern=(
-                "session.nlp.extract_keyphrases(partition='train', method='rake', top_n=20) -> compare with session.nlp.fit_topics term lists.",
+                "Extract keyphrases from one ticket that repeatedly mentions “password reset,” "
+                "then fit topics across several thousand tickets.",
+                "The phrase describes a particular document. A corpus topic may collect related "
+                "terms such as account, password, sign-in, and reset even across differently "
+                "worded tickets.",
+                "Use phrases to summarize individual documents and topics to explore groups of "
+                "documents. Check the top examples for each before naming them.",
             ),
             related_concepts=(
                 "nlp-topic-models",
@@ -380,7 +406,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Ignoring matched_term_rate when explaining a large neutral share.",
             ),
             worked_example_pattern=(
-                "session.nlp.analyze_sentiment(backend='lexicon') -> session.nlp.fit_classifier on labels -> session.nlp.analyze_sentiment(backend='supervised') and compare.",
+                "Score “The screen is good” and “The screen is not good” using the same "
+                "normalization and sentiment rules.",
+                "The negator changes the valence of good. A text like “Great, it crashed again” "
+                "may still fool a word-based score.",
+                "Keep negation and punctuation when they matter to the rules. Inspect a labeled "
+                "sample from your domain, including sarcasm and mixed feedback.",
             ),
             related_concepts=(
                 "nlp-language-identification",
@@ -441,7 +472,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Assuming spaCy labels mean the same thing as rule labels without checking the mapping.",
             ),
             worked_example_pattern=(
-                "session.nlp.extract_entities(backend='rules', gazetteers={'PRODUCT': ['widget-9']}) -> inspect label_counts and source.",
+                "Extract entities from an invoice containing an email, an amount such as £520, "
+                "and a person's name.",
+                "Rules can find structured spans and known names from a gazetteer. A statistical "
+                "model can propose a name whose wording does not match a supplied pattern.",
+                "Verify offsets and labels on held-out text. Choose rules for strict formats and "
+                "evaluate recall separately for open-ended names.",
             ),
             related_concepts=(
                 "nlp-lexicon-sentiment",
@@ -501,7 +537,13 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Skipping the lead baseline and asserting the graph method is better.",
             ),
             worked_example_pattern=(
-                "session.nlp.summarize(method='lead', n_sentences=3) then session.nlp.summarize(method='textrank', n_sentences=3) and compare on the same documents.",
+                "Summarize a five-sentence incident report in two sentences. Compare the lead "
+                "baseline with a sentence graph method.",
+                "If the graph selects sentences 2 and 5, the result contains those original "
+                "sentences in order. A sentence can still be hard to interpret without its "
+                "earlier context.",
+                "Read the selected indices and check whether causes, outcomes, or qualifiers were "
+                "omitted before presenting the summary.",
             ),
             related_concepts=(
                 "nlp-keyphrases-vs-topics",
@@ -562,7 +604,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Treating the native backend as a general-purpose language classifier for all of Unicode.",
             ),
             worked_example_pattern=(
-                "session.nlp.detect_language(partition='all') -> if dominant_language != 'en', reconsider stopword_language and sentiment backend.",
+                "Detect language on a full paragraph, a two-word ticket, and a message containing "
+                "two languages.",
+                "The paragraph provides more evidence. Short or mixed text can produce an "
+                "undetermined result or a code that describes only the dominant cues.",
+                "Track the undetermined rate by source and message length. Route ambiguous "
+                "documents for review before applying language-specific preprocessing.",
             ),
             related_concepts=(
                 "nlp-lexicon-sentiment",
@@ -623,7 +670,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Quoting a near-duplicate count without the threshold that produced it.",
             ),
             worked_example_pattern=(
-                "split(...) -> session.nlp.profile_corpus(near_duplicate_threshold=0.9) -> read findings before session.nlp.fit_classifier.",
+                "You notice high test accuracy on ticket categories. Profile normalized "
+                "fingerprints and character n-gram similarity between train and test.",
+                "A test ticket copied from train can boost the score. Near-duplicate matches can "
+                "also reveal a shared template or repeated incident.",
+                "Decide whether the task should generalize to new incidents or templates. Group "
+                "related documents before splitting and remeasure performance.",
             ),
             related_concepts=(
                 "nlp-document-representation",
@@ -686,7 +738,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Using text_features and then claiming token-level explanations of the tabular model.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_classifier(...) for document classification; session.rag.ingest_corpus(...) for grounded answers; text_features(...) for tabular expansion.",
+                "A set of support tickets needs automatic category labels, while agents also need "
+                "answers grounded in a manual.",
+                "A text classifier outputs a category for a ticket. A RAG retriever returns "
+                "manual passages related to the agent's question.",
+                "Measure classification errors on labeled tickets and retrieval relevance on a "
+                "separate fixed set of questions.",
             ),
             related_concepts=(
                 "nlp-document-representation",
@@ -740,7 +797,12 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Shipping a fitted vectorizer without its normalization plan.",
             ),
             worked_example_pattern=(
-                "session.nlp.fit_classifier(...) -> session.nlp.save_bundle(path) -> new Session -> session.nlp.load_bundle(path) -> session.nlp.evaluate(partition='test').",
+                "Save a ticket classifier with its normalization plan, vectorizer, and model. "
+                "Test two fixed texts after loading it again.",
+                "A changed tokenizer or vocabulary can change scores even when model weights "
+                "match. Compare text normalization and the probability columns together.",
+                "Keep those stages bundled. Retain a Session checkpoint separately if you need to "
+                "reopen the original dataset and workflow.",
             ),
             related_concepts=(
                 "nlp-vs-rag",

@@ -47,7 +47,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             ),
             anti_patterns=("Calling .fit on all data each round while claiming online learning.",),
             worked_example_pattern=(
-                "session.online.fit(chunk_size=40) → session.online.partial_fit() × k → session.online.evaluate('validation').",
+                "Fit an initial classifier on January rows. Feed February's labeled training "
+                "chunk and evaluate on a later frozen holdout.",
+                "The update should advance the training cursor and add evidence from February. "
+                "The held-out rows stay outside the estimator updates.",
+                "Compare the pre-update and post-update versions on the same holdout and record "
+                "which chunks each model consumed.",
             ),
             related_concepts=("online-class-discovery", "online-bundle-boundary"),
         ),
@@ -82,7 +87,13 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Omitting a rare class that appears only in a late chunk.",),
             anti_patterns=("Expanding classes silently mid-stream without a declared contract.",),
             worked_example_pattern=(
-                "session.online.fit(estimator='sgd_classifier', classes=[0, 1])",
+                "Train a streaming classifier whose first chunk contains class A only, but whose "
+                "declared vocabulary includes A and B.",
+                "Providing both classes lets the estimator allocate its class structure at "
+                "initialization. Automatically discovering classes from all training labels "
+                "assumes those labels are available upfront.",
+                "Declare the vocabulary for a truly incremental setting. Decide how to handle an "
+                "unexpected class before accepting a new update.",
             ),
             related_concepts=("online-partial-fit", "leakage-boundary"),
         ),
@@ -115,7 +126,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Treating the lite screen as a production drift monitor.",),
             anti_patterns=("Building a streaming platform claim from mean-shift notes.",),
             worked_example_pattern=(
-                "u = session.online.partial_fit(); print(u.drift_notes)",
+                "After initialization, average monthly usage rises from 10 to 16 in an incoming "
+                "chunk. Read the drift notes alongside the update ledger.",
+                "A mean shift signals changed inputs. It could come from customer mix, "
+                "seasonality, or a changed measurement process.",
+                "Check the population and process before changing the model. Evaluate on recent "
+                "labeled rows to see whether performance also moved.",
             ),
             related_concepts=("online-partial-fit", "online-bundle-boundary"),
         ),
@@ -150,7 +166,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting River to run without buildml[online-industry].",),
             anti_patterns=("Claiming a full streaming platform from River adapters.",),
             worked_example_pattern=(
-                "session.online.fit(backend='industry') → session.online.partial_fit() → session.online.evaluate('validation').",
+                "Compare streaming updates for a queue classifier under a fixed chronological "
+                "evaluation protocol. Record when the error-based detector flags a change.",
+                "A sustained rise in errors can produce a flag after predictions are compared "
+                "with their labels. The flag reflects the detector and its observed error stream.",
+                "Check label delays and evaluate the effect of responding to a flag using a later "
+                "period.",
             ),
             related_concepts=("online-drift-disclose", "online-partial-fit"),
         ),
@@ -182,7 +203,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Calling replay_mlp for regression: refused at resolve time.",),
             anti_patterns=("Treating replay MLP as full lifelong learning at scale.",),
             worked_example_pattern=(
-                "session.online.fit(backend='torch', estimator='ewc_mlp') → session.online.partial_fit().",
+                "Train on two label distributions in sequence. After the second chunk, compare "
+                "replay and consolidation on old and new held-out rows.",
+                "Replay revisits stored examples. Consolidation limits changes to parameters "
+                "deemed important to earlier learning.",
+                "Check performance on both periods before selecting a method. Report the "
+                "performance tradeoff alongside memory and time.",
             ),
             related_concepts=("online-partial-fit", "online-bundle-boundary"),
         ),
@@ -211,7 +237,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting checkpoint_load to restore OnlinePlan.",),
             anti_patterns=("Treating active-learning bundles as online plans.",),
             worked_example_pattern=(
-                "session.online.save_bundle(path); other.online.load_bundle(path).",
+                "Pause a stream after chunk 10 and save its bundle. Reload it and run the "
+                "recorded next chunk in a comparison with an uninterrupted run.",
+                "Check the next chunk ID, class order, and predictions. Replaying chunk 10 would "
+                "give some rows extra influence.",
+                "Confirm the saved cursor and source ordering before resuming and preserve the "
+                "update history with the model.",
             ),
             related_concepts=("online-partial-fit", "activelearning-bundle-boundary"),
         ),

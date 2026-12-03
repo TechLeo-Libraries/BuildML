@@ -91,6 +91,12 @@ print(report.demographic_parity_difference)
 print(report.selection_rate_by_group)
 print(report.classical_metrics_by_group["A"]["f1"])
 print(report.to_markdown().splitlines()[0])
+
+after = session.explain("fairness.evaluate", moment="after")
+print(after.parameters["positive_label"])
+print(after.result_summary)
+for tip in after.interpretation:
+    print(tip)
 ```
 
 Give the sensitive column role `ignore` (or leave it out of the
@@ -98,6 +104,49 @@ design matrix) so the classifier is not trained on the group id you
 later audit. Read `report.warnings` and `report.scope` before you
 quote a gap. Gaps describe one split. They do not establish causal discrimination or determine whether the
 model is suitable for deployment.
+
+## Read the audit
+
+The seeded example above predicts approval for 20 of 50 rows in group A
+and 18 of 50 in group B, a selection-rate difference of 4 percentage
+points. Among rows labeled `approved`, it correctly predicts approval for
+20 of 25 in A and all 12 in B. Among rows labeled `denied`, it predicts
+approval for none in A and 6 of 38 in B. Read the selection and error
+rates together to see which mistakes differ between groups.
+
+The explanation records which label counted as positive and summarizes
+the test audit. Use `report.tpr_by_group` and `report.fpr_by_group` for
+each group's true and false positive rates.
+
+Start with the mistake that matters for your use case. If missed
+approvals are the concern, inspect the five missed positives in A.
+If false approvals are the concern, inspect the six false positives
+in B. Look at the labeled rows behind the errors and check whether the
+labels were collected in the same way for both groups.
+
+Report the counts beside the rates. Group B's 100% true positive rate
+comes from 12 positive examples. When you need to see how much a gap
+varies with the sampled rows, use the [stability bands](#stability-bands).
+Those bands resample the observed labels and predictions from the same
+partition with the classifier held fixed. If the audit leads you to
+choose a different model or threshold, make the choice on validation
+data and use a fresh holdout for the final assessment.
+
+In 2.7.0, `session.learn("evaluate_fairness").operation` gives you an
+operation lesson. In development builds, you can also read the
+group-disparity lesson for the formulas and how to interpret them.
+
+```python
+from buildml import Session
+
+concept = Session().learn("group-disparity").concept
+print(concept.definition)
+print(concept.formal_idea)
+for rule in concept.interpretation_rules:
+    print(rule)
+```
+
+## Attach an audit to an evaluation
 
 Attach a fairness report to the latest classical evaluation:
 
@@ -268,6 +317,12 @@ report = session.fairness.evaluate(
 band = report.stability.metrics["demographic_parity_difference"]
 print(band["point"], band["ci_low"], band["ci_high"])
 ```
+
+In this example, the 4-point selection gap has a 95% bootstrap band
+of about 0.5 to 22.6 percentage points. Some resamples give much larger
+gaps than the original test set. The band describes variation across
+these resamples of the test rows. To see how the gap varies when the
+model is retrained, repeat the training and evaluation.
 
 ## Suggestions that stay suggestions
 

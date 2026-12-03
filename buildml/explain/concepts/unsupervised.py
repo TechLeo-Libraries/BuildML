@@ -53,8 +53,12 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Calling sklearn fit_predict on concatenated train+test for 'evaluation'.",
             ),
             worked_example_pattern=(
-                "split → scale → (optional reduce_dimensions) → session.unsupervised.fit → "
-                "session.unsupervised.evaluate(partition='validation').",
+                "Fit customer clusters on the training snapshot and assign later customers using "
+                "the stored cluster plan.",
+                "A later customer is assigned using the original geometry. Refitting on each "
+                "batch could also move the cluster centers and change what the labels represent.",
+                "Check assignment coverage and distance on later batches. Refit deliberately if "
+                "the population changes and document how cluster meanings move.",
             ),
             related_concepts=("leakage-boundary", "evaluation-partitions", "principal-components"),
         ),
@@ -101,7 +105,13 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Selecting k solely to maximize train silhouette without holdout assign.",
             ),
             worked_example_pattern=(
-                "session.unsupervised.fit → session.unsupervised.evaluate on validation → inspect cluster sizes and disclosures.",
+                "Compare two segmentations with silhouette scores of 0.61 and 0.56. Inspect "
+                "cluster sizes, profile differences, and how each segmentation behaves on a later "
+                "sample.",
+                "The higher silhouette is evidence of better separation under the chosen "
+                "distance. A tiny or unstable cluster may still be hard to interpret or use.",
+                "Check stability and whether profiles support the decision the segments were "
+                "designed for before choosing a model.",
             ),
             related_concepts=("unsupervised-train-fit-holdout-assign", "evaluation-partitions"),
         ),
@@ -147,18 +157,24 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Re-fitting PCA on all rows inside a custom clustering script while using Session splits.",
             ),
             worked_example_pattern=(
-                "scale → reduce_dimensions → session.unsupervised.fit → session.unsupervised.evaluate.",
+                "Fit PCA on scaled training measurements and cluster the first two components. "
+                "Transform later rows with the same PCA before assigning clusters.",
+                "The axes represent directions of train variance. Keeping two can hide separation "
+                "in a lower-variance direction.",
+                "Compare assignments and stability with other component counts or the original "
+                "representation. Keep the scaler, PCA, and cluster plan together.",
             ),
             related_concepts=("unsupervised-train-fit-holdout-assign", "principal-components", "leakage-boundary"),
         ),
         _note(
             key="cluster-kmeans-vs-density",
             title="K-means / GMM vs density clustering (DBSCAN, HDBSCAN)",
-            summary="Centroid methods assume spherical groups; density methods find arbitrary shapes and label noise.",
+            summary="Compare clustering by distance, mixture membership, and local density.",
             definition=(
-                "K-means and GMM fit prototypes (centroids or mixture components) and assign "
-                "by distance/likelihood. DBSCAN/HDBSCAN/OPTICS grow clusters from local density "
-                "and may mark points as noise (-1)."
+                "K-means assigns rows to the nearest centroid. A Gaussian mixture uses the "
+                "component distributions and their weights to estimate membership. "
+                "DBSCAN, HDBSCAN, and OPTICS group points using local density and may "
+                "label some points as noise."
             ),
             intuition=(
                 "K-means draws H circles and asks everyone to join the nearest center. "
@@ -195,9 +211,14 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Picking k solely to maximize train silhouette without holdout assign.",
             ),
             worked_example_pattern=(
-                "scale → session.unsupervised.fit(method='hdbscan') → session.unsupervised.assign('validation').",
+                "Cluster a set of two curved groups with scattered background points. Compare "
+                "k-means and a density-based fit on a common training partition.",
+                "A centroid model can assign every point while cutting across curved structure. A "
+                "density model can leave sparse points unassigned.",
+                "Inspect noise counts, coverage, and later assignments. Choose based on how you "
+                "plan to handle unassigned points and what the shape evidence supports.",
             ),
-            related_concepts=("unsupervised-cluster-validity", "unsupervised-train-fit-holdout-assign"),
+            related_concepts=("cluster-validity-not-truth", "unsupervised-train-fit-holdout-assign"),
         ),
         _note(
             key="unsupervised-bundle-boundary",
@@ -241,7 +262,12 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Hand-copying only centroids without disclosures/assign strategy.",
             ),
             worked_example_pattern=(
-                "session.unsupervised.fit → session.unsupervised.save_bundle → Session().unsupervised.load_bundle → session.unsupervised.assign.",
+                "Save a cluster plan and assign ordinary, distant, and boundary rows again after "
+                "loading.",
+                "Compare labels, distances, and noise behavior so the check covers how the model "
+                "handles points away from cluster centers.",
+                "Keep the fitted transform and assignment rule with the cluster model and verify "
+                "the feature schema when applying it to a new batch.",
             ),
             related_concepts=("unsupervised-train-fit-holdout-assign", "rag-chunk-index-boundary"),
         ),

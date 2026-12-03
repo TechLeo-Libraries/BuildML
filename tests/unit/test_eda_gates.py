@@ -13,6 +13,7 @@ from buildml.dashboard.academy import build_academy_payload
 from buildml.dashboard.gate_teaching import STATUS_MEANINGS, build_gate_teaching
 from buildml.dashboard.gates import GATE_STATUS_LABELS, build_gate_context, build_gates_payload
 from buildml.eda.industry_tokens import INDUSTRY_ACCENT, INDUSTRY_ROOT_CSS
+from buildml.explain.concepts import CONCEPT_NOTES
 
 pytest.importorskip("fastapi")
 
@@ -195,8 +196,8 @@ def test_gate_context_reads_report_quality() -> None:
 def test_academy_stages_and_cited_flags() -> None:
     report = _session().eda(include_plots=False, show=False).to_dict()
     academy = build_academy_payload(report)
-    assert academy["concept_count"] >= 204
-    assert academy.get("catalog_count") == 204
+    assert academy["concept_count"] >= len(CONCEPT_NOTES)
+    assert academy.get("catalog_count") == len(CONCEPT_NOTES)
     assert academy.get("extended_count", 0) == 0
     assert academy["stages"]
     assert any(stage["key"] == 0 for stage in academy["stages"])

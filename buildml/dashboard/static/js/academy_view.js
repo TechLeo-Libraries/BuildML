@@ -11,7 +11,6 @@
 
 import {
   calcBlock,
-  callout,
   codeBlock,
   escapeHtml,
   whatToChange,
@@ -75,16 +74,13 @@ function renderEntryFull(item, stage) {
   const why = sections.why_it_matters || item.why || item.why_it_matters || [];
   const calc = sections.calculation || {};
   const worked = sections.worked_example || {};
+  const workedCase = item.worked_example_pattern || [];
   const evidence = sections.evidence || {};
   const read = sections.how_to_read || item.read || [];
   const pitfalls = sections.pitfalls || item.pitfalls || [];
   const decide = sections.decide || item.decide || "";
   const whatToChangeRaw = worked.what_to_change || item.what_to_change || [];
   const code = worked.code || item.example || "";
-  const beginnerTip =
-    (Array.isArray(what) && what[0]) ||
-    item.summary ||
-    "Read the plain-language block first, then open Calculation and the worked example.";
   const findingChips = (evidence.findings || [])
     .map(
       (f) =>
@@ -118,7 +114,6 @@ function renderEntryFull(item, stage) {
           <span class="om-kick">What it means</span>
           ${proseBlocks(what)}
         </div>
-        ${callout("tip", beginnerTip, { title: "Beginner tip" })}
 
         <p class="academy-session">
           <span class="om-mono">In this session / on this dataset</span> — ${escapeHtml(evidence.session || item.session || "")}
@@ -132,18 +127,9 @@ function renderEntryFull(item, stage) {
         }
 
         <div class="academy-disclose-stack">
+          ${section("Worked example", proseBlocks(workedCase), { key: "case", open: true })}
           ${section("Why it matters", bullets(why), { key: "why" })}
-          ${section(
-            "Technical depth",
-            `${proseBlocks(technical)}${
-              technical.length
-                ? callout("advanced", technical[technical.length - 1], {
-                    title: "Advanced note",
-                  })
-                : ""
-            }`,
-            { key: "tech" },
-          )}
+          ${section("Technical depth", proseBlocks(technical), { key: "tech" })}
           ${section(
             "Calculation",
             calcSectionHtml(calc, item),
@@ -166,7 +152,7 @@ function renderEntryFull(item, stage) {
       </div>
 
       <aside class="academy-side">
-        <div class="om-kick" style="margin-bottom:var(--space-2)">Worked BuildML example</div>
+        <div class="om-kick" style="margin-bottom:var(--space-2)">Try it in Python</div>
         ${codeBlock(code, { label: "BuildML · Python", lang: "python" })}
         ${
           whatToChangeRaw.length

@@ -110,6 +110,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("embedder", "str | callable | Embedder | None", "Default auto (ST when rag installed); hashing fallback.", "auto"),
             _p("chunk_size", "int | None", "Optional chunk size when chunking inside this call."),
             _p("chunk_overlap", "int | None", "Optional chunk overlap when chunking inside this call."),
+            _p("chunk_strategy", "fixed | recursive | None", "Choose fixed windows or recursive boundary-aware chunking when this call creates chunks."),
+            _p("device", "str | None", "Device for a sentence-transformer embedder. Hashing runs on CPU."),
         ),
         inputs=("RAG corpus and optional prior ChunkResult.",),
         outputs=("Session with session.rag.index_result (IndexResult) distinct from fit_result / session.dl.train_result.",),
@@ -120,7 +122,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         assumptions=("Index-role documents only; embedder dim matches later query encoding.",),
         failures=("eval_only contamination, empty corpus, embedder errors, or missing RAG extra when embedder is semantic.",),
         leakage=(
-            "Indexing labeled eval answers invalidates recall@k / MRR generalization claims.",
+            "Keep benchmark-only material outside the index. Include the source documents "
+            "a live user would be able to search.",
         ),
         anti_patterns=(
             "Treating hashing-embedder demos as semantic retrieval quality without disclosure.",
@@ -153,7 +156,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         parameters=(
             _p("query", "str", "Query text.", required=True),
             _p("k", "int", "Number of hits to return.", 5),
-            _p("mode", "str", "hybrid (default when rag installed), dense, or bm25.", "hybrid"),
+            _p("config", "RetrieveConfig | None", "Full retrieval settings, including fusion weights and rerank depth."),
+            _p("mode", "dense | bm25 | hybrid | None", "Override the configured mode. Read the returned mode for any fallback."),
             _p("fusion", "str | None", "Hybrid fusion: rrf (default) or weighted.", None),
             _p("filters", "dict | None", "Equality filters on chunk metadata.", None),
             _p("rerank", "bool | str", "False (default), True/'cross-encoder', or model id.", False),
@@ -166,11 +170,13 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         rationale=("Use when you need ranked evidence passages for a query.",),
         assumptions=("Query embedder is compatible with the stored embedding dim for dense/hybrid.",),
         failures=("No index, empty query, invalid mode, or missing RAG extra for cross-encoder rerank.",),
-        leakage=("Retrieving from an index that includes eval answers is not a fair eval setup.",),
+        leakage=("Keep benchmark questions and answer keys outside the corpus being searched.",),
         anti_patterns=("Calling retrieval success 'accuracy' without qrels and k.",),
         state_changes=("Stores session.rag.retrieve_result; index weights unchanged.",),
         result_reading=(
             "Inspect hit doc_ids, scores, k, mode, filters, rerank, and embedder_id disclosures.",
+            "Inspect the passages themselves. Ranking scores depend on the retrieval mode "
+            "and even an unanswerable question can return hits.",
         ),
         next_steps=(
             "session.rag.generate for grounded answers with citations; "
@@ -240,11 +246,12 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("k", "int", "Cutoff for ranking metrics.", 5),
             _p("relevance_mode", "str", "document (default) or chunk.", "document"),
             _p("mode", "str | None", "Optional retrieve mode override (dense/bm25/hybrid).", None),
+            _p("retrieve_config", "RetrieveConfig | None", "Settings applied to each query. The evaluation k overrides its cutoff."),
         ),
         inputs=("Active RagIndex and gold qrels.",),
         outputs=("RagEvalResult with recall_at_k, mrr, ndcg_at_k, hit_rate_at_k, per-query rows.",),
         prerequisites=(RAG_INDEX, RAG),
-        ordering=("After index build; use held-out queries whose answers were not indexed.",),
+        ordering=("After index build, score held-out queries against the fixed source corpus.",),
         alternatives=(
             "Inspect session.rag.retrieve hits manually for a single debugging query.",
             "Use buildml.rag.compare_retrieval_configs for side-by-side chunk/embed trials.",
@@ -253,7 +260,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         rationale=("Use when you need quantitative retrieval ranking quality.",),
         assumptions=("Qrels ids match the claimed relevance_mode (doc_id vs chunk_id).",),
         failures=("No index, or empty qrels.",),
-        leakage=("Evaluating against answers that were indexed contaminates the metric.",),
+        leakage=("Keep benchmark questions, answer keys, and judged labels separate from the indexed sources.",),
         anti_patterns=(
             "Calling recall@k 'accuracy'.",
             "Tuning chunk/embed choices on the same eval queries repeatedly without disclosure.",

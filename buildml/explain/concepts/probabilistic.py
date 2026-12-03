@@ -55,8 +55,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Advertising a probabilistic-programming platform.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='bayesian_ridge', conformal=True) → "
-                "session.probabilistic.predict_interval('test') → session.probabilistic.evaluate('validation').",
+                "Two machines have the same predicted demand of 15 units. Their prediction "
+                "intervals are [13, 17] and [6, 24].",
+                "The point estimates match but the second interval is wider. An interval is "
+                "useful only in the context of its coverage target and evaluation population.",
+                "Check coverage and width on held-out outcomes, including machines with less "
+                "training data.",
             ),
             related_concepts=(
                 "probabilistic-bayesian-ridge",
@@ -98,7 +102,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Strong nonlinearity; heteroscedasticity extremes.",),
             anti_patterns=("Calling BayesianRidge a full hierarchical Bayes model.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='bayesian_ridge', alpha=0.1, conformal=True).",
+                "Fit a Bayesian ridge model and request predictive standard deviations for "
+                "familiar and unusual input rows.",
+                "Two rows with predicted means of 10 can have standard deviations of 1 and 4. "
+                "Under the fitted model the second prediction is less precise.",
+                "Evaluate interval coverage on holdout. If comparing with a conformal interval, "
+                "use the same coverage target and report widths.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
@@ -133,7 +142,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Large n; poorly scaled features; overclaiming deep GPs.",),
             anti_patterns=("Using GPs as a silent default on huge tables.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(estimator='gaussian_process_regressor', conformal=True).",
+                "Fit a smooth response curve to sensor readings, then evaluate a row near dense "
+                "training observations and one in a gap.",
+                "The kernel controls similarity and lets nearby observations inform predictions. "
+                "Predictive uncertainty often grows in the gap under the chosen model.",
+                "Hold out contiguous input regions to check extrapolation and review whether the "
+                "kernel and noise assumptions fit your data.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
@@ -145,10 +159,9 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             title="Train-only split conformal intervals / sets",
             summary="MAPIE-style absolute-residual (regression) or 1−p(y) (classification) conformal carve from train only.",
             definition=(
-                "When conformal=True, BuildML randomly (or stratified) carves a "
-                "calibration subset from Session train, fits on the remainder, "
-                "and stores a finite-sample conformal quantile. Holdout never "
-                "enters calibration."
+                "For native split conformal, BuildML sets aside a random sample of the "
+                "training rows for calibration. It chooses those rows without looking at "
+                "the labels and fits the model on the rest. Validation and test stay separate."
             ),
             intuition=(
                 "Keep a sealed envelope of train examples to measure how wrong "
@@ -156,7 +169,11 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "rate: without peeking at the test set."
             ),
             formal_idea=(
-                "Split conformal: q̂ = s_{(k)}, k=⌈(n+1)(1−α)⌉ on calibration scores."
+                "Sort the n calibration scores and take the kth smallest, where "
+                "k = ceil((n + 1)(1 - alpha)). If k exceeds n, BuildML requires more "
+                "calibration rows or a larger alpha for a finite cutoff. Regression adds "
+                "and subtracts the cutoff from each point prediction. Classification "
+                "includes class y when 1 - p(y) is at most the cutoff."
             ),
             why_it_matters=(
                 "Distribution-free finite-sample coverage (exchangeability) "
@@ -166,27 +183,38 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "session.probabilistic.fit(conformal=True) → session.probabilistic.predict_interval / evaluate coverage.",
             ),
             interpretation_rules=(
-                "Coverage is marginal under exchangeability; conditional coverage "
-                "is not guaranteed.",
+                "With 19 calibration rows and alpha=0.10, the cutoff is the 18th smallest "
+                "score. Report observed coverage alongside interval width or the number "
+                "of labels in the prediction set.",
+                "Under exchangeability, the coverage guarantee applies across future "
+                "cases as a whole. Measure coverage separately for any group you care about.",
             ),
             assumptions=(
-                "Exchangeable scores; enough train rows; classification needs "
-                "≥2 train rows per class for the stratified carve.",
+                "Calibration and future examples are exchangeable under the chosen sampling design.",
+                "For classification, the fit subset must contain every class in training.",
             ),
             failure_modes=(
-                "Tiny train; distribution shift vs holdout; alpha mismatch after load.",
+                "A small calibration subset can make the requested coverage unattainable "
+                "with a finite cutoff.",
+                "Distribution shift or time dependence can break the exchangeability assumption.",
             ),
             anti_patterns=(
-                "Using Session test as the conformal calibration set.",
+                "Using Session test to choose a cutoff or adjust the model.",
+                "Fitting preprocessing on all of Session train before carving out calibration rows.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.fit(conformal=True, alpha=0.1) → "
-                "session.probabilistic.evaluate(); read interval_coverage.",
+                "Set aside 19 training rows for calibration. For 90% nominal coverage, use the "
+                "18th smallest absolute residual as the split-conformal cutoff.",
+                "If that residual is 3 and a new prediction is 12, the resulting symmetric "
+                "interval is [9, 15]. The coverage argument depends on exchangeability.",
+                "Report coverage and typical interval width on the separate holdout. Inspect "
+                "groups or time periods where exchangeability may fail.",
             ),
             related_concepts=(
                 "probabilistic-uncertainty",
                 "leakage-boundary",
             ),
+            references=("https://arxiv.org/abs/2107.07511",),
         ),
         _note(
             key="probabilistic-bundle-boundary",
@@ -214,7 +242,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Treating federated or online bundles as probabilistic plans.",
             ),
             worked_example_pattern=(
-                "session.probabilistic.save_bundle(path); other.probabilistic.load_bundle(path).",
+                "Save a fitted probabilistic model and compare intervals or prediction sets on "
+                "fixed held-out rows before and after loading.",
+                "Matching point predictions alone would miss a changed conformal cutoff, alpha, "
+                "or class mapping. Verify both bounds or all set labels.",
+                "Record the calibration protocol and who the coverage statement applies to. Use "
+                "the matching artifact when scoring new records.",
             ),
             related_concepts=("probabilistic-uncertainty", "federated-bundle-boundary"),
         ),
@@ -248,7 +281,12 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing extra; too-small train for MAPIE cv.",),
             anti_patterns=("Calibrating MAPIE on Session test.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(backend='mapie', estimator='split', task='regression').",
+                "Compare split conformal and CV+ on the same regression task with a held-out test "
+                "partition.",
+                "Both use training data for calibration or internal resampling. They can give "
+                "different interval widths and computational costs at the same nominal coverage.",
+                "Compare realized holdout coverage and width at the same alpha. Record which "
+                "calibration procedure produced each interval.",
             ),
             related_concepts=("probabilistic-split-conformal", "probabilistic-uncertainty"),
         ),
@@ -279,7 +317,14 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing ngboost extra; binary-only Bernoulli classifier path.",),
             anti_patterns=("Calling NGBoost a Bayesian MCMC posterior.",),
             worked_example_pattern=(
-                "session.probabilistic.fit(backend='ngboost', estimator='ngboost_regressor', conformal=True).",
+                "Compare two predictive distributions that have the same mean demand but "
+                "different spreads. Evaluate them on held-out observations with a distribution "
+                "score.",
+                "A distribution assigning very low density to a common observed outcome can score "
+                "poorly even when its mean is accurate. Width and placement both affect the "
+                "assessment.",
+                "Read negative log likelihood or CRPS alongside point error and empirical "
+                "interval coverage.",
             ),
             related_concepts=("probabilistic-uncertainty", "diagnostic-uncertainty"),
         ),

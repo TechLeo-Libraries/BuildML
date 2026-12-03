@@ -47,8 +47,12 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
                 "Replacing tune_threshold diagnostics with silent test peeks.",
             ),
             worked_example_pattern=(
-                "fit → session.decision.fit(method='threshold', partition='validation', "
-                "fp_cost=1, fn_cost=5) → session.decision.evaluate(partition='test').",
+                "On validation, a cutoff of 0.4 gives 12 false alarms and 2 missed positives. A "
+                "cutoff of 0.6 gives 5 false alarms and 6 misses.",
+                "At costs of 1 per false alarm and 4 per miss, the totals are 20 and 29. The "
+                "lower cutoff wins under those costs if the total review volume is feasible.",
+                "Choose costs and review constraints before looking at test. Freeze the cutoff "
+                "and report its realized costs on the holdout.",
             ),
             related_concepts=(
                 "decision-cost-matrix",
@@ -86,8 +90,12 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Mismatched label order; estimating C from the test set.",),
             anti_patterns=("Treating this as causal decision analysis.",),
             worked_example_pattern=(
-                "fit multiclass → session.decision.fit(method='cost_matrix', "
-                "cost_matrix=[[0,1,5],[2,0,1],[5,2,0]]) → session.decision.evaluate.",
+                "A classifier assigns a 0.30 chance of failure. You can inspect the item for a "
+                "cost of 2 or skip inspection and pay 10 if it fails.",
+                "The expected costs are 2 and 0.30 × 10 = 3. The lower-cost action is inspection "
+                "under this simplified matrix.",
+                "Check probability calibration and make sure cost rows and action columns match "
+                "the class order. Test sensitivity to plausible costs.",
             ),
             related_concepts=(
                 "decision-operating-point",
@@ -131,8 +139,12 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
                 "Fitting allocations on test without allow_test_tuning.",
             ),
             worked_example_pattern=(
-                "fit → session.decision.fit(method='knapsack', partition='validation', "
-                "budget=100, cost_column='cost') → session.decision.apply(partition='test').",
+                "You have a budget of 10. Three indivisible projects cost 6, 5, and 5 and have "
+                "values 9, 7, and 7.",
+                "Choosing the highest individual value leaves 4 unused. Taking both projects of "
+                "cost 5 delivers total value 14 within budget.",
+                "Use an allocation rule that matches whether selections are indivisible. Check "
+                "feasibility and achieved value before accepting the plan.",
             ),
             related_concepts=(
                 "decision-operating-point",
@@ -171,8 +183,12 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Loading a policy onto an unfitted Session for threshold apply.",),
             anti_patterns=("Assuming checkpoint_save embeds the DecisionPlan.",),
             worked_example_pattern=(
-                "session.decision.fit → session.decision.save_bundle(path) → "
-                "session.decision.load_bundle(path) → session.decision.apply.",
+                "Save a validated threshold policy and reload it for a model producing the same "
+                "positive-class scores.",
+                "Check the class label and actions for scores below, at, and above the cutoff. A "
+                "matching classifier can still produce different actions if the policy changes.",
+                "Version the predictor and decision policy together. Re-evaluate the policy when "
+                "costs, score calibration, or class definitions change.",
             ),
             related_concepts=(
                 "decision-operating-point",

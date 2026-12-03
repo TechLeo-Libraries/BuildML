@@ -39,6 +39,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("fit", "callable", "fit(train_frame, params) -> artifact.", required=True),
             _p("transform", "callable", "transform(frame, artifact) -> DataFrame.", required=True),
             _p("description", "str", "Human-readable contract note.", ""),
+            _p("output_columns", "sequence[str] | callable | None", "Names of columns produced, or a callable that determines them. None reuses the input names."),
             _p("drop_input_columns", "bool", "Drop inputs after transform by default.", False),
             _p("serializable", "bool", "Whether fitted artifacts should be joblib-picklable.", True),
             _p("overwrite", "bool", "Replace an existing registration.", False),
@@ -463,6 +464,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         ),
         parameters=(
             _p("export_html", "str | Path | None", "Optional self-contained walkthrough report path."),
+            _p("capability_probe", "lazy | eager | skip", "Probe only active domains (lazy), all domains (eager), or omit backend probes (skip).", "lazy"),
         ),
         inputs=("Current Session state, normalized history, operation catalog, and concept notes.",),
         outputs=("WorkflowWalkthroughReport and optional self-contained HTML artifact.",),
@@ -551,7 +553,9 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         "Static method card for teaching and operators.",
         (
             "Accept a flat alias name or a facade path such as fairness.evaluate.",
-            "Return summary, preferred_path, stability_tier, and catalog links when present.",
+            "Return the signature and preferred call path when available.",
+            "Include parameter descriptions, expected inputs and outputs, and teaching links "
+            "when the method has a catalog entry.",
         ),
         parameters=(
             _p("name", "str", "Flat method name or facade path.", required=True),
@@ -562,11 +566,15 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         alternatives=("session.<domain>.describe() for one namespace; explain() for layered teaching.",),
         rationale=("Discovery must advertise preferred facade paths during the deprecation window.",),
         assumptions=("Name refers to a public Session method or registered facade binding.",),
-        failures=("Unknown names return an explicit not-found payload / error per API contract.",),
+        failures=("Unknown names and non-method attributes raise ValidationError.",),
         leakage=("Read-only.",),
         anti_patterns=("Ignoring preferred_path and copying a deprecated flat call into new code.",),
         state_changes=("None.",),
-        result_reading=("Follow preferred_path; read summary and stability_tier together.",),
+        result_reading=(
+            "Use preferred_path for new calls and signature to check argument names and defaults.",
+            "Use explain to check readiness or interpret recorded results. Use learn for a "
+            "topic and its related reading.",
+        ),
         next_steps=("Call the preferred facade path; use explain(name) for layered teaching.",),
         concepts=("reproducibility", "operation-history"),
         plain="Look up one Session method and see the preferred way to call it.",

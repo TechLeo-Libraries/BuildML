@@ -13,14 +13,27 @@ from buildml.explain.overlays._common import (
 )
 from buildml.explain.schemas import OperationSpec
 
+_STABILITY_PARAMETERS = (
+    _p("bootstrap_samples", "int", "Resampling draws. Use zero to disable or an integer of at least two.", 0),
+    _p("stability_method", "bootstrap | stratified_subsample", "Sample with replacement for bootstrap. Subsampling draws within each group without replacement.", "bootstrap"),
+    _p("subsample_fraction", "float", "Fraction of each group drawn by stratified_subsample, in (0, 1].", 0.8),
+    _p("confidence_level", "float", "Central percentile band level, in (0, 1).", 0.95),
+    _p("random_state", "int | None", "Seed for reproducing the resampling draws.", 0),
+)
+
+_CLASSICAL_METRIC_PARAMETERS = (
+    _p("include_classical_metrics", "bool", "Report accuracy, precision, recall, and F1 by group.", True),
+    _p("include_scores", "bool", "Fetch probabilities for per-group ROC-AUC when available.", True),
+)
+
 _OPERATIONS: tuple[OperationSpec, ...] = (
     _operation(
         "evaluate_fairness",
         OperationKind.DIAGNOSTIC,
-        "Report observational group disparity metrics on a holdout partition.",
-        "Inspect demographic parity, disparate impact, equalized-odds gaps, "
-        "per-group classical metrics, and optional stability bands after a fit.",
-        "Post-fit fairness audit overlay (not automatic mitigation).",
+        "Measure how often a fitted classifier makes a positive decision for each group "
+        "and how often those decisions agree with the observed labels.",
+        "Compare selection rates, missed positives, and false alarms across groups.",
+        "Audit predictions after fitting a binary classifier.",
         (
             "Require a fitted classifier and caller-declared sensitive column(s).",
             "Compose intersectional group keys when multiple columns are supplied.",
@@ -32,56 +45,32 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p(
                 "sensitive_column",
                 "str | Sequence[str]",
-                "Column (or ordered columns for intersectional keys) defining groups.",
+                "Column that identifies each group. Pass several columns to compare "
+                "each combination of their values.",
                 required=True,
             ),
             _p(
                 "partition",
                 "train | validation | test",
-                "Rows used for the audit.",
+                "Partition to audit. The default, test, uses rows held out for final evaluation.",
                 "test",
             ),
             _p(
                 "positive_label",
                 "Any",
-                "Label treated as the positive / selected class.",
+                "Label that counts as a positive decision, such as 'approved'.",
                 1,
             ),
-            _p(
-                "include_classical_metrics",
-                "bool",
-                "Attach per-group accuracy/precision/recall/F1 (and AUC when scores exist).",
-                True,
-            ),
-            _p(
-                "bootstrap_samples",
-                "int",
-                "Resample draws for stability bands; 0 disables.",
-                0,
-            ),
-            _p(
-                "stability_method",
-                "bootstrap | stratified_subsample",
-                "Resampling strategy when bootstrap_samples > 1.",
-                "bootstrap",
-            ),
-            _p(
-                "confidence_level",
-                "float",
-                "Central percentile interval for stability bands.",
-                0.95,
-            ),
-            _p(
-                "include_scores",
-                "bool",
-                "Fetch predict_proba scores for per-group ROC-AUC when available.",
-                True,
-            ),
+            *_CLASSICAL_METRIC_PARAMETERS,
+            *_STABILITY_PARAMETERS,
         ),
-        inputs=("Fitted model, labeled partition, and a sensitive attribute column.",),
-        outputs=("FairnessReport with rates, gaps, classical bridge, optional stability.",),
+        inputs=("A fitted binary classifier and a partition with observed labels and group values.",),
+        outputs=(
+            "A FairnessReport with row counts, selection rates, and error rates by group.",
+            "Differences between the highest and lowest group rates, plus optional resampling intervals.",
+        ),
         prerequisites=(DATASET, SPLIT, FIT),
-        ordering=("After evaluate on a credible model; before claiming deployment readiness.",),
+        ordering=("Fit a binary classifier before running the audit.",),
         alternatives=(
             "session.fairness.attach_to_last_eval; external fairness toolkits for legal review; "
             "slice diagnostics via error_slices.",
@@ -90,33 +79,40 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             "Report measured group differences; these metrics do not establish regulatory compliance.",
         ),
         assumptions=(
-            "The sensitive column(s) are correctly labeled and present on the chosen partition.",
-            "Observational metrics are not causal bias proofs.",
+            "Group labels and observed outcomes are available on the partition you audit.",
+            "Use the rates to describe differences on this sample. Investigating the causes "
+            "requires evidence about how the outcomes and decisions were produced.",
         ),
         failures=(
             "Missing fit, missing sensitive column, empty groups, or invalid positive_label.",
         ),
         leakage=(
-            "Auditing on test is fine for reporting; do not retune thresholds on the same test rows.",
+            "Choose the decision threshold on validation data. Save the test rows for the "
+            "audit after you have fixed the threshold.",
         ),
         anti_patterns=(
-            "Treating disparate impact as a legal green light.",
-            "Hiding groups with tiny n without disclosure.",
-            "Claiming intersectional keys with support < 30 are precise.",
+            "Using a single ratio to decide whether a policy is fair.",
+            "Reporting rates without the counts they are based on.",
+            "Drawing firm conclusions from groups with very few positive or negative labels.",
         ),
         state_changes=("Stores session.fairness.last_report / Session fairness report; does not change the model.",),
         result_reading=(
-            "Read selection rates per group, then DP / DI / equalized-odds gaps with sample sizes; "
-            "inspect classical_metrics_by_group and stability bands when present.",
+            "Start with each group's row count and selection rate. The demographic parity "
+            "difference is the highest selection rate minus the lowest.",
+            "Compare true positive rates and false positive rates separately. Groups can "
+            "have similar selection rates and still differ in which mistakes the model makes.",
+            "Check the counts of positive and negative labels in each group before drawing "
+            "conclusions from those rates.",
         ),
         next_steps=(
             "Prefer session.fairness.evaluate(...); document limitations; "
             "use suggest_thresholds / suggest_reweighing only as disclosed opt-in tools.",
         ),
-        concepts=("evaluation-partitions", "leakage-boundary", "diagnostic-uncertainty"),
-        plain="Check whether the model treats groups differently on a holdout set.",
+        concepts=("group-disparity", "evaluation-partitions", "leakage-boundary", "diagnostic-uncertainty"),
+        plain="Compare who receives a positive decision and which mistakes the model makes in each group.",
         when_to_use=(
-            "When a sensitive attribute is available and stakeholders need disparity numbers.",
+            "Use this when you have a fitted classifier and want to compare decisions "
+            "and errors for groups on the same partition.",
         ),
         when_not_to_use=(
             "When you need causal fairness, silent mitigation, or a legal determination.",
@@ -156,12 +152,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Optional override; default uses last evaluate partition or test.",
                 None,
             ),
-            _p(
-                "bootstrap_samples",
-                "int",
-                "Resample draws for stability bands; 0 disables.",
-                0,
-            ),
+            *_CLASSICAL_METRIC_PARAMETERS,
+            *_STABILITY_PARAMETERS,
         ),
         inputs=("Fitted Session with a recent evaluate (recommended) and sensitive columns.",),
         outputs=("FairnessReport stored on session.fairness.last_report.",),
@@ -178,7 +170,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         state_changes=("Stores fairness report only.",),
         result_reading=("Same FairnessReport fields as evaluate_fairness.",),
         next_steps=("session.fairness.last_report.to_markdown()",),
-        concepts=("evaluation-partitions",),
+        concepts=("group-disparity", "evaluation-partitions"),
         plain="Attach a fairness audit to the partition you just evaluated.",
         when_to_use=("Right after classical evaluate when sensitive columns are available.",),
         when_not_to_use=("When you need a different partition than last evaluate.",),
@@ -218,6 +210,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "demographic_parity",
             ),
             _p("positive_label", "Any", "Positive class label.", 1),
+            _p("grid_size", "int", "Number of equally spaced candidate thresholds from 0 to 1. Minimum five.", 101),
         ),
         inputs=("Fitted classifier with probabilities and sensitive columns.",),
         outputs=("GroupThresholdSuggestion (thresholds + disclosures).",),

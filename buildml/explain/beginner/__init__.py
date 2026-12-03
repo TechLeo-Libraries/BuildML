@@ -22,6 +22,7 @@ from buildml.explain.beginner.cbr import CBR_BEGINNER
 from buildml.explain.beginner.classical import CLASSICAL_BEGINNER
 from buildml.explain.beginner.dl import DL_BEGINNER
 from buildml.explain.beginner.ensemble import ENSEMBLE_BEGINNER
+from buildml.explain.beginner.fairness import FAIRNESS_BEGINNER
 from buildml.explain.beginner.federated import FEDERATED_BEGINNER
 from buildml.explain.beginner.forecasting import FORECASTING_BEGINNER
 from buildml.explain.beginner.graph import GRAPH_BEGINNER
@@ -55,6 +56,7 @@ _DOMAIN_LAYERS: tuple[tuple[str, dict[str, BeginnerLayer]], ...] = (
     ("classical", CLASSICAL_BEGINNER),
     ("dl", DL_BEGINNER),
     ("ensemble", ENSEMBLE_BEGINNER),
+    ("fairness", FAIRNESS_BEGINNER),
     ("federated", FEDERATED_BEGINNER),
     ("forecasting", FORECASTING_BEGINNER),
     ("graph", GRAPH_BEGINNER),

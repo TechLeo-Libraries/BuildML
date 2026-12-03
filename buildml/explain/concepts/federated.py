@@ -52,7 +52,12 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Claiming production FL networking or cryptographic privacy from this simulation.",
             ),
             worked_example_pattern=(
-                "session.federated.fit(method='fedavg', n_rounds=5) → session.federated.evaluate('validation').",
+                "Use three simulated clients, one per store, with each store's training rows "
+                "grouped together. Record both client sizes and local validation performance.",
+                "One store can drive the global score if it has most of the rows. Per-client "
+                "results show whether small stores also benefit.",
+                "Report both overall and client-level results. In this simulation the rows are in "
+                "one process, so assess a distributed deployment separately.",
             ),
             related_concepts=(
                 "federated-fedavg",
@@ -97,7 +102,14 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Claiming Flower backend implies gRPC deployment or secure aggregation.",
             ),
             worked_example_pattern=(
-                "session.federated.fit(backend='flower', n_rounds=5) → session.federated.export_round_history('rounds.json').",
+                "Run a small set of simulated stores through the native and Flower FedAvg paths. "
+                "Use the same starting parameters, client partitions, and local settings.",
+                "The round reports tell you which stores contributed and how many rows they "
+                "supplied. Flower provides an integration route for the same local-update "
+                "experiment.",
+                "Compare coefficients and scoring results for the intended configuration. Verify "
+                "real client connectivity and data boundaries separately if you deploy the "
+                "runtime.",
             ),
             related_concepts=("federated-simulation", "federated-fedavg", "federated-bundle-boundary"),
         ),
@@ -131,7 +143,12 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Non-linear models without coef_; severe client drift.",),
             anti_patterns=("Calling this secure multi-party computation.",),
             worked_example_pattern=(
-                "session.federated.fit(method='fedavg', estimator='logistic_regression', n_rounds=8).",
+                "Two clients send a coefficient of 1 and 3 after local training. The first used "
+                "100 rows and the second used 300.",
+                "The sample-weighted aggregate is (100 × 1 + 300 × 3)/400 = 2.5. The larger "
+                "client has more influence.",
+                "Compare the aggregate with each local result and check performance on both "
+                "clients' holdouts before increasing the local training budget.",
             ),
             related_concepts=("federated-simulation", "federated-fedprox"),
         ),
@@ -160,7 +177,12 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
             failure_modes=("mu too large freezes local learning; mu=0 is refused.",),
             anti_patterns=("Claiming full FedProx paper suite beyond proximal pull.",),
             worked_example_pattern=(
-                "session.federated.fit(method='fedprox', mu=0.05, n_rounds=5).",
+                "At the end of a local epoch, one coefficient is 3 and the corresponding global "
+                "coefficient is 1. Consider a pull with mu = 0.1.",
+                "The local coefficient changes by −0.1 × (3 − 1), giving 2.8 before aggregation. "
+                "The pull limits which local shifts reach the server.",
+                "Compare this setting with FedAvg under the same client mix and budget. Check "
+                "whether smaller clients improve without losing overall performance.",
             ),
             related_concepts=("federated-simulation", "federated-fedavg"),
         ),
@@ -190,7 +212,12 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Treating online or meta-learning bundles as federated plans.",
             ),
             worked_example_pattern=(
-                "session.federated.save_bundle(path); other.federated.load_bundle(path).",
+                "Save a global classifier after eight simulated rounds, then load it in a Session "
+                "with the matching feature roles.",
+                "Compare fixed predictions, class order, and round history before and after "
+                "reload. The bundle defines the model and which client field the workflow used.",
+                "Keep the matching Session data and split when you need to audit or rerun client "
+                "updates.",
             ),
             related_concepts=("federated-simulation", "metalearning-bundle-boundary"),
         ),

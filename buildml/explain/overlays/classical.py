@@ -42,6 +42,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("engine", "EngineName | str | None", "Execution engine override."),
             _p("dry_run", "bool", "Plan ingestion without requiring materialized data.", False),
             _p("read_nrows", "int | None", "Optional CSV row cap for sampling."),
+            _p("mock_byte_estimate", "int | None", "For tests and demonstrations, simulate a source of this size in bytes when BuildML chooses an ingestion mode."),
         ),
         inputs=("Tabular source and optional loading policy.",),
         outputs=("Session with Dataset and IngestReport, or report-only dry-run Session.",),
@@ -560,32 +561,43 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
     _operation(
         "reduce_dimensions",
         OperationKind.TRANSFORM,
-        "Fit dimensionality reduction on train and replace numeric columns with components.",
-        "Compress correlated numeric blocks while recording explained-variance ratios.",
+        "Fit dimensionality reduction on train and add the component columns.",
+        "Summarize numeric features with linear components or a nonlinear embedding.",
         "Train-fitted unsupervised reduction transform.",
         (
-            "Fit PCA on train numeric columns.",
-            "Replace source columns with component columns and store variance shares.",
+            "Fit PCA, UMAP, or t-SNE on the training rows.",
+            "Apply the fitted PCA or UMAP mapping to other rows. For t-SNE, each holdout "
+            "row receives the embedding of its nearest training neighbor.",
         ),
         parameters=(
             _p("columns", "list[str] | None", "Numeric columns; inferred when omitted."),
-            _p("method", "pca", "Reduction method.", "pca"),
-            _p("n_components", "int | float | None", "Component count or variance target in (0, 1]."),
+            _p("method", "pca | umap | tsne", "Reduction method. UMAP requires buildml[unsupervised].", "pca"),
+            _p("n_components", "int | float | None", "Number of output dimensions. For PCA, a float can set the fraction of train variance to retain."),
             _p("drop_input_columns", "bool", "Drop source columns after reduction.", True),
             _p("prefix", "str", "Output column prefix.", "pc"),
+            _p("random_state", "int | None", "Seed for UMAP and t-SNE.", 0),
+            _p("umap_n_neighbors", "int", "Neighborhood size for UMAP. Smaller values focus the embedding on local structure.", 15),
+            _p("umap_min_dist", "float", "Controls how tightly UMAP can pack points in the embedding.", 0.1),
+            _p("tsne_perplexity", "float", "Neighborhood scale for t-SNE. BuildML limits the requested value based on training size.", 30.0),
+            _p("tsne_learning_rate", "auto | float", "Step size for t-SNE optimization. Auto adapts it to the training size.", "auto"),
         ),
         inputs=("Imputed numeric Dataset, SplitPlan, and training values.",),
-        outputs=("Transformed Session, ReducePlan with explained variance, and PreprocessResult.",),
+        outputs=("Transformed Session with a ReducePlan. Explained variance is available for PCA.",),
         prerequisites=(DATASET, SPLIT),
         ordering=("After impute/encode/scale for numeric readiness; before fit or selection.",),
         alternatives=("Keep raw features and use regularized/tree models, or select features supervised.",),
         rationale=("Use when collinearity or width hurts a linear model and variance compression is acceptable.",),
-        assumptions=("Linear components are a sensible summary; scales are comparable or already scaled.",),
+        assumptions=("Input scales are comparable or already scaled. Choose the method to match what you want the embedding to preserve.",),
         failures=("Nulls in numeric inputs, non-numeric columns, or too few train rows/columns.",),
         leakage=("Fitting PCA on all rows leaks covariance structure into later evaluation.",),
         anti_patterns=("Choosing components by train variance alone without holdout metric checks.",),
-        state_changes=("Replaces numeric columns, stores reduce_plan, and records explained-variance evidence.",),
-        result_reading=("Read cumulative_explained_variance_ and compare holdout metrics with/without PCA.",),
+        state_changes=("Adds component columns, optionally drops their inputs, and stores the reduce plan.",),
+        result_reading=(
+            "For PCA, read cumulative explained variance and compare holdout performance.",
+            "For UMAP and t-SNE, check how the embedding changes when you adjust the "
+            "neighborhood settings. With t-SNE, holdout rows assigned to the same "
+            "training neighbor have identical coordinates.",
+        ),
         next_steps=(
             "Fit or compare estimators on the component features.",
             "For CV selection, prefer PreprocessRecipe(reduce='pca') over a Session-global reduce plan.",
@@ -823,6 +835,9 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("partition", "train | validation | test", "Evaluation rows.", "test"),
             _p("include_learning_curve", "bool", "Include sample-size diagnostics.", True),
             _p("include_importance", "bool", "Include permutation importance.", True),
+            _p("n_importance_repeats", "int", "Number of shuffles per feature for permutation importance."),
+            _p("learning_curve_cv", "int", "Fold count for the optional train-only learning curve."),
+            _p("show", "bool", "Display the rendered plots in the current environment."),
             _p("export_figures", "str | Path | None", "Optional output directory."),
             _p("export_html", "str | Path | None", "Optional dashboard path."),
         ),
@@ -934,6 +949,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         result_reading=(
             "Read mean±std, fold table, limitations (fold-local recipe vs explicit override), "
             "and held_out_partitions together.",
+            "Compare candidates on the same folds. Use the standard deviation to see "
+            "how widely the fold scores vary.",
         ),
         next_steps=(
             "Search hyperparameters, run nested_cv_score for post-selection claims, "
@@ -988,15 +1005,17 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p(
                 "inner_search",
                 "str",
-                "auto | grid | randomized | optuna. auto infers from provided spaces.",
+                "Auto, grid, randomized, Optuna, or evolutionary inner search. Auto infers the strategy from the supplied spaces.",
                 "auto",
             ),
             _p("n_iter", "int", "Randomized inner trials when using distributions.", 10),
-            _p("n_trials", "int", "Optuna inner trials per outer fold.", 20),
+            _p("n_trials", "int", "Optuna trials or maximum evolutionary evaluations per outer fold.", 20),
+            _p("population_size", "int", "Evolutionary candidates per generation."),
+            _p("n_generations", "int", "Evolutionary generations for each inner search."),
             _p(
                 "warm_start_studies",
                 "bool",
-                "Opt-in: share one Optuna study across outer folds (default False).",
+                "Share Optuna trial history across outer folds. Leave this off to tune each outer fold separately.",
                 False,
             ),
             _p("outer_cv", "int | splitter", "Outer fold count or splitter.", 5),
@@ -1033,8 +1052,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         ),
         assumptions=(
             "Enough train rows/groups for outer×inner folds; search space is valid.",
-            "warm_start_studies shares only prior inner-CV trial history; it does not score "
-            "outer-eval or Session test/validation rows.",
+            "With warm_start_studies, earlier inner searches can influence later selections.",
         ),
         failures=(
             "Missing search space, mixed Optuna/grid spaces, recipe knobs without "
@@ -1043,11 +1061,12 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             "or estimator/preprocess errors.",
         ),
         leakage=(
-            "Outer-eval rows never enter inner membership, ranking, or Optuna trials.",
+            "Each outer fold's inner evaluation uses its own training rows. A shared Optuna "
+            "study can carry information from earlier folds that used the current outer evaluation rows.",
             "Session test/validation partitions stay outside both loops.",
             "Recipe knobs are chosen fold-locally; test never influences select_k / n_bins.",
-            "warm_start_studies couples Optuna priors across outer folds but still never "
-            "scores held-out partitions.",
+            "Leave warm_start_studies off when you need a nested estimate with independent "
+            "model selection in each outer fold.",
         ),
         anti_patterns=(
             "Reporting inner best scores as the generalization estimate.",
@@ -1554,6 +1573,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         ("Score a partition.", "Compute Brier/ECE and reliability bins.", "Optionally export plots."),
         parameters=(
             _p("partition", "train | validation | test", "Rows used for assessment.", "test"),
+            _p("export_figures", "str | Path | None", "Directory to save the reliability diagram."),
             _p("export_html", "str | Path | None", "Optional dashboard path."),
         ),
         inputs=("Binary classifier with probabilities, outcomes, and split.",),
@@ -1636,6 +1656,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("estimator", "sklearn-compatible estimator", "Unfitted estimator to study.", required=True),
             _p("task", "classification | regression | auto", "Task interpretation.", "auto"),
             _p("cv", "int", "Cross-validation folds.", 5),
+            _p("export_figures", "str | Path | None", "Directory to save the learning curve figure."),
+            _p("export_html", "str | Path | None", "Path to save the learning curve report."),
         ),
         inputs=("Training partition, target, estimator, and CV configuration.",),
         outputs=("DiagnosticReport with train sizes and score means/spreads.",),
@@ -1662,6 +1684,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         parameters=(
             _p("partition", "train | validation | test", "Rows used for permutation.", "test"),
             _p("n_repeats", "int", "Permutations per feature.", 8),
+            _p("export_figures", "str | Path | None", "Directory to save the importance figure."),
+            _p("export_html", "str | Path | None", "Path to save the importance report."),
         ),
         inputs=("Active fit, holdout features/target, and scoring rule.",),
         outputs=("DiagnosticReport with mean and spread of permutation effects.",),
@@ -1670,13 +1694,24 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         alternatives=("Use grouped permutation, coefficients, tree importance, or SHAP with their own caveats.",),
         rationale=("Use permutation for model-agnostic reliance; group correlated features when possible.",),
         assumptions=("The chosen score and partition reflect the behavior of interest.",),
-        failures=("Tiny partition, unsupported scoring, costly estimator, or near-constant features.",),
+        failures=(
+            "Scores can vary widely when the evaluation partition is small.",
+            "Check that the estimator supports the selected score and can make repeated predictions in the time available.",
+            "Shuffling a feature that barely varies may change few rows.",
+        ),
         leakage=("Importance on test can drive feature selection and contaminate final evaluation.",),
         anti_patterns=("Interpreting importance as causality or zero importance as universal irrelevance.",),
         state_changes=("Stores last_diagnostic; data and fit remain unchanged.",),
-        result_reading=("Compare mean to repeat spread and account for correlated substitutes.",),
+        result_reading=(
+            "Compare the average score drop with how much it varies across shuffles.",
+            "A feature can appear less important when another column carries much of the same information.",
+        ),
         next_steps=("Validate reliance across folds, time, and relevant subgroups.",),
         concepts=("diagnostic-uncertainty", "model-selection", "evaluation-partitions", "feature-importance"),
+        plain=(
+            "Shuffle one column at a time and see how the fitted model's score changes. "
+            "A large score drop suggests the model relied on that column on these rows."
+        ),
     ),
     _operation(
         "explain_shap",

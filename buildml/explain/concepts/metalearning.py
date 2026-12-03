@@ -49,8 +49,12 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
                 "Claiming foundation-model or MAML-at-scale results from tabular prototypes.",
             ),
             worked_example_pattern=(
-                "session.metalearning.fit(method='prototypical', k_shot=5) → "
-                "session.metalearning.evaluate('validation').",
+                "Treat each factory as a task. During training, sample examples to adapt on and "
+                "separate examples to score for each factory.",
+                "For evaluation, a new factory supplies a small labeled support set. Its other "
+                "labeled rows form queries that measure adaptation on that task.",
+                "Hold entire new factories out of meta-training and report results by task and "
+                "support size.",
             ),
             related_concepts=(
                 "metalearning-prototypical",
@@ -88,7 +92,12 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Tasks with a single class or fewer than k_shot+1 rows per class.",),
             anti_patterns=("Marketing this as a learned ProtoNet embedding.",),
             worked_example_pattern=(
-                "session.metalearning.fit(method='prototypical', k_shot=3, n_episodes=30).",
+                "On a one-dimensional support set, class A has values 0 and 2 and class B has 6 "
+                "and 8. Form each class mean before classifying a query at 3.",
+                "The prototypes are 1 and 7. The query's distances are 2 and 4, so nearest "
+                "prototype predicts A.",
+                "Check whether scaling and support selection make distances meaningful. Measure "
+                "errors on query rows held out from the prototypes.",
             ),
             related_concepts=("metalearning-episodic", "metalearning-warm-start"),
         ),
@@ -121,7 +130,12 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Support too small for the base estimator to refit.",),
             anti_patterns=("Calling warm-start 'MAML' or second-order meta-gradients.",),
             worked_example_pattern=(
-                "session.metalearning.fit(method='warm_start') → session.metalearning.adapt(task_id=...).",
+                "Pool training tasks to learn an initial classifier. On a new factory task, copy "
+                "that model and adapt using five labeled examples per class.",
+                "The pooled initialization carries information from other tasks. The adapted "
+                "result should be measured on different rows from the same new task.",
+                "Compare with an estimator trained from scratch on the same support rows and "
+                "score both on identical query rows.",
             ),
             related_concepts=("metalearning-episodic", "metalearning-prototypical"),
         ),
@@ -155,8 +169,13 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Torch missing; insufficient episodic rows.",),
             anti_patterns=("Claiming image ProtoNet or foundation-model meta-learning.",),
             worked_example_pattern=(
-                "session.metalearning.fit(backend='torch', method='prototypical_torch', k_shot=5)."
-            ,),
+                "Train an encoder on support and query episodes, then embed a novel task's "
+                "support rows and compute one class prototype per label.",
+                "Prototype distances are now measured in learned coordinates. Those coordinates "
+                "can help if the encoder learned differences useful for unseen tasks.",
+                "Compare with prototypes on the original features at the same support size and "
+                "test on held-out tasks.",
+            ),
             related_concepts=("metalearning-episodic", "metalearning-prototypical", "metalearning-maml"),
         ),
         _note(
@@ -191,8 +210,13 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
                 "Equating with EconML causal meta or full second-order MAML papers.",
             ),
             worked_example_pattern=(
-                "session.metalearning.fit(backend='industry', method='maml', inner_steps=5)."
-            ,),
+                "Train an initialization across machine diagnosis tasks and adapt it to a "
+                "held-out machine with a few labeled examples.",
+                "The method learns a starting point intended to improve after an update on the "
+                "support set. The score on separate query rows measures whether that happened.",
+                "Compare with pooled and scratch starting points at the same number of adaptation "
+                "steps and report variation across held-out machines.",
+            ),
             related_concepts=("metalearning-episodic", "metalearning-warm-start"),
         ),
         _note(
@@ -220,7 +244,12 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting checkpoint_load to restore MetaLearningPlan.",),
             anti_patterns=("Treating multitask or online bundles as meta-learning plans.",),
             worked_example_pattern=(
-                "session.metalearning.save_bundle(path); other.metalearning.load_bundle(path).",
+                "Save a model that adapts from a small labeled support set. Reload it and adapt "
+                "again using the same rows, order, and settings.",
+                "Matching query predictions depend on the learned initialization or encoder, the "
+                "label mapping, and the adaptation protocol.",
+                "Archive the support and query split plus feature order separately so another "
+                "reader can reproduce the episode.",
             ),
             related_concepts=("metalearning-episodic", "multitask-bundle-boundary"),
         ),
