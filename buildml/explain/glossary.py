@@ -89,7 +89,7 @@ _ENTRIES: tuple[GlossaryTerm, ...] = (
     _term("accuracy", "The share of predictions that were correct. Misleading when one class is rare: predicting 'no' always can score 99%."),
     _term("precision", "Of the rows the model flagged, how many were genuinely positive. It answers 'when it says yes, can I trust it?'"),
     _term("recall", "Of the genuinely positive rows, how many the model caught. It answers 'how much did we miss?'", "sensitivity", "true positive rate"),
-    _term("F1", "The harmonic mean of precision and recall. It is high only when both are high.", "F1 score", "f1"),
+    _term("F1", "The harmonic mean of precision and recall. A low value for either one pulls the score down.", "F1 score", "f1"),
     _term("ROC-AUC", "The chance that a randomly chosen positive scores above a randomly chosen negative, counting a tie as half. It measures ranking.", "AUC", "roc_auc", "AUROC"),
     _term("PR-AUC", "Area under the precision-recall curve. Compare it with the positive rate and report how you calculated the area."),
     _term("average precision", "A summary of the precision-recall curve that weights precision by each increase in recall. It can differ from trapezoidal PR-AUC.", "AP"),
@@ -108,7 +108,7 @@ _ENTRIES: tuple[GlossaryTerm, ...] = (
     _term("drift", "The data changing over time or between populations, so a model trained on yesterday no longer matches today.", "dataset drift", "distribution shift"),
     _term("error slice", "A subgroup of rows: a region, a channel, an age band: where the model is much worse than average.", "slice"),
     _term("confidence interval", "A range calculated by a method designed to cover the true value at a stated rate over repeated samples, under its assumptions."),
-    _term("statistical significance", "A result that meets a chosen significance threshold for a specified test. Check the effect size and the test assumptions separately."),
+    _term("statistical significance", "A test result is statistically significant when its p-value meets the chosen cutoff. Check the size of the effect and the test assumptions before acting on it."),
     _term("p-value", "Under the null hypothesis and the test assumptions, the probability of a test statistic at least as extreme as the one observed."),
     # ---- models and training ---------------------------------------------
     _term("model", "A rule learned from data that turns feature values into a prediction.", "learner"),

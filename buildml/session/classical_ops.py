@@ -645,22 +645,14 @@ def cv_score(
     preprocess: PreprocessRecipe | None = None,
     allow_session_global_preprocess: bool = False,
 ) -> CVScoreResult:
-    """Score a model across several rotating holdouts, not just one.
+    """Score a model on several splits of the Session's training partition.
 
-    A single train/test split gives you one number, and that number depends
-    on which rows happened to land in test. On a few thousand rows the
-    swing between two random splits is easily a couple of percentage
-    points: enough to pick the wrong model.
+    On each split, BuildML fits a fresh copy of the estimator and scores it
+    on the rows held out for that fold. Compare models on the same folds
+    and check the individual scores alongside their mean. The standard
+    deviation describes how much the scores vary across folds.
 
-    Cross-validation removes that luck. The training rows are divided into
-    ``cv`` folds; the model is fitted ``cv`` times, each time holding out a
-    different fold and scoring on it. You end up with ``cv`` scores instead
-    of one, and their spread is as informative as their average: a high
-    mean with a wide spread means the result is fragile, not good.
-
-    The session's test partition takes no part in any of this. Folds are
-    cut from the training rows only, so test stays untouched for the final
-    measurement.
+    The Session's test partition is reserved for the final evaluation.
 
     Parameters
     ----------
@@ -673,18 +665,17 @@ def cv_score(
         ``'classification'``, ``'regression'``, or ``'auto'`` to infer it
         from the target.
     cv:
-        How many folds, or a scikit-learn splitter object for full control.
-        Five is the usual compromise: more folds train on more data per
-        fold and give a less biased estimate, at proportionally more time.
+        Number of folds or a scikit-learn splitter. The default is five.
+        More folds require more fits. With k-fold splitting they also
+        increase the training set and shrink the evaluation set in each fold.
     cv_strategy:
         How rows are assigned to folds when ``cv`` is a number. ``'auto'``
         reads the column roles and picks for you. ``'stratified'``
         preserves class balance in every fold, which matters for imbalanced
         classification. ``'group'`` keeps an entity's rows in the same fold,
         as :meth:`group_split` does for a single split.
-        ``'stratified_group'`` does both. ``'time'`` only ever trains on
-        folds earlier than the one being scored. Choosing wrongly here
-        recreates the leakage the split was designed to prevent.
+        ``'stratified_group'`` does both. With ``'time'``, each evaluation
+        window follows its training window.
     scoring_metric:
         Which metric the summary reports. ``None`` uses the task default.
     groups:
@@ -692,14 +683,11 @@ def cv_score(
         strategies. ``None`` uses the ``group``-role column.
     preprocess:
         A :class:`~buildml.preprocess.fold.PreprocessRecipe` refitted
-        inside every fold. This is the leakage-correct way to include
-        preprocessing in a cross-validated estimate: the scaler and encoder
-        are learned from that fold's training rows and applied to its
-        held-out rows, exactly as they would be in production.
+        inside every fold. A scaler or encoder in the recipe learns from
+        that fold's training rows, then transforms its held-out rows.
     allow_session_global_preprocess:
-        Permit cross-validation to proceed even though session-wide
-        preprocessing already ran. Off by default, and the refusal is the
-        point: see the note below.
+        Allow cross-validation to proceed after Session-wide preprocessing.
+        The default is ``False``. See the leakage note below.
 
     Returns
     -------
@@ -725,13 +713,10 @@ def cv_score(
     ``text`` and ``reduce``) for selection claims that include
     preprocessing. Custom transforms and resample stay Session-global.
 
-    The reason for that refusal is worth understanding. Calling
-    :meth:`scale` fits one scaler across all the training rows. If you then
-    cross-validate, each fold's held-out rows were already involved in
-    computing that scaler's mean, so every fold score is slightly
-    optimistic. The recipe mechanism exists to avoid this: it defers
-    preprocessing until the fold boundary is known. Overriding the refusal
-    does not fix the estimate, it only silences the warning about it.
+    If you run :meth:`scale` first, the scaler has already seen the rows
+    that cross-validation will hold out. That can bias the scores, even
+    when you supply a fold-local recipe afterward. Start again from the
+    raw rows to measure the full preprocessing and modeling pipeline.
 
     Examples
     --------
@@ -753,7 +738,7 @@ def cv_score(
     --------
     Session.nested_cv_score : When you are also tuning hyperparameters.
     Session.grid_search : Search a space, using this scoring underneath.
-    Session.evaluate : The single-holdout estimate this replaces.
+    Session.evaluate : Score the chosen model on a held-out partition.
     """
     session.assert_can_fit("train")
     result = run_cv_score(

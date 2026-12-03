@@ -177,17 +177,13 @@ class FoldScore:
 
 @dataclass(slots=True)
 class CVScoreResult:
-    """Fold-by-fold scores, their spread, and an honest account of the limits.
+    """Cross-validation scores and the settings used to produce them.
 
-    The result carries three kinds of thing. The numbers: per-fold metrics and
-    their mean and standard deviation. The context needed to interpret them :
-    which population was used, what was held out, whether preprocessing ran
-    inside the folds. And the caveats, spelled out rather than left implicit.
-
-    The standard deviation deserves as much attention as the mean. Two models
-    at 0.84 ± 0.01 and 0.86 ± 0.09 are not ranked by their means; the second is
-    less reliable, and on a different split it could easily come out lower. Any
-    difference smaller than the fold spread is not yet a difference.
+    Read the mean with the individual fold scores and the splitting scheme.
+    To compare two models, score both on the same folds and look at the
+    difference on each fold. Fold standard deviation describes variation
+    across folds. Estimates of uncertainty in the mean need to account for
+    shared training rows.
 
     Attributes
     ----------
@@ -200,47 +196,39 @@ class CVScoreResult:
         ``rmse``, and ``r2``. Other names or undefined headline fold scores raise
         ``ValidationError``. Unavailable secondary metrics serialize as ``None``.
     cv_strategy:
-        Which folding scheme ran: k-fold, stratified, group, stratified-group,
-        or time. Worth checking: an inappropriate strategy silently inflates
-        every fold, and this field is where that becomes visible.
+        The splitting scheme, such as k-fold, stratified, group,
+        stratified-group, or time.
     n_splits:
-        How many folds. More folds means more training data per fold and a
-        noisier per-fold estimate, since each is scored on less.
+        Number of folds scored.
     folds:
         The individual fold results.
     mean_metrics:
         Metrics averaged across folds.
     std_metrics:
-        Standard deviation across folds: the estimate's stability.
+        Standard deviation of each metric's fold scores.
     population:
         Which rows the folds were drawn from. Always ``'train'``.
     held_out_partitions:
-        What was excluded entirely, so a later confirmation score on it is
-        genuinely independent.
+        The Session partitions excluded from cross-validation.
     fold_preprocess:
-        The fold-local recipe, if one was used. ``None`` means no preprocessing
-        ran inside the folds: which is fine if the data needed none, and a leak
-        if it was applied globally beforehand.
+        The recipe fitted within each fold, or ``None`` if no recipe was used.
     limitations:
         What this run cannot tell you, including any leakage that was explicitly
         permitted.
     interpretation:
-        What the numbers appear to say.
+        Notes on the primary metric, fold spread, and any substantially
+        lower balanced accuracy.
     recommendations:
         Suggested next steps.
     params:
-        The estimator parameters and recipe knobs used, so a result read later
-        is self-describing.
+        The estimator and recipe settings used for the run.
 
     Notes
     -----
-    **A cross-validated mean is not a holdout score.** It estimates how this
-    procedure performs on data like the training data. Confirm once on the
-    held-out partition before believing it.
-
-    **Fold standard deviation above about 20% of the mean is a warning.** The
-    estimate is unstable: usually too little data, too many parameters, or a
-    folding scheme that does not match the data's structure.
+    After choosing a model and its settings, evaluate it on data held out
+    from model selection. If the fold scores vary widely, check how the
+    folds were chosen and whether some contain fewer groups or examples
+    of a class.
 
     See Also
     --------

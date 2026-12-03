@@ -35,12 +35,12 @@ from buildml.explain.schemas import (
 
 @dataclass(frozen=True, slots=True)
 class LearningBrief(SerializableSchema):
-    """Everything BuildML can teach about one topic, at one reading level.
+    """A lesson or glossary entry with suggestions for what to read next.
 
-    Concept and operation topics populate their corresponding field.
-    A glossary term may also link to a concept. The starting-point index
-    lists topics in ``suggested``. Advanced operation lessons include the
-    full catalog entry in ``specification``.
+    Read ``concept`` for a concept note and ``operation`` for an operation
+    primer. A glossary entry may also have a concept note. If you call
+    ``learn()`` without a topic, start with ``suggested``. Advanced operation
+    lessons include the full method details in ``specification``.
     """
 
     topic: str
@@ -271,8 +271,8 @@ def learn(
 ) -> LearningBrief:
     """Teach one topic, and say what should be read before and after it.
 
-    Look up a concept, Session operation, or glossary term. For each spelling,
-    BuildML checks concept keys, then operation names, then the glossary.
+    Use ``learn("data-splitting")`` to read about how to divide a dataset
+    and ``learn("split")`` for the Session method.
 
     Parameters
     ----------

@@ -141,13 +141,13 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "both sides make the taste test too easy."
             ),
             formal_idea=(
-                "A split assigns membership so the row sets for train, validation, and test are "
-                "pairwise disjoint. Use a random split for exchangeable rows or stratify to keep "
-                "class proportions close after rounding. A group split keeps each entity on one "
-                "side of the boundary. A time split keeps evaluation later than training."
+                "A row can belong to at most one of train, validation, and test. Use a random "
+                "split for exchangeable rows or stratify to keep class proportions close "
+                "after rounding. A group split keeps rows from the same entity together. "
+                "A time split puts evaluation after training."
             ),
             why_it_matters=(
-                "Partition design determines whether holdout metrics estimate deployment risk or notebook luck.",
+                "A holdout is useful when it reflects how the model will encounter new data.",
                 "Unstable splits make model rankings jitter across seeds without any real improvement.",
                 "Grouped or time-ordered data needs non-random splits or metrics become misleadingly high.",
             ),
@@ -642,9 +642,10 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
                 "allow_session_global_preprocess=True; a fold-local recipe does not undo globally fitted transformations.",
                 "After hyperparameter search, prefer nested_cv_score outer mean±std over inner search means.",
                 "Confirm the selected recipe once on validation or test after search.",
-                "Compare candidates on the same folds and inspect paired score differences. Fold "
-                "standard deviation describes spread. Overlapping training sets induce dependence, "
-                "so a mean plus or minus that spread is not a confidence interval.",
+                "Compare candidates by subtracting their scores on each shared fold. The fold "
+                "standard deviation describes how much scores vary from fold to fold. Any "
+                "interval estimating uncertainty in the mean must account for the dependence "
+                "introduced by overlapping training rows.",
             ),
             assumptions=(
                 "Fold construction matches the dependence structure (i.i.d., group, or time).",

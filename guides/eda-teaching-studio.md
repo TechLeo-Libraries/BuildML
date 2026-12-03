@@ -211,14 +211,15 @@ print(summary.unresolved_risks)
 walkthrough = session.walkthrough(export_html="artifacts/workflow.html")
 ```
 
-`available` means the operation's API prerequisites are satisfied. Choose
-operations according to your data and analysis goal. `explain(..., moment="after")` joins catalog text to the latest
-recorded call. `dry_run` does not append history.
+`available` means the Session meets the operation's listed prerequisites.
+Use the explanation to decide whether the operation suits your data.
+`dry_run()` previews the steps without adding them to your history.
 
 ### Reading levels
 
-Every explanation is written at three levels. `beginner` is the default
-and assumes no prior machine-learning vocabulary.
+The default `beginner` level introduces the operation and defines
+terms as you go. Use `intermediate` or `advanced` when you want fewer
+introductory details.
 
 ```python
 import pandas as pd
@@ -252,14 +253,10 @@ primer.mini_example                  # an example of the operation
 session.explain("feature_importance", level="advanced")  # a more detailed technical explanation
 ```
 
-The reading level changes the explanation's detail: assumptions,
-leakage risks, and failure modes are present at every level. `advanced`
-drops the analogy and the in-line glossary and widens the parameter and
-pitfall lists.
+`advanced` shows more parameters and pitfalls. The operation's risks
+are available at every level.
 
 ### `learn`: the concept behind the call
-
-Use the question you have to choose the call.
 
 | Question | Call | Start with |
 | --- | --- | --- |
@@ -288,21 +285,17 @@ print(operation_lesson.kind)  # operation
 print(operation_lesson.operation.plain_summary)
 ```
 
-A concept lesson can point to topics to read first, follow-up topics, and
-BuildML operations that put the concept into practice. The reading level
-changes the detail of an operation primer. Concept notes contain the
-beginner and technical material at every level. The app's Concept Academy
-uses the same concept notes and can show related values from the open report.
+Read `read_first` if you need background or `read_next` to keep going.
+Concept notes include both the introduction and the technical material
+at every level. The app's Concept Academy uses the same notes and can
+show examples from your open report.
 
-### Read the assumptions before choosing a method
+### Choose cross-validation folds
 
-For a concept, start with `formal_idea`, `assumptions`, and
-`interpretation_rules`. For an operation, use `level="advanced"` to
-include its full catalog specification.
-
-The `specification` field is available on development builds. With the
-2.7.0 wheel, use the same concept fields and read the operation primer
-with `session.learn("cv_score", level="advanced").operation`.
+Choose folds that reflect how your model will see new data. If one account
+has several rows, keep those rows together in grouped folds. For a time
+series, put each evaluation window after its training window. The lesson
+explains the assumptions behind each choice.
 
 ```python
 from buildml import Session
@@ -311,25 +304,31 @@ session = Session()
 concept = session.learn("cross-validation").concept
 print(concept.formal_idea)
 print(concept.assumptions)
-
-lesson = session.learn("classical.cv_score", level="advanced")
-print(lesson.specification.parameters)
-print(lesson.specification.leakage_risks)
-
-before = session.explain("classical.cv_score", level="advanced")
-print(before.status, before.prerequisite_chain)
-print(before.specification.result_reading)
+print(concept.interpretation_rules)
 ```
 
-For example, choose folds that reflect how data will arrive. Keep the
-same account out of both sides of a grouped fold and put evaluation
-after training in a time fold. Compare candidates on the same folds.
-The standard deviation describes variation across folds.
+In 2.7.0, use `session.learn("cv_score", level="advanced").operation`
+for the operation primer. The following example uses the full
+`specification` available in development builds.
 
-After an operation runs, `session.explain(..., moment="after")` reports
-the latest recorded arguments and summary. `sequence` is `None` if
-the Session has no matching run. The returned result object carries
-the full metrics or per-row output.
+```python
+from buildml import Session
+
+session = Session()
+lesson = session.learn("classical.cv_score", level="advanced")
+for parameter in lesson.specification.parameters:
+    print(parameter.name, parameter.description)
+
+before = session.explain("classical.cv_score", level="advanced")
+print(before.prerequisite_status)
+print(before.specification.leakage_risks)
+```
+
+Once you run `cv_score()`, compare candidates on the same folds and look
+at how much their scores vary from fold to fold. Read `result.folds`
+for individual scores. `session.explain("cv_score", moment="after")`
+shows which arguments the last run used and what it recorded.
+If you have yet to run it, the explanation has `sequence=None`.
 
 ---
 

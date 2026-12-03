@@ -24,10 +24,9 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "new questions. Mark eval-only documents and keep them out of the index build."
             ),
             formal_idea=(
-                "Let C be the fixed corpus and R(q) the relevant source IDs for evaluation "
-                "query q. To test ranking over C, label relevant sources in C and keep q and "
-                "the judgments outside the index. Use a separate tuning set before scoring "
-                "the final questions."
+                "For each test question, record which documents in the corpus count as a hit. "
+                "Keep the questions and those judgments outside the index. Tune things like "
+                "chunk size on a separate set of questions before scoring the final set."
             ),
             why_it_matters=(
                 "Contaminated indexes inflate recall@k and MRR without improving real retrieval.",
@@ -40,7 +39,7 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Read which corpus was indexed beside every recall@k / MRR number.",
-                "Check whether the retrieved passages were legitimate sources or eval-only material.",
+                "Check that the retrieved passages came from the same sources users will search.",
                 "Report questions with no answerable source separately when judging ranking quality.",
             ),
             assumptions=(
@@ -122,10 +121,11 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "classifier predicted a class label."
             ),
             formal_idea=(
-                "For each query, recall@k divides distinct relevant IDs found by the "
-                "number of labeled relevant IDs. Reciprocal rank is 1/rank for the first "
-                "hit and zero for a miss. Binary nDCG divides discounted hit gains by the "
-                "gain of an ideal ranking. Hit rate is the share of queries with any hit."
+                "Recall@k is the fraction of a query's relevant IDs found among the first k "
+                "results. Reciprocal rank is one divided by the rank of the first hit, or zero "
+                "for a miss. Binary nDCG gives more credit to hits near the top and divides "
+                "the score by what a perfect ranking would get. Hit rate is the share of "
+                "queries with at least one hit."
             ),
             why_it_matters=(
                 "A single unlabeled 'accuracy' hides k, relevance mode, and corpus identity.",
@@ -139,8 +139,8 @@ RAG_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Always read metrics with k, relevance_mode, and retrieve_mode.",
-                "If k=3 finds one of two relevant IDs at rank two, recall is 0.5 and "
-                "reciprocal rank is 0.5 for that query.",
+                "If the top three results contain one of two relevant IDs, recall@3 is 0.5. "
+                "If that hit is the second result, reciprocal rank is also 0.5.",
                 "Document mode counts a parent document once among the retrieved chunks. "
                 "Use chunk mode when the precise passage matters.",
             ),

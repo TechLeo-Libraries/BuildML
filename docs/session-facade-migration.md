@@ -50,7 +50,7 @@ before you load any data.
 | --- | --- | --- |
 | Which groups of methods exist? | `Session.list_facades()` | Namespaces such as `session.fairness` and the methods they group |
 | Which workflows does BuildML list, and what can I run here? | `Session.list_capabilities()` | The workflow catalog. Add `include_matrices=True` to check backend availability and optional installs |
-| Which spelling and arguments should I use? | `Session.describe_method("fairness.evaluate")` | The preferred path, Python signature, and stability tier when available |
+| Which method name should I use? | `Session.describe_method("fairness.evaluate")` | The preferred path and stability tier |
 | What can I do within fairness? | `session.fairness.describe()` | A description of the methods in that namespace |
 | Which domains have results in this Session? | `session.list_active_domains()` | The `active_domains` list covers the domains this call checks. It is empty on a new Session |
 
@@ -59,11 +59,13 @@ from buildml import Session
 
 reference = Session.describe_method("fairness.evaluate")
 print(reference["preferred_path"])  # session.fairness.evaluate
-print(reference["signature"])
 print(reference["stability_tier"])
 ```
 
-Discovery results identify each method's stability tier:
+Development builds also include `reference["signature"]` with the
+method's arguments and defaults.
+
+The stability tier tells you which call form to use and how stable the API is.
 
 | Tier | Meaning |
 | --- | --- |
@@ -73,10 +75,9 @@ Discovery results identify each method's stability tier:
 
 ## Understand an operation before you run it
 
-Use `session.explain()` when you have chosen an operation and want to know
-what it does, what it requires, or where it can go wrong. Its result is an
-explanation object. Use `moment="after"` to include the latest matching
-call from this Session's history.
+Once you have picked a method, use `session.explain()` to see what it
+needs and which requirements your Session already meets. After running the
+method, use `moment="after"` to see the latest matching call in your history.
 
 ```python
 from buildml import Session
@@ -84,23 +85,14 @@ from buildml import Session
 session = Session()
 explanation = session.explain("fairness.evaluate", moment="before")
 print(explanation.beginner.plain_summary)
-for requirement in explanation.beginner.prerequisites_in_plain_words:
-    print(requirement)
+print(explanation.prerequisite_status)
 ```
 
-For catalogued operations, `describe_method()`, `explain()`, and
-`learn()` accept `fairness.evaluate`, `session.fairness.evaluate`, and
-`evaluate_fairness`. The last name is the key used in the catalog and
-history. The preferred path for new code is `session.fairness.evaluate`.
-With the 2.7.0 wheel, use the flat key `evaluate_fairness` when calling
-`learn()`. The namespaced spelling works with `describe_method()` and
-`explain()` on 2.7.0.
+When you write code, call `session.fairness.evaluate()`. When you look
+up the method, `describe_method()` and `explain()` also accept
+`fairness.evaluate` and `evaluate_fairness`. In 2.7.0, use
+`session.learn("evaluate_fairness")` to read about the method.
+Development builds also accept `session.learn("fairness.evaluate")`.
 
-The reference describes the method. A before explanation also checks
-which prerequisites the current Session satisfies. Pass
-`level="advanced"` to include the catalog specification, with the
-method's assumptions, alternatives, and guidance on reading its result.
-
-If a term in the explanation is new to you, use `session.learn()` to read
-the underlying concept and see what to study next. See the
-[learning examples](eda-teaching-studio.rst).
+The [teaching guide](eda-teaching-studio.rst) shows how to look up a
+concept and read an operation's assumptions, alternatives, and results.

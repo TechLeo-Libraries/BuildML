@@ -149,12 +149,12 @@ def list_capabilities(
 
 
 def describe_method(name: str, session_type: type | None = None) -> dict[str, Any]:
-    """Describe one Session method via catalog, capability routing, or docstring.
+    """Look up a Session method's name, arguments, and purpose.
 
     Accepts flat names (``evaluate_fairness``) or facade-style names
-    (``fairness.evaluate`` or ``session.fairness.evaluate``). The reference
-    identifies the preferred facade path and the flat alias's deprecation
-    status for methods registered on a facade.
+    (``fairness.evaluate`` or ``session.fairness.evaluate``). For a method
+    grouped under a namespace, the reference shows which path to use in
+    new code and whether the older name is deprecated.
 
     Parameters
     ----------

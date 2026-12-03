@@ -281,12 +281,11 @@ def explain(
     session:
         Session whose state or history is inspected.
     operation:
-        The operation to explain, named as the method is
-        (``'split'``, ``'encode'``, ``'cv_score'``). ``None`` returns the
-        whole workflow view, the same as :meth:`workflow`.
+        A flat name such as ``'cv_score'`` or a namespaced name such as
+        ``'classical.cv_score'``. Omit it to see the whole workflow.
     moment:
-        ``'before'`` for what the step will do and what it requires;
-        ``'after'`` for what it did here, grounded in this session's state.
+        Use ``'before'`` to check what the operation needs. Use ``'after'``
+        to read the latest matching run in this Session.
     level:
         ``'beginner'`` (the default) includes an analogy and glossary,
         ``'intermediate'`` trims the introductory material, and ``'advanced'``
@@ -302,7 +301,7 @@ def explain(
     Raises
     ------
     KeyError
-        The named operation is not one BuildML knows.
+        No operation matches that name.
     ValueError
         A named operation was supplied and ``moment`` or ``level`` is invalid.
 
@@ -327,7 +326,7 @@ def explain(
 
     See Also
     --------
-    Session.learn : Teach a concept, operation, or term from first principles.
+    Session.learn : Read about a concept, operation, or term.
     Session.workflow : Every operation and its current availability.
     Session.walkthrough : What this session has already done.
     Session.dry_run : Preview an operation's effect on real data.
@@ -341,7 +340,7 @@ def learn(session, topic: str | None = None, *, level: str = "beginner") -> Lear
     Use this on an empty Session or while working through an analysis.
     Look up an operation such as ``'split'`` or ``'fairness.evaluate'``,
     a concept such as ``'data-splitting'``, or a glossary term such as
-    ``'leakage'``. Call without a topic for the starting-point index.
+    ``'leakage'``. Call without a topic for suggestions on where to start.
 
     Parameters
     ----------
@@ -359,14 +358,14 @@ def learn(session, topic: str | None = None, *, level: str = "beginner") -> Lear
     Returns
     -------
     ~buildml.explain.academy.LearningBrief
-        The material for the topic, plus ``read_first`` and ``read_next``
-        concept notes giving a reading order rather than an index.
+        The lesson, with ``read_first`` for background and ``read_next``
+        for related topics.
 
     Raises
     ------
     KeyError
-        No concept, operation, or term matches; close matches are suggested
-        in the message.
+        No concept, operation, or term matches. The message suggests close
+        matches when available.
     ValueError
         ``level`` is not one of the three reading levels.
 

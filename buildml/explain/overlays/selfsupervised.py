@@ -57,7 +57,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("epochs", "int", "Number of training passes through the pretext data for Torch methods."),
             _p("batch_size", "int", "Rows per Torch training batch."),
             _p("learning_rate", "float", "Optimizer step size for Torch training."),
-            _p("temperature", "float", "Scales similarity logits in the contrastive loss. Smaller values put more weight on differences between high similarities."),
+            _p("temperature", "float", "Scale for similarity scores in the contrastive loss. A lower temperature makes differences between scores matter more."),
             _p("projector_dim", "int", "Number of output features from the contrastive projection head."),
             _p("projector_hidden", "tuple[int, ...] | list[int]", "Hidden layer widths in the contrastive projector."),
             _p("backbone", "str", "Vision network architecture used by image pretraining methods."),

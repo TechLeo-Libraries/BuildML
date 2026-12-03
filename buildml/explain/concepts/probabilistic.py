@@ -145,9 +145,9 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
             title="Train-only split conformal intervals / sets",
             summary="MAPIE-style absolute-residual (regression) or 1−p(y) (classification) conformal carve from train only.",
             definition=(
-                "For native split conformal, BuildML samples a calibration subset from "
-                "Session train without using the labels to choose its members. The model "
-                "fits on the remaining training rows. Validation and test stay outside calibration."
+                "For native split conformal, BuildML sets aside a random sample of the "
+                "training rows for calibration. It chooses those rows without looking at "
+                "the labels and fits the model on the rest. Validation and test stay separate."
             ),
             intuition=(
                 "Keep a sealed envelope of train examples to measure how wrong "
@@ -169,10 +169,11 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "session.probabilistic.fit(conformal=True) → session.probabilistic.predict_interval / evaluate coverage.",
             ),
             interpretation_rules=(
-                "At alpha=0.10 with 19 calibration rows, the cutoff is the 18th smallest "
-                "score. Report observed coverage together with interval width or prediction-set size.",
-                "The coverage guarantee is marginal under exchangeability. Report subgroup "
-                "coverage separately when that is part of the decision.",
+                "With 19 calibration rows and alpha=0.10, the cutoff is the 18th smallest "
+                "score. Report observed coverage alongside interval width or the number "
+                "of labels in the prediction set.",
+                "Under exchangeability, the coverage guarantee applies across future "
+                "cases as a whole. Measure coverage separately for any group you care about.",
             ),
             assumptions=(
                 "Calibration and future examples are exchangeable under the chosen sampling design.",

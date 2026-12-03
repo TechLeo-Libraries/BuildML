@@ -198,9 +198,9 @@ PROBABILISTIC_BEGINNER: dict[str, BeginnerLayer] = _index(
         steps=(
             "Carve a calibration slice out of the training rows: never from validation or test.",
             "Fit your model on the remaining training rows.",
-            "On the calibration slice, score each row with its absolute prediction error for regression or one minus the true class probability for classification.",
+            "For regression, score each calibration row with the absolute prediction error. For classification, subtract the probability of the true label from one.",
             "Sort the scores and select the cutoff for your coverage target.",
-            "Add and subtract the cutoff for a regression interval. For classification, keep each label whose one-minus-probability score is at most the cutoff.",
+            "Add and subtract the cutoff from the regression prediction to get an interval. For classification, include labels with scores at or below the cutoff.",
         ),
         use=(
             "When you can justify exchangeability and need a marginal coverage target with its assumptions stated.",

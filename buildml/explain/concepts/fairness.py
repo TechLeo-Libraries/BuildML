@@ -8,38 +8,43 @@ FAIRNESS_NOTES = {
         title="Group disparity in binary classification",
         summary="Compare who receives the positive decision and how errors differ across groups.",
         definition=(
-            "A group audit compares binary decisions on a named population at a fixed "
-            "decision rule. Demographic parity compares selection rates. Equalized odds "
-            "compares true positive and false positive rates separately."
+            "A group audit compares decisions made with the same rule on the population "
+            "you want to study. Demographic parity asks whether groups receive positive "
+            "decisions at the same rate. Equalized odds asks whether the true positive "
+            "rates match and whether the false positive rates match."
         ),
         intuition=(
-            "Two groups can have the same approval rate and different error rates. "
-            "Count approvals among all applicants for selection rate, among eligible "
-            "applicants for true positives, and among ineligible applicants for false positives."
+            "For the approval rate, divide approvals by all applications. For the true "
+            "positive rate, divide approvals of eligible applicants by the number of "
+            "eligible applicants. For the false positive rate, divide approvals of "
+            "ineligible applicants by the number of ineligible applicants."
         ),
         formal_idea=(
-            "For group g, selection is (TP + FP) / n, TPR is TP / (TP + FN), and "
-            "FPR is FP / (FP + TN). BuildML reports max minus min for each rate across "
-            "groups with defined values. Its disparate impact ratio is the smallest "
-            "selection rate divided by the largest."
+            "For a group of size n, the selection rate is (TP + FP) / n, the true positive "
+            "rate is TP / (TP + FN), and the false positive rate is FP / (FP + TN). "
+            "For each rate, BuildML subtracts the lowest defined group rate from the highest. "
+            "The disparate impact ratio divides the lowest selection rate by the highest."
         ),
         why_it_matters=(
             "An aggregate score can hide a high miss rate or false alarm rate in one group.",
             "The choice of positive label determines which outcomes count as selection.",
-            "Different label prevalences can make parity in selection and parity in error rates diverge.",
+            "If the positive label is more common in one group, the groups can have "
+            "matching error rates and different selection rates.",
         ),
         how_buildml_uses=(
             "session.fairness.evaluate audits a fitted binary classifier on the requested partition.",
-            "Supply sensitive columns explicitly. Multiple columns define their intersections as groups.",
-            "FairnessReport records group support, rates, disparity, and optional resampling bands.",
+            "Pass the columns you want to group by. With more than one column, "
+            "each combination of values defines a group.",
+            "FairnessReport gives group counts, rates, gaps, and optional resampling bands.",
         ),
         interpretation_rules=(
-            "Read each group's rate and denominator before interpreting the max–min gap.",
+            "Check each group's rate and the number of cases used to calculate it before "
+            "interpreting the gap.",
             "A gap of 0.20 means 20 percentage points. If selection rates are 0.60 and 0.40, "
             "the corresponding min/max ratio is about 0.67.",
-            "A group with no observed positive labels has no estimable TPR. With no negative "
-            "labels it has no estimable FPR. A numerical gap from only one defined rate "
-            "offers no between-group comparison.",
+            "A group's true positive rate is undefined if it has no positive labels. "
+            "Its false positive rate is undefined if it has no negative labels. "
+            "Compare a rate across groups only when at least two groups have a defined value.",
         ),
         assumptions=(
             "The holdout represents the population where the decision rule will be used.",
@@ -52,7 +57,7 @@ FAIRNESS_NOTES = {
         ),
         anti_patterns=(
             "Tuning the threshold on the same test rows used to report disparity.",
-            "Treating a small observed gap as evidence of a causal mechanism or an acceptable policy.",
+            "Using a small gap alone to decide whether a policy is fair.",
         ),
         worked_example_pattern=(
             "Freeze the decision rule and select the audit population and positive label.",

@@ -6,18 +6,17 @@ FAIRNESS_BEGINNER = _index(
     _layer(
         "group-disparity",
         plain=(
-            "Check which groups receive a positive decision and where the model "
-            "makes mistakes. A similar approval rate can hide very different errors "
-            "when you compare decisions with the recorded outcomes."
+            "Compare how often the model makes a positive decision in each group. "
+            "Then use the recorded outcomes to see which mistakes it makes and how often."
         ),
         analogy=(
-            "Two exam rooms can have the same pass rate. To see whether the grading "
-            "worked similarly, also ask how often eligible students passed in each room."
+            "Two offices can approve the same share of applications. One could still "
+            "turn down more people who meet the criteria."
         ),
         steps=(
             "Choose what outcome counts as positive and which groups to compare.",
             "Keep the model and decision rule fixed while you evaluate held-out rows.",
-            "Read the group sizes alongside the selection and error rates.",
+            "Check how many rows each rate is based on.",
         ),
         use=(
             "Compare decision rates for groups affected by a model.",
@@ -30,7 +29,8 @@ FAIRNESS_BEGINNER = _index(
         myths=(
             (
                 "A similar selection rate means the groups have similar error rates.",
-                "Selection counts all positive decisions. Error rates also use the observed outcomes.",
+                "The selection rate counts positive decisions. To count mistakes, "
+                "compare those decisions with the observed outcomes.",
             ),
         ),
         example=(

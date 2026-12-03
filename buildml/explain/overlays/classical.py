@@ -42,7 +42,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("engine", "EngineName | str | None", "Execution engine override."),
             _p("dry_run", "bool", "Plan ingestion without requiring materialized data.", False),
             _p("read_nrows", "int | None", "Optional CSV row cap for sampling."),
-            _p("mock_byte_estimate", "int | None", "Override the size estimate used to choose an ingestion mode. The source data stays the same."),
+            _p("mock_byte_estimate", "int | None", "For tests and demonstrations, simulate a source of this size in bytes when BuildML chooses an ingestion mode."),
         ),
         inputs=("Tabular source and optional loading policy.",),
         outputs=("Session with Dataset and IngestReport, or report-only dry-run Session.",),
@@ -594,8 +594,9 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         state_changes=("Adds component columns, optionally drops their inputs, and stores the reduce plan.",),
         result_reading=(
             "For PCA, read cumulative explained variance and compare holdout performance.",
-            "For UMAP and t-SNE, inspect the disclosed mapping. Use t-SNE for exploration "
-            "and check how the picture changes with settings before drawing conclusions.",
+            "For UMAP and t-SNE, check how the embedding changes when you adjust the "
+            "neighborhood settings. With t-SNE, holdout rows assigned to the same "
+            "training neighbor have identical coordinates.",
         ),
         next_steps=(
             "Fit or compare estimators on the component features.",
@@ -948,8 +949,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         result_reading=(
             "Read mean±std, fold table, limitations (fold-local recipe vs explicit override), "
             "and held_out_partitions together.",
-            "Compare candidates on identical folds. The fold standard deviation describes "
-            "spread across folds and does not give a confidence interval for deployment performance.",
+            "Compare candidates on the same folds. Use the standard deviation to see "
+            "how widely the fold scores vary.",
         ),
         next_steps=(
             "Search hyperparameters, run nested_cv_score for post-selection claims, "
@@ -1014,7 +1015,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p(
                 "warm_start_studies",
                 "bool",
-                "Share Optuna trial history across outer folds. Leave off for independently selected outer folds.",
+                "Share Optuna trial history across outer folds. Leave this off to tune each outer fold separately.",
                 False,
             ),
             _p("outer_cv", "int | splitter", "Outer fold count or splitter.", 5),
