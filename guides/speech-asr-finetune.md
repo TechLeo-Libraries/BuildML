@@ -1,30 +1,21 @@
-# Speech: ASR transcription and classify finetune-lite
+# Transcribe and classify audio
 
 ```bash
 pip install "buildml[speech]"
 ```
 
-You have audio on a Session split. Transcribe it, or train a small
-classify head on the same partitions. When `buildml[speech]` is
-installed, default ASR prefers transformers. Otherwise you get a
-deterministic stub. Stub use is always disclosed. This does not train
-Whisper-scale foundation models from scratch.
-`session.dl.refuse_speech_pretrain()` raises an error for unsupported
-foundation-model pretraining requests.
-
-The offline verification suite also exercises the real Transformers ASR pipeline
-with local tiny Wav2Vec2 CTC models. Constant output logits give a known CTC
-collapse result, including blank-only output. These checks validate model loading,
-decoding, partition selection and inference-error reporting without downloading
-weights. They do not measure recognition accuracy on spoken language; choose and
-evaluate a trained model on representative recordings for that purpose.
+Use automatic speech recognition (ASR) to turn recordings into text. If
+each recording has a label, such as a speaker or sound category, use the
+classification example to fit a model on those labels. Start with the
+offline example to see the result format using placeholder text, or use
+Whisper to transcribe a recording.
 
 Related: [torch-deep](torch-deep.md), [pretrained-backbones](pretrained-backbones.md),
 [features](../docs/features.rst).
 
 ---
 
-## Use case A: Stub ASR (CI-safe) + WER/CER
+## Try the transcription and scoring API offline
 
 ```python
 import numpy as np
@@ -43,7 +34,7 @@ speech = (Session.ingest(df)
     .split(test_size=0.2, validation_size=0.2, stratify=True, random_state=0))
 
 print("default ASR backend:", resolve_default_asr_backend())
-# Explicit stub for CI / offline (default would prefer transformers when installed):
+# The stub produces placeholder text without downloading a model.
 asr = speech.dl.transcribe(audio_column="audio", backend="stub")
 print(asr.backend, asr.disclosures[:2])
 assert asr.meta.get("stub") is True
@@ -70,41 +61,33 @@ per-utterance rows. It does not download ASR models.
 
 ---
 
-## Use case B: Transformers Whisper-class transcription
+## Transcribe a WAV file with Whisper
 
-When `transformers` is installed, **omitting `backend=`** (or passing
-`backend="auto"`) resolves to transformers. Name a real model for production
-quality; the library default model id is a tiny testing checkpoint.
+Put a short recording of speech named `speech.wav` in your working
+directory, or replace the filename below. The first run downloads the
+Whisper model. `max_samples` sets how much of each recording to read. At
+16,000 samples per second, the example reads up to ten seconds.
 
 ```python
-import numpy as np
-import pandas as pd
-from buildml import Session
-from buildml.dl.speech import evaluate_asr, resolve_default_asr_backend
+from buildml.dl.speech import transcribe_audio_values
 
-# Synthetic tones demonstrate the audio API; they contain no spoken words.
-time = np.arange(16000, dtype=np.float32) / 16000
-df = pd.DataFrame({
-    "audio": [np.sin(2 * np.pi * (220 if i % 2 else 440) * time).astype("float32") for i in range(20)],
-    "y": [i % 2 for i in range(20)],
-})
-speech = (Session.ingest(df)
-    .set_roles({"audio": "feature", "y": "target"})
-    .split(test_size=0.2, validation_size=0.2, stratify=True, random_state=0))
-
-# Requires: pip install "buildml[speech]" and a network connection for model weights.
-# Replace these synthetic tones with speech recordings for meaningful transcripts.
-asr = speech.dl.transcribe(audio_column="audio", backend="transformers",
-                           model_id="openai/whisper-tiny", partition="test")
-print(asr.texts)
+asr = transcribe_audio_values(
+    ["speech.wav"],
+    backend="transformers",
+    model_id="openai/whisper-tiny",
+    max_samples=160_000,
+)
+print(asr.texts[0])
 ```
 
-Treat downloaded weights as an operator concern (license, cache, GPU).
-Keep CI on `backend="stub"`.
+If the recordings are already in a Session, use
+`session.dl.transcribe(audio_column="audio", partition="test", ...)` with
+the same backend, model, and sample limit to transcribe only the test rows.
+Check `asr.warnings` if a transcript shows `[asr-error]`.
 
 ---
 
-## Use case C: Speech classify finetune-lite + `SpeechContract`
+## Fit an audio classifier
 
 ```python
 import numpy as np

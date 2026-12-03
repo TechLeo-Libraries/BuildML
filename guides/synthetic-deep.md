@@ -3,8 +3,6 @@
 ```bash
 pip install buildml
 # native SMOTE: pip install "buildml[imbalanced]"
-# SDV CTGAN / TVAE / CopulaGAN + SDMetrics:
-# pip install "buildml[synthetic-industry]"
 ```
 
 You want extra rows that look like train, or a reusable generator you
@@ -106,7 +104,7 @@ for the gap.
 | Backend | Extra | Methods |
 | --- | --- | --- |
 | `native` | none (`smote` needs `imbalanced`) | `bootstrap`, `gaussian_copula`, `smote` |
-| `sdv` | `synthetic-industry` | `ctgan`, `tvae`, `copulagan` |
+| `sdv` | `synthetic-industry` with `sdv<2` on BuildML 2.7.0 | `ctgan`, `tvae`, `copulagan` |
 
 **bootstrap**: resample train rows, optional `smooth_sigma` noise.
 
@@ -131,8 +129,10 @@ so a deliberately conditioned sample may trigger distribution warnings.
 300), `batch_size` (default 500). Small train sets (n < 100) may
 underfit; disclosures warn. Not DP.
 
+For the BuildML 2.7.0 example below, install the SDV 1.x environment
+shown in the [synthetic data quickstart](quickstart-synthetic.md#generate-rows-with-sdv-and-ctgan).
+
 ```python
-# Requires: pip install "buildml[synthetic-industry]" (SDV).
 import numpy as np
 import pandas as pd
 from sklearn.datasets import make_classification
@@ -172,7 +172,6 @@ fid = session.synthetic.evaluate(mode="fidelity", partition="test")
 tstr = session.synthetic.evaluate(mode="tstr", partition="test")
 print(fid.metrics, tstr.metrics)
 
-# pip install "buildml[synthetic-industry]"
 session.synthetic.fit(backend="sdv", method="ctgan", epochs=100, batch_size=200)
 session.synthetic.sample(n=300)
 session.synthetic.evaluate(mode="fidelity", eval_backend="auto")

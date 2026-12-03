@@ -155,9 +155,12 @@ remain heuristic review cues.
 
 ## Use case: predict_from_pipeline on new rows
 
-Use the pipeline saved in the preceding example. Pass a frame with the raw
-feature columns so the pipeline can apply its fitted preprocessing before
-predicting. Pass `trusted=True` only for a pipeline you created or fully trust.
+Run [the checkpoint and pipeline example](#use-case-checkpoint-mid-loop-pipeline-at-the-end)
+first. It creates `artifacts/pipeline` relative to your working directory.
+Run the scoring example from the same directory, or pass the full path to
+that bundle. Supply the raw feature columns so the pipeline can apply its
+fitted preprocessing. Pass `trusted=True` only for a pipeline you created
+or fully trust.
 
 ```python
 import pandas as pd

@@ -48,12 +48,32 @@ prediction would be made, and what counts as the outcome.
 3. Define partitions
 --------------------
 
-Use random or stratified ``split`` only for exchangeable rows. Add
-validation when choices will be repeated. For groups, time, or
-membership decided outside BuildML, call ``group_split``,
-``time_split``, or ``inject_split``.
+Choose the split that matches how the model will be used. Add a validation
+partition if you plan to compare models, features, or thresholds.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 30 50
+
+   * - Your rows
+     - Call
+     - What it does
+   * - Independent observations in no required order
+     - ``session.split()``
+     - Assigns rows at random. Set ``stratify=True`` to preserve class proportions
+   * - Multiple observations per customer, patient, or other group
+     - ``session.group_split()``
+     - Keeps each group together
+   * - Predictions for future dates
+     - ``session.time_split()``
+     - Puts later rows in the evaluation partitions
+   * - Partitions already defined elsewhere
+     - ``session.inject_split()``
+     - Uses the row positions you supply and checks their bounds and overlap
 
 Review the split for row counts, class counts, and duplicate records.
+With ``split()``, a fractional ``validation_size`` is taken from the rows
+remaining after the test split. Check the row counts before fitting.
 For a group split, check that related rows stay together. For a time
 split, check that evaluation rows come after training rows.
 
@@ -85,7 +105,11 @@ settled on the model and preprocessing.
        export_html="artifacts/eda_research.html",
        html_format="research",
    )
-   # Live app: session.eda_app(port=8765)  # needs buildml[dashboard]
+
+``session.eda()`` returns a report. After installing ``buildml[dashboard]``,
+pass that report to ``session.eda_app(report=report)`` to explore the same
+training findings in a browser. See :doc:`eda-teaching-studio` for a
+complete launch and shutdown example.
 
 Check which rows each finding covers and how many observations it uses.
 An unexpected association is a reason to look at how the data was
@@ -146,6 +170,11 @@ Fit a simple candidate before adding complexity. ``compare_models`` can
 apply one prepared representation to multiple estimators. Candidates
 that need different preprocessing should be compared in separately
 controlled workflows.
+
+Use ``compare_models()`` to rank candidates on a validation partition.
+Use ``cv_score()`` to estimate how a candidate performs across folds, with
+its preprocessing fitted inside each fold. Use ``fit()`` to train the model
+you intend to evaluate, then ``evaluate()`` to score it on a named partition.
 
 .. code-block:: python
 
@@ -257,9 +286,10 @@ plans plus the estimator and model card, or ``save_model`` for the
 estimator alone. Keep evaluation context and dependency versions with
 the artifacts you ship.
 
-Score new frames with ``predict_from_pipeline`` so preprocess plans and
-the estimator run in one call. Resample plans remain lineage-only at
-score time. ``save_pipeline`` writes ``schema_contract.json``.
+Pass raw rows to ``predict_from_pipeline()``. It applies the saved
+preprocessing and estimator in one call. Resampling is recorded with the
+pipeline and runs only during training. ``save_pipeline`` writes
+``schema_contract.json``.
 ``predict_from_pipeline`` coerces compatible dtypes when safe, then
 validates role-aware required columns. Older bundles without a contract
 remain loadable.

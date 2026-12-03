@@ -5,7 +5,6 @@ when you need more examples, supported backends, or help with an error.
 
 ```bash
 pip install buildml
-# then extras as needed, e.g. pip install "buildml[torch,rag,ai,serve]"
 ```
 
 Apache-2.0 · [TechLeo-Libraries/BuildML](https://github.com/TechLeo-Libraries/BuildML)
@@ -16,12 +15,11 @@ Apache-2.0 · [TechLeo-Libraries/BuildML](https://github.com/TechLeo-Libraries/B
 | --- | --- | --- |
 | 1 | [Installation](../docs/installation.rst), then [a first Session](../docs/usage.rst) | Install BuildML and fit your first model |
 | 2 | [Concepts](../docs/concepts.rst) and the [workflow guide](../docs/workflow-guide.rst) | Choose a split and decide what to evaluate |
-| 3 | [Classical end-to-end](classical-end-to-end.md), then [leakage and recipes](leakage-cv-recipes.md) | Handle missing values and categories, save a pipeline, and learn how to fit preprocessing inside each cross-validation fold |
+| 3 | [EDA and Teaching Studio](eda-teaching-studio.md) | Inspect training rows in the local app, look up concepts, and see what a step requires |
+| 4 | [Classical end-to-end](classical-end-to-end.md), then [leakage and recipes](leakage-cv-recipes.md) | Handle missing values and categories, save a pipeline, and fit preprocessing inside each cross-validation fold |
 
-If machine-learning vocabulary is new, start a Session and run
-`session.learn()`, then `session.explain("split")`. The
-[EDA / Teaching Studio](eda-teaching-studio.md#teaching-methods-explain-learn-workflow-and-walkthrough)
-guide shows how to use those methods during a run.
+Use `session.learn()` for a reading list if the vocabulary is new to you.
+Use `session.explain("split")` just before splitting to see what the step does.
 
 For code you can run from a checkout, open the
 [examples](https://github.com/TechLeo-Libraries/BuildML/tree/main/examples).
@@ -34,36 +32,36 @@ contains longer workflows that save their results.
 
 | Guide | Extra | Summary |
 | --- | --- | --- |
-| [Classical](quickstart-classical.md) | core | Split, preprocess, fit, evaluate, CV, teaching, bundles |
-| [Unsupervised](quickstart-unsupervised.md) | core | Clustering, PCA integration, eval, unsupervised bundle |
-| [Ensembles](quickstart-ensemble.md) | core | Voting, stacking, holdout blending, ensemble bundle |
-| [AutoML](quickstart-automl.md) | core (`buildml[optuna]` for Optuna method) | Family + recipe search beyond HPO, automl bundle |
-| [Forecasting](quickstart-forecasting.md) | core | time_split lag/baseline forecasts, eval, forecast bundle |
-| [Time-series analysis](quickstart-timeseries-analysis.md) | core; additional analysis via `timeseries` | `session.timeseries.analyze` / decompose / diagnostics (no forecast fit) |
-| [Anomaly / fraud](quickstart-anomaly.md) | core + `anomaly-industry` + `torch` | sklearn/PyOD/torch AE + supervised HGB/XGB/LGBM; validation threshold tuning |
-| [Semi-supervised](quickstart-semisupervised.md) | core | Label propagation / spreading / self-training; scarce labels |
-| [Self-supervised](quickstart-selfsupervised.md) | `buildml[torch]` for current tabular methods; core legacy method deprecated | Masked tabular pretext → head; backbone freezing/fine-tuning separate |
-| [Active learning](quickstart-active-learning.md) | core | Train-pool uncertainty query → human labels → refit / bundle |
-| [Online / continual](quickstart-online-learning.md) | core | Train-chunk `partial_fit` → holdout eval → online bundle |
-| [Multi-task / multi-output](quickstart-multi-task.md) | core + `multitask-industry` / `torch` | sklearn / GBDT / torch shared-trunk → per-task + aggregate eval → multitask bundle |
-| [Meta-learning](quickstart-meta-learning.md) | core | Episodic few-shot (prototypical / warm_start) → adapt → eval → bundle |
-| [Federated learning](quickstart-federated.md) | core | Local FedAvg / FedProx → holdout eval → federated bundle |
-| [Bayesian / probabilistic](quickstart-probabilistic.md) | core | BayesianRidge / GP / NB + train-only conformal → NLL/coverage → bundle |
-| [Causal ML](quickstart-causal.md) | core | Declared CausalAssumptions → T-learner / IPW / AIPW ATE → bundle |
-| [Graph ML](quickstart-graph.md) | `buildml[graph]` (+ `torch` for GCN; `graph-pyg` for PyG) | Node classify: NetworkX classical + pure-Torch GCN + PyG GCN/SAGE/GAT; ≠ KG / Neo4j |
-| [Symbolic / neuro-symbolic](quickstart-symbolic.md) | core | Declared/tree/list rules → traces; sklearn hybrid → symbolic bundle |
-| [Case-based reasoning](quickstart-cbr.md) | core + `cbr-industry` (or `cbr-faiss`) | Train case memory → kNN retrieve/reuse (ANN when installed) → traces → CBR bundle (≠ RAG) |
-| [Imitation + RL](quickstart-imitation-rl.md) | core (+ `rl`, `rl-industry`) | BC; contextual bandit; tabular Q-learning/SARSA; REINFORCE-lite; SB3 PPO/DQN/A2C + imitation BC/GAIL |
-| [TDA](quickstart-tda.md) | `buildml[tda]` | Local VR persistence → images/landscapes/silhouettes → sklearn head |
-| [Recommenders](quickstart-recommenders.md) | core | User/item CF (kNN, SVD/NMF) + content; ranking metrics; ≠ RAG / EDA Findings |
-| [Search / LTR](quickstart-ranking.md) | core + `ranking-industry` | Query–item feature rows + relevance; sklearn fallback + GBDT rankers; ≠ RAG / recommenders |
-| [Knowledge graphs](quickstart-kg.md) | core | (h,r,t) TransE/DistMult + symbolic query; ≠ Graph ML / Neo4j / RAG |
-| [Optimisation / decisions](quickstart-optimize.md) | core | Thresholds / cost matrices / top-K / knapsack / LP; ≠ general OR |
-| [Fairness](quickstart-fairness.md) | core | Observational DP/DI/EO + intersectional groups + stability bands; opt-in suggest helpers; ≠ legal certification |
-| [Synthetic data](quickstart-synthetic.md) | core native; `smote` → `imbalanced`; SDV → `synthetic-industry` | Bootstrap / copula / SMOTE + optional CTGAN/TVAE/CopulaGAN; fidelity/TSTR/SDMetrics; ≠ DP / resample |
-| [NLP](quickstart-nlp.md) | core; `nlp` (embeddings, langdetect, NLTK); `nlp-industry` (spaCy NER) | Corpus profile → document classify → exact token attribution → topics/keyphrases/summaries/entities/sentiment/language → NLP bundle; ≠ RAG / generation / fine-tuning |
-| [Torch](quickstart-torch.md) | `buildml[torch]` | Tabular + text + multimodal + speech pointers |
-| [RAG](quickstart-rag.md) | `buildml[rag]` | Ingest → retrieve → generate → evaluate → bundle |
+| [Classical](quickstart-classical.md) | Core | Split a table, fit a model, evaluate it, and save the fitted pipeline |
+| [Unsupervised](quickstart-unsupervised.md) | Core | Fit clusters, assign rows to them, and evaluate the assignments |
+| [Ensembles](quickstart-ensemble.md) | Core | Compare models combined by voting, stacking, or holdout blending |
+| [AutoML](quickstart-automl.md) | Core. Optuna search uses `buildml[optuna]` | Compare model families and preprocessing choices in one search |
+| [Forecasting](quickstart-forecasting.md) | Core | Forecast future values from earlier observations and compare with a baseline |
+| [Time-series analysis](quickstart-timeseries-analysis.md) | Core. Additional analysis uses `buildml[timeseries]` | Inspect an existing series for trends, seasonality, and changes |
+| [Anomaly detection](quickstart-anomaly.md) | Core. Optional backends use `anomaly-industry` or `torch` | Score unusual rows and use validation data to choose a threshold |
+| [Semi-supervised learning](quickstart-semisupervised.md) | Core | Fit a classifier using a small labeled set and a pool of unlabeled training rows |
+| [Self-supervised learning](quickstart-selfsupervised.md) | `buildml[torch]` for the current tabular methods | Learn a representation from training features before fitting a prediction head on labeled rows |
+| [Active learning](quickstart-active-learning.md) | Core | Choose training rows to label next, add labels, and refit |
+| [Online learning](quickstart-online-learning.md) | Core | Update an estimator as training batches arrive and score it on held-out rows |
+| [Multi-task and multi-output models](quickstart-multi-task.md) | Core. Optional backends use `multitask-industry` or `torch` | Train on several targets and inspect the result for each |
+| [Meta-learning](quickstart-meta-learning.md) | Core | Train on a set of tasks, then adapt the model to a task with few labeled examples |
+| [Federated learning](quickstart-federated.md) | Core | Simulate several clients learning together and evaluate the shared model |
+| [Probabilistic prediction](quickstart-probabilistic.md) | Core | Predict values or classes, then measure how often the intervals or sets cover the truth |
+| [Causal ML](quickstart-causal.md) | Core | Declare the assumptions for an observational study, then estimate an average treatment effect |
+| [Graph ML](quickstart-graph.md) | `buildml[graph]`. Torch and PyG paths use their own extras | Use a table of nodes and a separate edge list to predict node labels |
+| [Symbolic and neuro-symbolic methods](quickstart-symbolic.md) | Core | Write or learn rules for a table and inspect which rule produced an answer |
+| [Case-based reasoning](quickstart-cbr.md) | Core. Optional search backends use `cbr-industry` or `cbr-faiss` | Answer a new case by finding similar training cases and reusing their outcomes |
+| [Imitation and reinforcement learning](quickstart-imitation-rl.md) | Core for the native examples. Optional environments and backends use `rl` or `rl-industry` | Learn actions from demonstrations or compare a policy in a small environment |
+| [Topological data analysis](quickstart-tda.md) | `buildml[tda]` | Describe the shape of points near each training row and use those summaries as inputs |
+| [Recommenders](quickstart-recommenders.md) | Core | Suggest items from past user interactions and evaluate the ranked list |
+| [Learning to rank](quickstart-ranking.md) | Core. Optional rankers use `ranking-industry` | Learn to order items for a query using their features and relevance labels |
+| [Knowledge graphs](quickstart-kg.md) | Core | Learn from triples and score candidate links or query explicit relationships |
+| [Decisions and optimisation](quickstart-optimize.md) | Core | Turn model scores and costs into actions under a threshold, budget, or capacity limit |
+| [Fairness analysis](quickstart-fairness.md) | Core | Compare a fitted binary classifier's outcomes across groups on held-out rows |
+| [Synthetic data](quickstart-synthetic.md) | Core for native generators. SMOTE uses `imbalanced`. SDV uses `synthetic-industry` with `sdv<2` on BuildML 2.7.0 | Generate rows from training data and check how closely they match the source |
+| [Natural language processing](quickstart-nlp.md) | Core for the text classifier. Optional methods use `nlp` or `nlp-industry` | Inspect a text collection, classify documents, and see which words contribute to a prediction |
+| [Torch](quickstart-torch.md) | `buildml[torch]` | Fit a neural network using the Session's existing train and evaluation splits |
+| [RAG](quickstart-rag.md) | Core for hashing retrieval. Semantic embeddings use `buildml[rag]` | Index passages and retrieve them for a question. The guide also shows generation and evaluation |
 | [AI operator](quickstart-ai.md) | `buildml[ai]` | Advisor, plan, confirmed execute, autonomy caps |
 
 ---

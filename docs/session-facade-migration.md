@@ -43,18 +43,23 @@ an operation. Similarly, `audit` groups workflow methods without replacing
 
 ## Discover available methods
 
-This example lists namespaces, their capabilities, and the methods in the
-fairness namespace. Discovery does not fit a model or require a dataset.
+Start with the question you want to answer. The discovery methods work
+before you load any data.
+
+| Question | Call | What you get |
+| --- | --- | --- |
+| Which groups of methods exist? | `Session.list_facades()` | Namespaces such as `session.fairness` and the methods they group |
+| Which workflows does BuildML list, and what can I run here? | `Session.list_capabilities()` | The workflow catalog. Add `include_matrices=True` to check backend availability and optional installs |
+| Which spelling should I use for one method? | `Session.describe_method("fairness.evaluate")` | A reference entry with the preferred path, stability tier, and a summary |
+| What can I do within fairness? | `session.fairness.describe()` | A description of the methods in that namespace |
+| Which domains have results in this Session? | `session.list_active_domains()` | The `active_domains` list covers the domains this call checks. It is empty on a new Session |
 
 ```python
 from buildml import Session
 
-session = Session()
-print(Session.list_facades())
-print(Session.list_capabilities())
-print(Session.describe_method("fairness.evaluate"))
-print(session.fairness.describe())
-print(session.list_active_domains())
+reference = Session.describe_method("fairness.evaluate")
+print(reference["preferred_path"])  # session.fairness.evaluate
+print(reference["stability_tier"])
 ```
 
 Discovery results identify each method's stability tier:
@@ -65,19 +70,27 @@ Discovery results identify each method's stability tier:
 | `domain` | Specialized methods; use the namespace form |
 | `experimental` | APIs that may change as their backends and behavior develop; review release notes before upgrading |
 
-## Explain a method
+## Understand an operation before you run it
 
-The teaching APIs accept both namespace paths and legacy flat names.
-This example retrieves explanations without executing either operation:
+Use `session.explain()` when you have chosen an operation and want to know
+what it does, what it requires, or where it can go wrong. Its result is an
+explanation object. Use `moment="after"` to include the latest matching
+call from this Session's history.
 
 ```python
 from buildml import Session
 
 session = Session()
-fairness_explanation = session.explain("fairness.evaluate")
-forecast_explanation = session.explain("session.forecast.fit")
+explanation = session.explain("fairness.evaluate", moment="before")
+print(explanation.beginner.plain_summary)
+for requirement in explanation.beginner.prerequisites_in_plain_words:
+    print(requirement)
 ```
 
-Catalog entries and operation history retain their canonical flat names,
-so an explanation requested for `fairness.evaluate` identifies its
-operation as `evaluate_fairness`.
+Both calls accept `fairness.evaluate`, `session.fairness.evaluate`, and
+`evaluate_fairness`. The explanation uses `evaluate_fairness` when it refers
+to that operation in the catalog and history.
+
+If a term in the explanation is new to you, use `session.learn()` to read
+the underlying concept and see what to study next. See the
+[learning examples](eda-teaching-studio.rst).

@@ -4,9 +4,12 @@
 pip install buildml
 ```
 
-Scarce labels plus unlabeled train rows. Unlabeled means target NaN
-(mapped to sklearn `-1`). Default is label propagation. Evaluate uses
-labeled holdout rows only. Active learning and self-supervised representation learning use separate APIs.
+Use `session.semisupervised` when you already have some labels and want
+to fit a classifier using labeled and unlabeled training rows together.
+Mark an unknown label with a missing target value. The default method
+is label propagation. Evaluation uses holdout rows with known labels.
+If you want help choosing which rows a person should label next, use
+`session.active_learning`.
 
 [Semi-supervised deep](semisupervised-deep.md) ·
 Runnable example: [`examples/semisupervised_label_propagation_loop.py`](../examples/semisupervised_label_propagation_loop.py) ·

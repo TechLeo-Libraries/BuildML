@@ -214,16 +214,23 @@ of the data and prediction task.
    session.set_roles({**{c: "feature" for c in frame if c != "target"}, "target": "target"})
    session.split(test_size=0.2, validation_size=0.2, stratify=True, random_state=42)
    Path("artifacts").mkdir(exist_ok=True)
-   session.explain("split")
-   session.learn("leakage")
+   explanation = session.explain("split")
+   lesson = session.learn("leakage")
+   print(explanation.beginner.plain_summary)
+   print(lesson.concept.plain_summary)
    steps = session.workflow()
    preview = session.dry_run(["impute", "scale", "fit"])
    walkthrough = session.walkthrough(export_html="artifacts/workflow.html")
 
-``explain`` describes an operation in the current Session. ``learn``
-provides background concepts and suggested reading order. ``workflow`` marks operations done, available, blocked, or
-skipped from API prerequisites; available is not a recommendation.
-``dry_run`` does not append history.
+Use ``Session.describe_method()`` to look up a method's preferred name
+and stability tier. Use ``session.explain()`` to understand what a step
+would do in your Session, and ``session.learn()`` to study the idea behind
+it. In the example, ``explanation`` describes how splitting works and
+``lesson`` explains why data leakage matters.
+
+``workflow()`` shows which steps are done, available, blocked, or skipped.
+An available step meets the API prerequisites. Use ``dry_run()`` to preview
+a sequence without adding to history.
 
 The default reading level is ``beginner``. It assumes no prior
 machine-learning vocabulary. The same facts are available at

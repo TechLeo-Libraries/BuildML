@@ -6,10 +6,12 @@ pip install "buildml[graph]"
 # PyG: pip install "buildml[graph-pyg]"
 ```
 
-Node classification. Rows are nodes. Edges are a separate table keyed by
-`node_id`. `set_spec` first, then a split (node partitions), then fit.
-Exactly one target. Default method is `classical` (NetworkX + sklearn).
-Default mode is inductive. Knowledge-graph embeddings use the separate `session.kg` API.
+Use `session.graph` to predict a label for each node, such as a category
+for an account. Give the Session one row per node and one target column.
+Supply edges in a separate table that refers to the node IDs. Call
+`set_spec()`, split the nodes, and then fit the model. The default uses
+NetworkX and scikit-learn in inductive mode. To predict a missing link from
+subject, relation, and object triples, use `session.kg`.
 
 **Go deeper:** [Graph deep](graph-deep.md) ·
 
