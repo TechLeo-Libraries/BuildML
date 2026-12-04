@@ -10,6 +10,7 @@ import { hydrateIcons, iconSvg } from "./icons.js";
 import { renderAcademy as renderAcademyView } from "./academy_view.js";
 import {
   callout,
+  equationList,
   sectionScaffold,
   whatToChange,
   wireLearnUi,
@@ -1186,7 +1187,7 @@ async function openConcept(key, opener) {
     ["Definition", note.definition || note.details?.[0]],
     ["Worked example", note.worked_example_pattern],
     ["Intuition", note.intuition],
-    ["Formal idea", note.formal_idea],
+    ["Formal idea", data.notation?.text ?? note.formal_idea],
     ["Why it matters", note.why_it_matters],
     ["How BuildML uses it", note.how_buildml_uses],
     ["How to interpret outputs", note.interpretation_rules || note.interpretation],
@@ -1195,10 +1196,12 @@ async function openConcept(key, opener) {
     ["Anti-patterns", note.anti_patterns],
     ["Details", !note.intuition && !note.formal_idea ? note.details : []],
   ].map(([title, content]) => conceptSection(title, content, seen));
+  const equations = equationList(data.notation?.equations);
   document.getElementById("drawer-title").textContent = note.title || key;
   document.getElementById("drawer-body").innerHTML = `
     ${note.summary ? `<div class="drawer-section"><p><strong>${escapeHtml(note.summary)}</strong></p></div>` : ""}
     ${blocks.join("")}
+    ${equations ? `<div class="drawer-section"><h3>Equations</h3>${equations}</div>` : ""}
     <div class="drawer-section">
       <h3>Related concepts</h3>
       <div class="chip-row">${(data.related || [])

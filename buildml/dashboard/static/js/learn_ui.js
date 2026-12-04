@@ -213,3 +213,35 @@ if (typeof window !== "undefined") {
     escapeHtml,
   };
 }
+
+const mathTags = {
+  row: "mrow", fraction: "mfrac", sub: "msub", sup: "msup",
+  text: "mtext", over: "mover", root: "msqrt", under: "munder", limits: "munderover",
+};
+const mathOperators = new Set("= + − ± × ≈ ≤ ≥ < > ∑ ( ) [ ] | ⌈ ⌉ , ; ^ ¯".split(" "));
+
+function mathNode(value) {
+  if (Array.isArray(value)) {
+    const [kind, ...parts] = value;
+    if (!Object.hasOwn(mathTags, kind)) return "";
+    const tag = mathTags[kind];
+    const content = kind === "text" ? escapeHtml(parts[0]) : parts.map(mathNode).join("");
+    return `<${tag}>${content}</${tag}>`;
+  }
+  const text = String(value ?? "");
+  const tag = mathOperators.has(text) ? "mo" : /^[−+-]?\d+(\.\d+)?%?$/.test(text) ? "mn" : "mi";
+  return `<${tag}>${escapeHtml(text)}</${tag}>`;
+}
+
+/** Render the lesson's typed equations using native, offline MathML. */
+export function equationList(equations = []) {
+  if (!equations.length) return "";
+  return `<div class="lesson-equations">${equations.map(({ label, spoken, expression }) => `
+    <figure class="lesson-equation">
+      <figcaption>${escapeHtml(label)}</figcaption>
+      <div class="lesson-equation__math">
+        <math display="block" aria-label="${escapeHtml(spoken)}">${mathNode(expression)}</math>
+      </div>
+      <p>${escapeHtml(spoken)}</p>
+    </figure>`).join("")}</div>`;
+}

@@ -356,10 +356,52 @@ def test_academy_view_module_wired() -> None:
     assert "export async function renderAcademy" in view_js
     assert 'from "./learn_ui.js"' in view_js
     assert "wireLearnUi" in view_js
-    assert "calcBlock" in view_js
+    assert "equationList" in view_js
     assert "codeBlock" in view_js
     assert "What it means" in view_js
     assert "Open lesson" in view_js
     assert "extended library" not in view_js.lower()
     assert 'data-academy-mode' in view_js
     assert "catalog" in view_js
+
+def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> None:
+    from buildml.dashboard.academy_curriculum import all_lessons
+    from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS
+
+    academy = build_academy_payload({})
+    items = {entry["slug"]: entry for entry in academy["concepts"]}
+    assert {
+        lesson.slug for lesson in all_lessons()
+        if lesson.formula and lesson.slug not in LESSON_EQUATIONS
+    } == {"column-roles", "missingness-mechanisms"}
+
+    # Expected values come from the tables in the lessons.
+    expected = {
+        "missing-data": ("12.0", "[30.0, 12.0]"),
+        "duplicate-records": ("Exact copies: 1", "Extra rows by key: 2"),
+        "correlation": ("1.0",),
+        "variance-inflation": ("10.00", "3.16"),
+        "cross-validation": ("68.9%", "84.0%"),
+        "outlier-screens": ("30.0 True",),
+        "sample-size-and-power": ("2 positives: 50", "20 positives: 5", "200 positives: 0.5"),
+        "calibration": ("20 percentage points",),
+        "class-imbalance": ("Recall: 80%", "Precision: 40%"),
+        "confusion-matrix": ("Precision 0.60", "recall 0.80"),
+        "thresholds-and-costs": ("A 30", "B 28"),
+        "group-disparity": ("Rate gap 0.04", "Rate ratio 0.90"),
+        "join-integrity": ("4 orders, 6 joined rows",),
+        "data-splitting": ("C: 77 train, 23 test",),
+        "leakage": ("Training median: 12", "Pooled median: 13"),
+        "mi-vs-correlation": ("Pearson: 0.00", "MI: 1.52 bits"),
+    }
+    assert {key for key, item in items.items() if item["sections"].get("guide")} == expected.keys()
+    for key, output in expected.items():
+        item = items[key]
+        guide = item["sections"]["guide"]
+        assert all(len(record) == len(guide["columns"]) for record in guide["rows"]), key
+        assert guide["case_title"] in item["search"]
+        assert item["sections"]["calculation"]["equations"], key
+        code = item["sections"]["worked_example"]["quick_code"]
+        exec(compile(code, key, "exec"), {})
+        actual = capsys.readouterr().out
+        assert all(value in actual for value in output), (key, actual)

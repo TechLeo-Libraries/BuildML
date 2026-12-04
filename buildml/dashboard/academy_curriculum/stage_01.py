@@ -393,7 +393,7 @@ def _core() -> list[LessonSpec]:
             why=(
                 "Zero-variance breaks scaling; ultra-rare flags overfit.",
             ),
-            formula="mode_rate = count(mode) / n; near-constant if mode_rate >= 0.99",
+            formula="mode_rate = count(mode) / n; near-constant if mode_rate >= 0.95",
             calculation=lambda ctx: (
                 _quality_flags(ctx, "constants", "Constant") + " "
                 + _quality_flags(ctx, "nearConstant", "Near-constant")
@@ -450,7 +450,7 @@ def _core() -> list[LessonSpec]:
             why=(
                 "Huge vocabularies overfit and break production with unseen levels.",
             ),
-            formula="onehot_width ~ sum(n_levels_c - 1) over one-hot columns",
+            formula="full one-hot width = sum of the encoded category counts",
             calculation=lambda ctx: (
                 "High-cardinality screening unavailable; encoding-width evidence has not been established."
                 if ctx.get("highCard") is None

@@ -229,23 +229,28 @@ READINESS_CASES: dict[str, tuple[str, ...]] = {
 
 QUICK_EXAMPLES: dict[str, tuple[str, str]] = {
     "missing-data": (
-        "Count the blanks before deciding how to fill them. This example prints 1 missing value out of 4.",
+        "Use the lab measurements from the table. The training median is 12, so the held-out data become [30.0, 12.0].",
         """import pandas as pd
 
-values = pd.Series([21, None, 25, 30])
-missing = values.isna().sum()
-print(f"{missing} missing out of {len(values)}")""",
+training = pd.Series([8, 12, None, 14])
+held_out = pd.Series([30, None])
+
+training_median = training.median()
+print(training_median)
+print(held_out.fillna(training_median).tolist())""",
     ),
     "duplicate-records": (
-        "An order can have several items. Use both IDs to find the repeated line. This example prints 1.",
+        "Use the order-line table to count extra whole rows and extra keys. This prints 1 exact copy and 2 extra rows by key.",
         """import pandas as pd
 
 lines = pd.DataFrame({
-    "order_id": [1, 1, 2, 2],
-    "item_id": ["a", "b", "c", "c"],
+    "order_id": [1, 1, 2, 2, 3, 3],
+    "item_id": ["a", "b", "c", "c", "d", "d"],
+    "quantity": [1, 1, 3, 3, 1, 2],
 })
-repeated = lines.duplicated(subset=["order_id", "item_id"])
-print(repeated.sum())""",
+key = ["order_id", "item_id"]
+print("Exact copies:", lines.duplicated().sum())
+print("Extra rows by key:", lines.duplicated(subset=key).sum())""",
     ),
     "correlation": (
         "A change of units leaves Pearson correlation unchanged. The two temperature columns have a correlation of 1.",
@@ -256,12 +261,15 @@ fahrenheit = celsius * 9 / 5 + 32
 print(round(celsius.corr(fahrenheit), 2))""",
     ),
     "mi-vs-correlation": (
-        "These values have a curved relationship. Pearson correlation is 0 even though the squared value depends entirely on the input.",
-        """import pandas as pd
+        "Treat the five settings as discrete levels. Pearson correlation is 0, and the mutual information is about 1.52 bits.",
+        """from math import log
+from statistics import correlation
+from sklearn.metrics import mutual_info_score
 
-reading = pd.Series([-2, -1, 0, 1, 2])
-wear = reading ** 2
-print(round(reading.corr(wear), 2))""",
+settings = [-2, -1, 0, 1, 2]
+wear = [setting ** 2 for setting in settings]
+print(f"Pearson: {correlation(settings, wear):.2f}")
+print(f"MI: {mutual_info_score(settings, wear) / log(2):.2f} bits")""",
     ),
     "group-structure": (
         "Split groups first, then check whether any patient appears on both sides. This example prints an empty set.",
@@ -317,6 +325,70 @@ rate_b = selected_b / total_b
 
 print(f"Rate gap {abs(rate_a - rate_b):.2f}")
 print(f"Rate ratio {min(rate_a, rate_b) / max(rate_a, rate_b):.2f}")""",
+    ),
+    "variance-inflation": (
+        "Start with the auxiliary regression's R² of 0.90. This prints a variance multiplier of 10.00 and a standard error multiplier of 3.16.",
+        """from math import sqrt
+
+auxiliary_r_squared = 0.90
+variance_multiplier = 1 / (1 - auxiliary_r_squared)
+print(f"Variance multiplier: {variance_multiplier:.2f}")
+print(f"Standard error multiplier: {sqrt(variance_multiplier):.2f}")""",
+    ),
+    "cross-validation": (
+        "Use the three fold counts from the example. The two ways of averaging give 68.9% and 84.0%.",
+        """from statistics import mean
+
+caught = [1, 2, 18]
+positives = [2, 3, 20]
+
+fold_recall = [hits / total for hits, total in zip(caught, positives)]
+print(f"Mean fold recall: {mean(fold_recall):.1%}")
+print(f"Pooled recall: {sum(caught) / sum(positives):.1%}")""",
+    ),
+    "class-imbalance": (
+        "Check how the alert rule changes what the team can detect. It catches 80% of the faults, and 40% of the alerts are genuine.",
+        """faults = 10
+caught = 8
+false_alarms = 12
+alerts = caught + false_alarms
+
+print(f"Recall: {caught / faults:.0%}")
+print(f"Precision: {caught / alerts:.0%}")""",
+    ),
+    "sample-size-and-power": (
+        "Print how far recall moves when one prediction changes. Compare 50, 5 and 0.5 percentage points.",
+        """for positives in (2, 20, 200):
+    change = 100 / positives
+    print(f"{positives} positives: {change:g} percentage points")""",
+    ),
+    "join-integrity": (
+        "Count the joined rows before using any order totals. This left join returns six rows from four orders.",
+        """import pandas as pd
+
+orders = pd.DataFrame({"customer": ["C1", "C1", "C2", "C9"]})
+lookup = pd.DataFrame({"customer": ["C1", "C1", "C2", "C3"]})
+joined = orders.merge(lookup, on="customer", how="left", indicator=True)
+print(f"{len(orders)} orders, {len(joined)} joined rows")""",
+    ),
+    "data-splitting": (
+        "Reserve every visit from machine C. The result is 77 training and 23 test visits, with no machine shared between them.",
+        """from sklearn.model_selection import LeaveOneGroupOut
+
+machine = ["A"] * 40 + ["B"] * 37 + ["C"] * 23
+splitter = LeaveOneGroupOut()
+for train, test in splitter.split(machine, groups=machine):
+    held_out_machine = machine[test[0]]
+    print(f"{held_out_machine}: {len(train)} train, {len(test)} test")""",
+    ),
+    "leakage": (
+        "Compare the value learned from the training readings with the misleading value from the pooled data. This prints 12 and 13.",
+        """from statistics import median
+
+train_readings = [8, 12, 14]
+held_out_readings = [30]
+print(f"Training median: {median(train_readings):g}")
+print(f"Pooled median: {median(train_readings + held_out_readings):g}")""",
     ),
 }
 

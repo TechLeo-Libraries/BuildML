@@ -7,6 +7,7 @@ from typing import Any
 
 from buildml.core.errors import MissingExtraError
 from buildml.dashboard.academy import build_academy_payload
+from buildml.dashboard.academy_curriculum.equations import note_notation
 from buildml.dashboard.adapt import build_adapt_context
 from buildml.dashboard.charts import build_chart_catalog, charts_for_domain
 from buildml.dashboard.domains import DOMAIN_BY_KEY, DOMAINS
@@ -314,6 +315,7 @@ def create_app() -> Any:
         ]
         return {
             "concept": note.to_dict(),
+            "notation": note_notation(note.key),
             "related": related,
             "linked_domains": linked_domains,
         }

@@ -19,6 +19,8 @@ from buildml.dashboard.academy_curriculum import (
     curriculum_by_slug,
     readiness_slugs,
 )
+from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
+from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
 from buildml.dashboard.academy_curriculum.readiness_cases import (
     EXAMPLE_ADAPTATIONS,
     EXAMPLE_EXTRAS,
@@ -31,6 +33,7 @@ from buildml.dashboard.gates import (
     FINDING_CONCEPT_SLUG,
     resolve_concept_key,
 )
+from buildml.dashboard.serialize import json_safe
 from buildml.explain.concepts import CONCEPT_NOTES
 
 
@@ -185,6 +188,7 @@ def _build_curriculum_entry(
     what_to_change = _safe_list(lesson.what_to_change, ctx)
     why = list(lesson.why) or list(note["why_it_matters"][:4])
     quick_intro, quick_code = QUICK_EXAMPLES.get(lesson.slug, ("", ""))
+    guide = LESSON_GUIDES.get(lesson.slug)
 
     if not session_line and cite_count:
         session_line = (
@@ -226,6 +230,7 @@ def _build_curriculum_entry(
         note["summary"],
         note["definition"],
         *note["worked_example_pattern"],
+        *(guide.values() if guide else ()),
     ]
 
     return {
@@ -247,8 +252,11 @@ def _build_curriculum_entry(
             "why_it_matters": why,
             "calculation": {
                 "formula": lesson.formula,
+                "equations": json_safe(LESSON_EQUATIONS.get(lesson.slug, ())),
                 "walkthrough": calculation,
             },
+            "guide": json_safe(guide),
+            "notation": json_safe(note_notation(concept_key)) if is_catalog else None,
             "worked_example": {
                 "language": "python",
                 "code": example,
