@@ -13,6 +13,8 @@ import {
   wireLearnUi,
 } from "./learn_ui.js";
 
+let gateOpener = null;
+
 function corners() {
   return `<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>`;
 }
@@ -218,7 +220,12 @@ function renderGateDrawerBody(row, sessionMarks) {
 export function closeGateDrawer() {
   const drawer = document.getElementById("gate-drawer");
   const backdrop = document.getElementById("gate-drawer-backdrop");
-  if (!drawer) return;
+  if (!drawer?.classList.contains("open")) return;
+  document.getElementById("app").inert = false;
+  if (gateOpener?.isConnected) gateOpener.focus();
+  else document.getElementById("main").focus();
+  gateOpener = null;
+  drawer.inert = true;
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
   if (backdrop) backdrop.hidden = true;
@@ -228,14 +235,18 @@ export function closeGateDrawer() {
   }
 }
 
-export function openGateDrawer(row, opts = {}) {
+export function openGateDrawer(row, opts = {}, opener = null) {
   const drawer = document.getElementById("gate-drawer");
   const backdrop = document.getElementById("gate-drawer-backdrop");
   if (!drawer || !row) return;
+  gateOpener = opener || gateOpener;
   const sessionMarks = opts.sessionMarks || Object.create(null);
   drawer.innerHTML = renderGateDrawerBody(row, sessionMarks);
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
+  drawer.inert = false;
+  drawer.querySelector("[data-gate-drawer-close]").focus();
+  document.getElementById("app").inert = true;
   if (backdrop) backdrop.hidden = false;
   document.body.style.overflow = "hidden";
   opts.activeGateIdRef && (opts.activeGateIdRef.current = row.id);
@@ -431,23 +442,24 @@ export function renderGatesView(root, data, opts = {}) {
     });
   });
 
-  const openFrom = (id) => {
+  const openFrom = (id, opener) => {
     const row = rowsById.get(id);
-    if (row) openGateDrawer(row, opts);
+    if (row) openGateDrawer(row, opts, opener);
   };
 
   root.querySelectorAll("[data-gate-open]").forEach((node) => {
     node.addEventListener("click", (event) => {
       if (event.target.closest("[data-concept], [data-gate-mark]")) return;
+      if (event.target.closest("[data-gate-open]") !== node) return;
       const id = node.getAttribute("data-gate-open");
-      if (id) openFrom(id);
+      if (id) openFrom(id, node);
     });
     if (node.matches("article.gate-card")) {
       node.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.target === node && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           const id = node.getAttribute("data-gate-open");
-          if (id) openFrom(id);
+          if (id) openFrom(id, node);
         }
       });
     }
@@ -465,7 +477,9 @@ export function renderGatesView(root, data, opts = {}) {
   const activeId = opts.activeGateIdRef?.current;
   if (drawer?.classList.contains("open") && activeId) {
     const row = rowsById.get(activeId);
-    if (row) openGateDrawer(row, opts);
+    const opener = [...root.querySelectorAll("article[data-gate-open]")]
+      .find((node) => node.dataset.gateOpen === activeId);
+    if (row) openGateDrawer(row, opts, opener);
   }
 
   return { rowsById, outstanding };
@@ -474,5 +488,20 @@ export function renderGatesView(root, data, opts = {}) {
 export function wireGateDrawerChrome() {
   document.getElementById("gate-drawer-backdrop")?.addEventListener("click", () => {
     closeGateDrawer();
+  });
+  const drawer = document.getElementById("gate-drawer");
+  drawer.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const controls = [...drawer.querySelectorAll("button, summary, a[href], input, select, textarea")]
+      .filter((control) => !control.disabled && control.getClientRects().length);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   });
 }

@@ -90,23 +90,28 @@ def build_findings(sections: dict[str, Any]) -> list[Finding]:
     target = sections.get("target", {})
     outliers = sections.get("outliers", {})
     drift = sections.get("drift", {})
+    scope_rows = overview.get("n_rows", 0)
+    scope_columns = overview.get("n_columns", 0)
+    analysis_rows = overview.get("analysis_rows", scope_rows)
+    analysis_columns = overview.get("analysis_column_count", scope_columns)
     findings = [
         Finding(
             key="eda.scope",
             title="Analysis scope",
             detail=(
-                f"EDA examined {overview.get('analysis_rows', 0):,} of "
-                f"{overview.get('n_rows', 0):,} rows across "
-                f"{overview.get('n_columns', 0):,} columns."
+                f"Detailed analysis used {analysis_rows:,} of {scope_rows:,} rows and "
+                f"{analysis_columns:,} of {scope_columns:,} columns. "
+                "Missingness and duplicate counts cover the selected scope."
             ),
             evidence=(
                 _evidence(
                     "eda.scope.rows",
-                    "Dataset and analysis row counts",
+                    "Dataset and detailed analysis counts",
                     {
                         "dataset_rows": overview.get("n_rows"),
                         "analysis_rows": overview.get("analysis_rows"),
                         "columns": overview.get("n_columns"),
+                        "analysis_columns": overview.get("analysis_column_count"),
                     },
                     "overview",
                     ("Sampled analyses may not reproduce full-data tail behavior.",),
@@ -555,11 +560,21 @@ def build_findings(sections: dict[str, Any]) -> list[Finding]:
     summary = target.get("summary") or {}
     if summary:
         target_type = str(summary.get("type", "target"))
+        detail = f"Observed {target_type.replace('_', ' ')} for '{target.get('column')}'."
+        if target_type == "classification_target" and summary.get("n_classes") in (0, 1):
+            observed = (
+                "one observed class" if summary["n_classes"] == 1 else "no observed classes"
+            )
+            detail = (
+                f"The analysed rows contain {observed} for '{target.get('column')}'. "
+                "Classification training needs at least two classes in the training data. "
+                "Check the target labels, split, and row sample."
+            )
         findings.append(
             Finding(
                 key="target.summary",
                 title="Target profile",
-                detail=f"Observed {target_type.replace('_', ' ')} for '{target.get('column')}'.",
+                detail=detail,
                 evidence=(
                     _evidence(
                         "target.summary.values",

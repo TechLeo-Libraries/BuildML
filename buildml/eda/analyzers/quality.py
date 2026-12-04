@@ -103,7 +103,11 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
     --------
     buildml.eda.findings.build_findings : What acts on these flags.
     """
-    missing_by_column = {str(k): int(v) for k, v in full.isna().sum().items()}
+    missing = full.isna()
+    missing_by_column = {str(k): int(v) for k, v in missing.sum().items()}
+    row_missingness = missing.sum(axis=1)
+    del missing
+    missing_cell_count = int(row_missingness.sum())
     nonfinite_by_column = {
         str(c): int(full[c].isin([float("inf"), float("-inf")]).sum())
         for c in full.select_dtypes(include="number").columns
@@ -157,9 +161,8 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
             "blank_like_rate": float(sample_s.str.strip().eq("").mean()),
         }
 
-    row_missingness = full.isna().sum(axis=1)
     return {
-        "missing_cell_count": int(full.isna().sum().sum()),
+        "missing_cell_count": missing_cell_count,
         "nonfinite_cell_count": sum(nonfinite_by_column.values()),
         "nonfinite_by_column": nonfinite_by_column,
         "missing_by_column": missing_by_column,
@@ -186,7 +189,5 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
         "mixed_type_suspect_columns": mixed_type_suspects,
         "string_pattern_hints": pattern_hits,
         "sample_used_for_associations": int(len(sample)),
-        "completeness_score": (
-            float(1.0 - (full.isna().sum().sum() / full.size)) if full.size else 1.0
-        ),
+        "completeness_score": 1.0 - missing_cell_count / full.size if full.size else 1.0,
     }

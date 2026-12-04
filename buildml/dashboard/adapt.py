@@ -93,7 +93,8 @@ def list_names(items: Any, limit: int = 3) -> str:
 
 def _target_block(report: dict[str, Any]) -> dict[str, Any]:
     target = report.get("target") or {}
-    summary = target.get("summary") if isinstance(target.get("summary"), dict) else {}
+    raw_summary = target.get("summary")
+    summary = raw_summary if isinstance(raw_summary, dict) else {}
     column = target.get("column") or summary.get("column")
     raw_task = (
         target.get("task")
@@ -264,8 +265,9 @@ def build_adapt_context(report: dict[str, Any]) -> dict[str, Any]:
     id_like = flagged_column_names(quality.get("id_like_columns"))
 
     n_rows = overview.get("n_rows")
-    analysis_rows = overview.get("analysis_rows") or n_rows
+    analysis_rows = overview.get("analysis_rows", n_rows)
     n_cols = overview.get("n_columns") or len(columns)
+    analysis_cols = overview.get("analysis_column_count", n_cols)
 
     blocking = [
         item
@@ -293,6 +295,7 @@ def build_adapt_context(report: dict[str, Any]) -> dict[str, Any]:
         "n_rows": n_rows,
         "analysis_rows": analysis_rows,
         "n_columns": n_cols,
+        "analysis_column_count": analysis_cols,
         "columns": [str(c) for c in columns],
         "eligible_features": [str(c) for c in eligible],
         "numeric_columns": [str(c) for c in numeric],
@@ -306,7 +309,7 @@ def build_adapt_context(report: dict[str, Any]) -> dict[str, Any]:
         "class_counts": target["class_counts"],
         "imbalance_ratio": target["imbalance_ratio"],
         "has_target": target["column"] is not None,
-        "sampled": bool(analysis_rows != n_rows or warnings),
+        "sampled": analysis_rows != n_rows,
         "warnings": warnings,
         "finding_count": len(findings),
         "blocking_count": len(blocking),
@@ -343,38 +346,29 @@ def task_phrase(report: dict[str, Any]) -> str:
 def scope_phrase(report: dict[str, Any]) -> str:
     overview = report.get("overview") or {}
     n_rows = overview.get("n_rows")
-    analysis_rows = overview.get("analysis_rows") or n_rows
+    analysis_rows = overview.get("analysis_rows", n_rows)
     n_cols = overview.get("n_columns")
+    analysis_cols = overview.get("analysis_column_count", n_cols)
+    rows = fmt_n(analysis_rows)
+    cols = fmt_n(analysis_cols)
     if analysis_rows != n_rows:
-        return (
-            f"{fmt_n(analysis_rows)} of {fmt_n(n_rows)} rows · "
-            f"{fmt_n(n_cols)} columns"
-        )
-    return f"{fmt_n(analysis_rows)} rows · {fmt_n(n_cols)} columns"
+        rows += f" of {fmt_n(n_rows)}"
+    if analysis_cols != n_cols:
+        cols += f" of {fmt_n(n_cols)}"
+    return f"{rows} rows and {cols} columns"
 
 
 def session_sentence(report: dict[str, Any]) -> str:
     """One adaptive sentence for Academy 'In this session' / Cockpit lead-ins."""
     ctx_overview = report.get("overview") or {}
     target = _target_block(report)
-    n_rows = ctx_overview.get("analysis_rows") or ctx_overview.get("n_rows")
-    n_cols = ctx_overview.get("n_columns")
     eligible = len(ctx_overview.get("eligible_feature_columns") or [])
-    parts = [
-        f"{fmt_n(n_rows)} rows",
-        f"{fmt_n(n_cols)} columns",
-        f"{fmt_n(eligible)} eligible {plural(eligible, 'feature')}",
-    ]
+    context = f"{fmt_n(eligible)} eligible {plural(eligible, 'feature')}"
     if target["column"]:
-        parts.append(f"{target_phrase(report)} as {task_phrase(report)}")
+        context += f" and {target_phrase(report)} for {task_phrase(report)}"
     else:
-        parts.append("no target declared")
-    skipped = skipped_analyzers(report)
-    if skipped:
-        parts.append(
-            f"{len(skipped)} analyzer {plural(len(skipped), 'family')} skipped or n/a"
-        )
-    return "; ".join(parts) + "."
+        context += " and no target"
+    return f"Detailed analysis used {scope_phrase(report)}. This report has {context}."
 
 
 def what_to_change(report: dict[str, Any], *, limit: int = 6) -> list[dict[str, str]]:
@@ -428,12 +422,14 @@ def what_to_change(report: dict[str, Any], *, limit: int = 6) -> list[dict[str, 
             }
         )
 
-    if overview.get("analysis_rows") != overview.get("n_rows"):
+    rows = overview.get("n_rows")
+    if rows and overview.get("analysis_rows", rows) != rows:
+        partition = overview.get("analysis_partition", "all")
         items.append(
             {
-                "change": "Re-run EDA without a row budget if tails matter",
-                "why": scope_phrase(report) + " - sampling can hide rare levels.",
-                "api": "session.eda(sample_rows=None)",
+                "change": "Use more rows to inspect rare values",
+                "why": "A row sample can miss rare values. Check memory before using the full scope.",
+                "api": f"session.eda(partition={partition!r}, sample_rows={rows})",
             }
         )
 

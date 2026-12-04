@@ -143,9 +143,9 @@ def eda(
         export_figures=export_figures,
         html_format=html_format,
     )
+    from buildml.rag.explain_hooks import rag_status_for_session
     from buildml.session.walkthrough import (
         preprocess_scope_status,
-        rag_status_for_walkthrough,
         torch_training_status_for_walkthrough,
         warm_start_studies_status,
     )
@@ -159,7 +159,7 @@ def eda(
         last_nested_cv=session._last_nested_cv,
     )
     report.overview["torch_training_status"] = torch_training_status_for_walkthrough(session)
-    report.overview["rag_status"] = rag_status_for_walkthrough(session)
+    report.overview["rag_status"] = rag_status_for_session(session, include_capabilities=False)
     session._last_eda = report
     session._record(
         "eda",

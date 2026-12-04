@@ -42,7 +42,8 @@ def lessons() -> list[LessonSpec]:
             ),
             formula=None,
             calculation=lambda ctx: (
-                f"This session examined {fmt_n(ctx.get('rows'))} rows x {fmt_n(ctx.get('colCount'))} columns "
+                f"Detailed analysis used {fmt_n(ctx.get('rows'))} rows and "
+                f"{fmt_n(ctx.get('analysisColumns', ctx.get('colCount')))} columns "
                 f"with task hint '{ctx.get('task') or 'unspecified'}'. Framing asks: what decision changes "
                 f"if we predict {target_name(ctx)} vs a different label?"
             ),

@@ -468,6 +468,7 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "rows": analysis_rows,
         "rowsTotal": n_rows,
         "colCount": len(columns) or int(overview.get("n_columns") or 0),
+        "analysisColumns": _coalesce(overview.get("analysis_column_count"), overview.get("n_columns"), len(columns)),
         "sampled": analysis_rows < n_rows,
         "idLike": [str(x) for x in (quality.get("id_like_columns") or [])],
         "missingCells": int(quality["missing_cell_count"]) if quality.get("missing_cell_count") is not None else None,
@@ -549,8 +550,8 @@ def _r00_1(c: dict[str, Any]) -> dict[str, str]:
     return {
         "status": HUMAN,
         "evidence": (
-            f"{_fmt_n(c['rows'])} rows and {c['colCount']} columns were profiled; "
-            "no decision statement is attached to the session."
+            f"Detailed analysis used {_fmt_n(c['rows'])} rows and "
+            f"{_fmt_n(c['analysisColumns'])} columns. This session has no decision statement."
         ),
         "closes": "One sentence: who acts, on what output, at what moment.",
     }
@@ -564,7 +565,7 @@ def _r00_2(c: dict[str, Any]) -> dict[str, str]:
             "evidence": (
                 f"{_list_names(id_like, 3)} "
                 f"{'is' if len(id_like) == 1 else 'are'} near-unique across "
-                f"{_fmt_n(c['rows'])} rows, but no uniqueness assertion ran."
+                f"{_fmt_n(c['rowsTotal'])} rows. Confirm the key with a uniqueness check."
             ),
             "closes": "A named key with a uniqueness check that passes.",
         }

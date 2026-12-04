@@ -1617,11 +1617,11 @@ def _worked_example_for(
     )
 
 
-def _how_derived(gate_id: str, status: str, evidence: str, ctx: dict[str, Any]) -> str:
+def _how_derived(status: str, evidence: str, ctx: dict[str, Any]) -> str:
     task = _task(ctx)
     target = _target_name(ctx)
     bits = [
-        f"Status `{status}` was derived only from the live EDA report for this App session.",
+        f"The EDA report supplies the evidence for status `{status}`.",
         evidence,
     ]
     if target:
@@ -1646,7 +1646,7 @@ def _how_derived(gate_id: str, status: str, evidence: str, ctx: dict[str, Any]) 
             + ", ".join(skipped)
             + " (gates that depend on them become N/A or stay open with that disclosed)."
         )
-    bits.append(f"Gate id {gate_id} does not store your judgment; only the computed status above is server-side.")
+    bits.append("Your review marks last until you refresh or close this tab.")
     return " ".join(bits)
 
 
@@ -1678,7 +1678,7 @@ def build_gate_teaching(
     return {
         "beginner": curr["beginner"],
         "why_before_modeling": curr["why"],
-        "how_derived": _how_derived(gate_id, status, evidence, ctx),
+        "how_derived": _how_derived(status, evidence, ctx),
         "levels": dict(curr["levels"]),
         "closes_when": closes,
         "calculation": calculation,

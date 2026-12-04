@@ -58,7 +58,7 @@ function calcSectionHtml(calc, item) {
       .filter(Boolean)
       .forEach((part) => lines.push(part));
   }
-  return calcBlock("Calculation (this session)", lines);
+  return calcBlock("Formula and walkthrough", lines);
 }
 
 function changeItems(raw) {
@@ -89,7 +89,7 @@ function renderEntryFull(item, stage) {
     .join("");
 
   return `
-    <article class="academy-entry om-entry" id="${escapeHtml(item.key)}" data-academy-entry="${escapeHtml(item.key)}" data-expanded="1">
+    <article class="academy-entry om-entry" id="${escapeHtml(item.key)}" data-academy-entry="${escapeHtml(item.key)}" data-expanded="1" tabindex="-1">
       <div class="academy-entry__rail ${item.cited ? "" : "ref"}"></div>
       <div class="academy-entry__main">
         <div class="academy-entry__head">
@@ -156,10 +156,10 @@ function renderEntryFull(item, stage) {
         ${codeBlock(code, { label: "BuildML · Python", lang: "python" })}
         ${
           whatToChangeRaw.length
-            ? `<div class="om-kick" style="margin:var(--space-4) 0 var(--space-2)">Flexible bits</div>${whatToChange(
+            ? whatToChange(
                 changeItems(whatToChangeRaw),
-                { title: "Flexible bits" },
-              )}`
+                { title: "Adapt the code" },
+              )
             : ""
         }
         <div class="om-kick" style="margin:var(--space-4) 0 var(--space-2)">Pitfalls</div>
@@ -251,7 +251,7 @@ function chipRowHtml(chips, stageKey, expandedStages) {
 export async function renderAcademy(deps) {
   const {
     main,
-    api,
+    academy,
     updateChrome,
     primaryNavActions,
     wireConceptChips,
@@ -263,7 +263,7 @@ export async function renderAcademy(deps) {
   if (!state.academyChipExpand) state.academyChipExpand = [];
 
   const q = state.academyQuery || "";
-  const data = await api("/api/domains/academy");
+  const data = await academy;
   if (deps.isCurrent && !deps.isCurrent()) return;
   const mode = state.academyMode || "all";
   const picked = state.academyStages || [];
@@ -298,7 +298,7 @@ export async function renderAcademy(deps) {
     `<button type="button" class="btn ${on ? "btn-primary" : "btn-secondary"}" data-academy-mode="${escapeHtml(key)}" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(label)}</button>`;
 
   const adaptLine = adapt.rows
-    ? `Adaptive to this session: ${adapt.rows} rows × ${adapt.columns ?? "?"} cols` +
+    ? `Detailed analysis used ${adapt.scope || `${adapt.rows} rows and ${adapt.columns ?? "?"} columns`}` +
       (adapt.target ? ` · target “${adapt.target}”` : " · no target") +
       (adapt.task ? ` · ${adapt.task}` : "") +
       (adapt.has_mi ? " · MI available" : "") +
@@ -330,7 +330,7 @@ export async function renderAcademy(deps) {
           <button type="button" class="btn btn-ghost om-mono" id="academy-reset" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Reset</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-4);align-items:center">
+      <div class="academy-toolbar__details">
         <div class="academy-toolbar__stages">
           <span class="om-kick">Stage</span>
           ${(data.stages || [])
@@ -341,8 +341,8 @@ export async function renderAcademy(deps) {
             .join("")}
         </div>
         <div class="academy-legend">
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-on">cited</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">finding on this session rests on it</span></span>
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-off">reference</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">taught, not triggered here</span></span>
+          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-on">cited</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">linked from a finding</span></span>
+          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-off">reference</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">background reading</span></span>
         </div>
       </div>
       <p class="academy-adapt om-mono">${escapeHtml(adaptLine)}</p>
@@ -443,6 +443,11 @@ export async function renderAcademy(deps) {
     });
   });
 
+  const revealLesson = (key) => {
+    const lesson = document.getElementById(key);
+    lesson?.focus({ preventScroll: true });
+    lesson?.scrollIntoView({ block: "start" });
+  };
   host.querySelectorAll("[data-academy-expand]").forEach((node) => {
     node.addEventListener("click", () => {
       const key = node.getAttribute("data-academy-expand");
@@ -450,10 +455,7 @@ export async function renderAcademy(deps) {
       const set = new Set(state.academyOpenKeys || []);
       set.add(key);
       state.academyOpenKeys = [...set];
-      void renderAcademy(deps).then(() => {
-        const el = document.getElementById(key);
-        el?.scrollIntoView({ block: "start", behavior: "smooth" });
-      });
+      void renderAcademy(deps).then(() => revealLesson(key));
     });
   });
 
@@ -505,19 +507,7 @@ export async function renderAcademy(deps) {
       state.academyMode = "all";
       state.academyStages = [];
       state.academyQuery = "";
-      const jump = () => {
-        const el = document.getElementById(slug);
-        if (!el) return;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110 });
-        el.animate(
-          [{ background: "var(--color-accent-100)" }, { background: "transparent" }],
-          { duration: 1400, easing: "ease-out" },
-        );
-      };
-      void renderAcademy(deps).then(() => {
-        setTimeout(jump, 0);
-        setTimeout(jump, 140);
-      });
+      void renderAcademy(deps).then(() => revealLesson(slug));
     });
   });
 

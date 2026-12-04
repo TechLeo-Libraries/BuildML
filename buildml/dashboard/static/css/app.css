@@ -934,6 +934,18 @@ h1, h2, h3, h4, h5, h6 {
   justify-content: flex-end;
   margin-bottom: var(--space-2);
 }
+.chart-actions:has(button[hidden]) {
+  display: none;
+}
+.fig-card--empty .chart-host {
+  min-height: 0;
+}
+.chart-note {
+  color: var(--color-neutral-700);
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 
 /* —— Academy —— */
 /* === Academy learning hub === */
@@ -1043,9 +1055,6 @@ h1, h2, h3, h4, h5, h6 {
 /* === /Academy learning hub === */
 
 .academy-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 6;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-text);
   padding: var(--space-3) 0;
@@ -1056,6 +1065,12 @@ h1, h2, h3, h4, h5, h6 {
 .academy-toolbar__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-4);
+  align-items: center;
+}
+.academy-toolbar__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
   gap: var(--space-4);
   align-items: center;
 }
@@ -1117,6 +1132,7 @@ h1, h2, h3, h4, h5, h6 {
   gap: 4px;
 }
 .academy-entry {
+  scroll-margin-block-start: var(--space-4);
   display: grid;
   grid-template-columns: 3px minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-6);
@@ -1519,6 +1535,14 @@ h1, h2, h3, h4, h5, h6 {
   }
   .academy-toolbar__row {
     grid-template-columns: 1fr;
+  }
+  .academy-toolbar__details {
+    grid-template-columns: 1fr;
+  }
+  .sheet-chrome__actions .btn[href="#/gates"],
+  .sheet-chrome__actions .btn[href="#/academy"],
+  .sheet-chrome__actions .btn[href="#/cockpit"] {
+    display: none;
   }
   .academy-index__row {
     grid-template-columns: 1fr;

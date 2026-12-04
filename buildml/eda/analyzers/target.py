@@ -195,7 +195,7 @@ def analyze_target(
     counts = observed.astype(str).value_counts()
     rates = {str(k): float(v / len(observed)) for k, v in counts.items()} if len(observed) else {}
     imbalance_ratio = (
-        max(rates.values()) / max(min(rates.values()), 1e-12) if rates else None
+        max(rates.values()) / max(min(rates.values()), 1e-12) if len(rates) >= 2 else None
     )
 
     # Numeric feature separation via AUC-like rank proxy (Mann-Whitney for binary).

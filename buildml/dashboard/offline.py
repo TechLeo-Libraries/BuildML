@@ -392,7 +392,7 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
     app_js = app_js.replace('from "./academy_view.js"', 'from "#buildml-academy-view"')
     app_js = app_js.replace('from "./cockpit_view.js"', 'from "#buildml-cockpit-view"')
     plotly_js = _read_plotly_min()
-    payload = _script_json(bundle)
+    payload = _script_json(_compact_academy(bundle))
     title = bundle.get("title") or "BuildML EDA App"
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -426,6 +426,12 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
       .replaceAll("#buildml-cockpit-view", cockpitViewUrl);
     const appUrl = URL.createObjectURL(new Blob([rewritten], {{ type: "text/javascript" }}));
     window.__BUILDML_OFFLINE__ = {payload};
+    const academy = window.__BUILDML_OFFLINE__.domains?.academy;
+    if (academy?.concepts) {{
+      for (const stage of academy.stages || []) {{
+        stage.entries ??= academy.concepts.filter((lesson) => lesson.stage === stage.key);
+      }}
+    }}
     await import(appUrl);
   </script>
 </head>
@@ -455,7 +461,7 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
     <div id="drawer-body" class="drawer-body"></div>
   </aside>
   <div id="gate-drawer-backdrop" class="gate-drawer-backdrop" hidden></div>
-  <aside id="gate-drawer" class="gate-drawer" aria-hidden="true" aria-label="Gate learning panel"></aside>
+  <aside id="gate-drawer" class="gate-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Gate learning panel" inert></aside>
   <div id="cockpit-drawer-backdrop" class="gate-drawer-backdrop" hidden></div>
   <aside id="cockpit-drawer" class="gate-drawer" aria-hidden="true" aria-label="Cockpit learning panel"></aside>
   <dialog class="modal" id="figure-modal">
@@ -464,11 +470,27 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
       <button type="submit" class="btn btn-ghost" aria-label="Close figure">Close</button>
     </form>
     <div id="modal-figure" class="modal-figure"></div>
+    <p id="modal-chart-note" class="chart-note" hidden></p>
   </dialog>
   <div id="toast" class="toast" hidden></div>
 </body>
 </html>
 """
+
+
+def _compact_academy(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Store each Academy lesson once in the HTML snapshot."""
+    domains = bundle.get("domains") or {}
+    academy = domains.get("academy")
+    if not academy:
+        return bundle
+    concepts = academy.get("concepts") or []
+    stages = []
+    for stage in academy.get("stages") or []:
+        if stage.get("entries") == [lesson for lesson in concepts if lesson["stage"] == stage["key"]]:
+            stage = {key: value for key, value in stage.items() if key != "entries"}
+        stages.append(stage)
+    return {**bundle, "domains": {**domains, "academy": {**academy, "stages": stages}}}
 
 
 def _script_json(value: Any) -> str:

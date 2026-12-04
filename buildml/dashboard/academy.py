@@ -19,6 +19,7 @@ from buildml.dashboard.academy_curriculum import (
     curriculum_by_slug,
     readiness_slugs,
 )
+from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gates import (
     CONCEPT_ALIASES,
     FINDING_CONCEPT_SLUG,
@@ -331,6 +332,7 @@ def build_academy_payload(report: dict[str, Any]) -> dict[str, Any]:
             "target": target.get("name") if target else None,
             "rows": ctx.get("rows"),
             "columns": ctx.get("colCount"),
+            "scope": scope_phrase(report),
             "eligible_features": ctx.get("eligible"),
             "has_mi": bool(ctx.get("analyzers", {}).get("mi")),
             "has_vif": bool(ctx.get("analyzers", {}).get("vif")),

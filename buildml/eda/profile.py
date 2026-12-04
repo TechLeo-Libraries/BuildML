@@ -31,6 +31,7 @@ import pandas as pd
 
 from buildml.core.errors import MissingExtraError
 from buildml.core.types import ColumnRole
+from buildml.core.validation import validate_unique_column_names
 from buildml.data.dataset import Dataset
 from buildml.data.splits import SplitPlan, frame_for_partition
 from buildml.eda.adaptive import build_adaptive_plan
@@ -132,7 +133,8 @@ def explore_dataset(
     ------
     ValueError
         If ``sample_rows`` is not positive, ``max_columns`` is below 1, or
-        ``max_plots`` is negative.
+        ``max_plots`` is negative. The selected data must have rows and unique
+        column names.
     MissingExtraError
         If plotting or HTML export was requested without the required extra
         installed.
@@ -175,17 +177,19 @@ def explore_dataset(
     """
     if partition not in {"all", "train", "validation", "test"}:
         raise ValueError("partition must be all, train, validation, or test")
-    if partition != "all" and split_plan is None:
-        raise ValueError("A split is required to explore a named partition")
-    full = (
-        dataset._ensure_pandas() if partition == "all"
-        else frame_for_partition(dataset, split_plan, partition)
-    )
+    if partition == "all":
+        full = dataset._ensure_pandas()
+    else:
+        if split_plan is None:
+            raise ValueError("A split is required to explore a named partition")
+        full = frame_for_partition(dataset, split_plan, partition)
     if full.empty:
         raise ValueError("EDA requires at least one row in the selected scope")
+    validate_unique_column_names(full.columns)
     warnings: list[str] = []
+    scope_label = "full dataset" if partition == "all" else f"{partition} partition"
     scope_disclosure = (
-        f"Analysis scope: {partition} rows. "
+        f"Missingness and duplicate counts cover the {scope_label}. "
         + ("Drift scope: full train versus test partitions (including held-out rows)."
            if split_plan is not None else "Drift unavailable: no split is defined.")
     )
@@ -467,9 +471,8 @@ def _overview(dataset: Dataset, full: pd.DataFrame, sample: pd.DataFrame) -> dic
     disclosures: list[str] = []
     if has_lazy:
         disclosures.append(
-            "has_lazy_native=True: Polars LazyFrame is attached. EDA analyzers run on "
-            "the promoted/sampled Pandas analysis frame. Collect-on-promote applies for "
-            "to_pandas(); this is not out-of-core sklearn training."
+            "EDA loads the selected data into pandas. Detailed analyses may use a sample. "
+            "Missingness and duplicate counts use every row in the selected scope."
         )
     elif has_native:
         disclosures.append(

@@ -270,21 +270,21 @@ def build_kpi_strip(report: dict[str, Any]) -> dict[str, Any]:
         readiness_note = "no blocking findings raised"
 
     n_rows = adapt.get("n_rows")
-    analysis_rows = adapt.get("analysis_rows") or n_rows
+    analysis_rows = adapt.get("analysis_rows", n_rows)
     n_cols = adapt.get("n_columns")
+    analysis_cols = adapt.get("analysis_column_count", n_cols)
     missing_cells = adapt.get("missing_cells")
     engine = adapt.get("engine") or "pandas"
     mode = adapt.get("mode") or "eager"
-    target_note = ""
-    if adapt.get("target_column"):
-        target_note = f" · {adapt['target_column']} ({adapt.get('task') or 'task undeclared'})"
+    partition = (report.get("overview") or {}).get("analysis_partition", "all")
+    scope_label = "full dataset" if partition == "all" else f"{partition} partition"
     return {
         "readiness": readiness,
         "readiness_note": readiness_note,
         "scope": f"{_fmt_n(analysis_rows)} / {_fmt_n(n_rows)}",
         "scope_note": (
-            f"{(report.get('overview') or {}).get('analysis_partition', 'all')} rows analysed · "
-            f"{_fmt_n(n_cols)} columns{target_note}"
+            f"Detailed analysis uses {_fmt_n(analysis_cols)} of {_fmt_n(n_cols)} columns. "
+            f"Missingness and duplicate counts cover the {scope_label}."
         ),
         "completeness": _fmt_pct(adapt.get("completeness")),
         "completeness_note": f"{_fmt_n(missing_cells)} missing cells",

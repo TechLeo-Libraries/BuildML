@@ -206,6 +206,7 @@ def rag_status(
     generate_result: Any | None = None,
     corpus: Any | None = None,
     history: list[dict[str, Any]] | None = None,
+    include_capabilities: bool = True,
 ) -> dict[str, Any]:
     """Describe the state of a RAG workflow, including what is missing from it.
 
@@ -233,6 +234,8 @@ def rag_status(
         The corpus handle, or ``None``.
     history:
         Session history records, scanned for past RAG operations.
+    include_capabilities:
+        Probe available RAG backends and attach their capability matrix.
 
     Returns
     -------
@@ -264,39 +267,44 @@ def rag_status(
         in {"save_rag_bundle", "load_rag_bundle"}
         for r in records
     )
-    from buildml.explain.capability_status import attach_capability_matrix
+
+    def with_capabilities(status: dict[str, Any]) -> dict[str, Any]:
+        if not include_capabilities:
+            return status
+        from buildml.explain.capability_status import attach_capability_matrix
+
+        return attach_capability_matrix(status, "rag_capability_matrix")
 
     if index_result is None:
-        return attach_capability_matrix(
+        return with_capabilities(
             {
-            "enabled": False,
-            "present": saw_rag or corpus is not None,
-            "disclosures": (
-                [
-                    "RAG operations appear in Session history, but no live "
-                    "rag_index_result is attached for index disclosure."
-                ]
-                if saw_rag
-                else (
+                "enabled": False,
+                "present": saw_rag or corpus is not None,
+                "disclosures": (
                     [
-                        "A RAG corpus handle is attached, but no index has been built yet."
+                        "RAG operations appear in Session history, but no live "
+                        "rag_index_result is attached for index disclosure."
                     ]
-                    if corpus is not None
-                    else []
-                )
-            ),
-            "index": None,
-            "eval": None,
-            "retrieve": None,
-            "generate": None,
-            "corpus": None
-            if corpus is None
-            else {
-                "n_documents": getattr(corpus, "n_documents", None),
-                "source": getattr(corpus, "source", None),
+                    if saw_rag
+                    else (
+                        [
+                            "A RAG corpus handle is attached, but no index has been built yet."
+                        ]
+                        if corpus is not None
+                        else []
+                    )
+                ),
+                "index": None,
+                "eval": None,
+                "retrieve": None,
+                "generate": None,
+                "corpus": None
+                if corpus is None
+                else {
+                    "n_documents": getattr(corpus, "n_documents", None),
+                    "source": getattr(corpus, "source", None),
+                },
             },
-        },
-            "rag_capability_matrix",
         )
 
     index_payload = (
@@ -384,44 +392,43 @@ def rag_status(
             "source": getattr(corpus, "source", None),
         }
 
-    return attach_capability_matrix(
+    return with_capabilities(
         {
-        "enabled": True,
-        "present": True,
-        "disclosures": disclosures,
-        "index": {
-            "n_chunks": index_payload.get("n_chunks"),
-            "n_documents": index_payload.get("n_documents"),
-            "embedder_id": index_payload.get("embedder_id"),
-            "dim": index_payload.get("dim"),
-            "store_backend": index_payload.get("store_backend"),
-            "embed_config": embed_cfg,
-            "chunk_config": dict(index_payload.get("chunk_config") or {}),
+            "enabled": True,
+            "present": True,
+            "disclosures": disclosures,
+            "index": {
+                "n_chunks": index_payload.get("n_chunks"),
+                "n_documents": index_payload.get("n_documents"),
+                "embedder_id": index_payload.get("embedder_id"),
+                "dim": index_payload.get("dim"),
+                "store_backend": index_payload.get("store_backend"),
+                "embed_config": embed_cfg,
+                "chunk_config": dict(index_payload.get("chunk_config") or {}),
+            },
+            "eval": eval_payload,
+            "retrieve": None
+            if retrieve_payload is None
+            else {
+                "query": retrieve_payload.get("query"),
+                "k": retrieve_payload.get("k"),
+                "mode": retrieve_payload.get("mode"),
+                "rerank": retrieve_payload.get("rerank"),
+                "n_hits": retrieve_payload.get("n_hits"),
+            },
+            "generate": None
+            if generate_payload is None
+            else {
+                "query": generate_payload.get("query"),
+                "n_citations": generate_payload.get("n_citations"),
+                "provider_model": generate_payload.get("provider_model"),
+            },
+            "corpus": corpus_payload,
         },
-        "eval": eval_payload,
-        "retrieve": None
-        if retrieve_payload is None
-        else {
-            "query": retrieve_payload.get("query"),
-            "k": retrieve_payload.get("k"),
-            "mode": retrieve_payload.get("mode"),
-            "rerank": retrieve_payload.get("rerank"),
-            "n_hits": retrieve_payload.get("n_hits"),
-        },
-        "generate": None
-        if generate_payload is None
-        else {
-            "query": generate_payload.get("query"),
-            "n_citations": generate_payload.get("n_citations"),
-            "provider_model": generate_payload.get("provider_model"),
-        },
-        "corpus": corpus_payload,
-    },
-        "rag_capability_matrix",
     )
 
 
-def rag_status_for_session(session: Any) -> dict[str, Any]:
+def rag_status_for_session(session: Any, *, include_capabilities: bool = True) -> dict[str, Any]:
     """Read a Session's RAG state and describe it.
 
     Pulls the four result attributes, the corpus, and the history off a Session
@@ -434,6 +441,8 @@ def rag_status_for_session(session: Any) -> dict[str, Any]:
     session:
         A :class:`~buildml.session.Session`, or anything with the same
         attributes.
+    include_capabilities:
+        Probe available RAG backends and attach their capability matrix.
 
     Returns
     -------
@@ -451,4 +460,5 @@ def rag_status_for_session(session: Any) -> dict[str, Any]:
         generate_result=getattr(session, "rag_generate_result", None),
         corpus=getattr(session, "_rag_corpus", None),
         history=list(getattr(session, "history", []) or []),
+        include_capabilities=include_capabilities,
     )

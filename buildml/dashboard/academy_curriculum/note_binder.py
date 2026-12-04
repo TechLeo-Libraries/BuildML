@@ -179,20 +179,16 @@ def _session_evidence(key: str, note: Any, ctx: Ctx) -> str:
     findings = (ctx.get("findings_by_slug") or {}).get(key) or []
     apply = _applies_hint(key, ctx)
     scope = (
-        f"{fmt_n(ctx.get('rows'))} rows × {fmt_n(ctx.get('colCount'))} columns · "
-        f"task={ctx.get('task') or 'undeclared'} · "
-        f"target={target_name(ctx) if ctx.get('has_target') else 'none'} · "
-        f"{fmt_n(ctx.get('eligible'))} eligible features"
+        f"Detailed analysis used {fmt_n(ctx.get('rows'))} rows and "
+        f"{fmt_n(ctx.get('analysisColumns', ctx.get('colCount')))} columns."
     )
+    if ctx.get("has_target"):
+        scope += f" The target is “{target_name(ctx)}” ({ctx.get('task') or 'task undeclared'})."
     if findings:
         top = findings[0]
-        cite = f"Cited here: {top.get('severity') or ''} · {top.get('title') or key}".strip()
-        extra = f" (+{len(findings) - 1} more)" if len(findings) > 1 else ""
-        base = f"{cite}{extra}. {scope}."
+        base = f"The finding “{top.get('title') or key}” refers to this concept. {scope}"
     else:
-        base = (
-            f"Reference on this report (no finding keyed to '{key}'). {scope}."
-        )
+        base = scope
     if apply:
         return f"{base} {apply}"
     # Note-specific live numbers when analyzers speak.
@@ -371,7 +367,7 @@ def _example_code(key: str, note: Any, ctx: Ctx) -> str:
 
 def _what_to_change(note: Any, ctx: Ctx) -> list[str]:
     items = [
-        'Point Session.ingest(...) at your DataFrame / CSV (replace "your_data.csv").',
+        "Pass your own DataFrame or CSV path to Session.ingest(...).",
         f'Update set_roles target/feature names (live hint: target="{target_name(ctx)}", feature="{first_feature(ctx)}").',
         "Raise learn(level=...) to 'intermediate' or 'advanced' after the beginner pass.",
     ]

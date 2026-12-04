@@ -29,8 +29,8 @@ import {
 
 const state = {
   meta: null,
-  charts: null,
-  chartsTheme: null,
+  chartRequests: new Map(),
+  academyRequest: null,
   route: "cockpit",
   navigationId: 0,
   sort: { key: null, dir: "asc" },
@@ -188,7 +188,7 @@ function chartLayoutOverrides() {
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
     font: {
-      family: 'Barlow, "Segoe UI", "Helvetica Neue", sans-serif',
+      family: '"Segoe UI", "Helvetica Neue", system-ui, sans-serif',
       color: t.ink,
     },
     title: { font: { color: t.ink } },
@@ -232,18 +232,30 @@ function chartLayoutOverrides() {
   };
 }
 
-async function ensureCharts() {
+function ensureCharts() {
   const theme = currentTheme();
-  if (!state.charts || state.chartsTheme !== theme) {
-    state.charts = await api(`/api/charts?theme=${encodeURIComponent(theme)}`);
-    state.chartsTheme = theme;
+  if (!state.chartRequests.has(theme)) {
+    const request = api(`/api/charts?theme=${encodeURIComponent(theme)}`).catch((error) => {
+      state.chartRequests.delete(theme);
+      throw error;
+    });
+    state.chartRequests.set(theme, request);
   }
-  return state.charts;
+  return state.chartRequests.get(theme);
 }
 
 function themedLayout(baseLayout) {
   const overrides = chartLayoutOverrides();
   const base = baseLayout || {};
+  const axis = (config, theme) => {
+    const title = typeof config?.title === "string" ? { text: config.title } : config?.title;
+    return {
+      ...config,
+      ...theme,
+      tickfont: { ...config?.tickfont, ...theme.tickfont },
+      title: { ...title, font: { ...title?.font, ...theme.title.font } },
+    };
+  };
   const layout = {
     ...base,
     ...overrides,
@@ -251,24 +263,30 @@ function themedLayout(baseLayout) {
       typeof base.title === "object"
         ? { ...base.title, font: { ...(base.title.font || {}), color: overrides.font.color } }
         : { text: base.title, font: { color: overrides.font.color } },
-    xaxis: { ...(base.xaxis || {}), ...overrides.xaxis },
-    yaxis: { ...(base.yaxis || {}), ...overrides.yaxis },
+    xaxis: axis(base.xaxis, overrides.xaxis),
+    yaxis: axis(base.yaxis, overrides.yaxis),
     legend: { ...(base.legend || {}), ...overrides.legend },
     hoverlabel: { ...(base.hoverlabel || {}), ...overrides.hoverlabel },
     uniformtext: { ...(base.uniformtext || {}), ...overrides.uniformtext },
   };
   if (Array.isArray(base.annotations)) {
     const muted = overrides.meta.annotation_color;
-    layout.annotations = base.annotations.map((item) => ({
-      ...item,
-      font: { ...(item.font || {}), color: muted },
-    }));
+    layout.annotations = base.annotations
+      .filter((item) => item.name !== "buildml-footnote")
+      .map((item) => ({ ...item, font: { ...item.font, color: muted } }));
   }
   for (const key of Object.keys(base)) {
-    if (/^xaxis\d+$/.test(key)) layout[key] = { ...base[key], ...overrides.xaxis };
-    if (/^yaxis\d+$/.test(key)) layout[key] = { ...base[key], ...overrides.yaxis };
+    if (/^xaxis\d+$/.test(key)) layout[key] = axis(base[key], overrides.xaxis);
+    if (/^yaxis\d+$/.test(key)) layout[key] = axis(base[key], overrides.yaxis);
   }
   return layout;
+}
+
+function showChartNote(element, layout) {
+  if (!element) return;
+  const note = layout?.annotations?.find((item) => item.name === "buildml-footnote")?.text;
+  element.textContent = note || "";
+  element.hidden = !note;
 }
 
 function themeTraceData(data) {
@@ -303,13 +321,17 @@ function themeTraceData(data) {
 
 async function renderChart(host, chartId) {
   host.setAttribute("data-chart-id", chartId);
-  host.innerHTML = `<div class="empty" style="margin:0;padding:var(--space-4)">Loading chart…</div>`;
+  const card = host.closest("figure");
+  const expand = card?.querySelector("[data-expand-chart]");
+  host.innerHTML = `<div class="empty" role="status">Loading chart…</div>`;
   try {
     const charts = await ensureCharts();
     if (!host.isConnected || !host.getClientRects().length) return;
     const fig = charts[chartId];
-    if (!fig) {
-      host.innerHTML = `<div class="empty" style="margin:0">Chart unavailable.</div>`;
+    if (!fig?.data?.length) {
+      card?.classList.add("fig-card--empty");
+      const message = fig?.layout?.annotations?.[0]?.text || "Chart unavailable for this report.";
+      host.innerHTML = `<div class="empty">${escapeHtml(message)}</div>`;
       return;
     }
     if (!window.Plotly) {
@@ -325,10 +347,14 @@ async function renderChart(host, chartId) {
     );
     if (host.isConnected && host.getClientRects().length) {
       await window.Plotly.Plots.resize(host);
+      showChartNote(card?.querySelector(".chart-note"), fig.layout);
+      if (expand) expand.hidden = false;
     }
-  } catch (error) {
+  } catch {
     if (!host.isConnected || !host.getClientRects().length) return;
-    host.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+    host.innerHTML = '<div class="error-state" role="status">Could not load this chart. '
+      + '<button type="button" class="btn btn-secondary">Retry</button></div>';
+    host.querySelector("button").addEventListener("click", () => renderChart(host, chartId));
   }
 }
 
@@ -431,9 +457,10 @@ function figureCards(ids) {
           ${corners()}
           <figcaption>Fig. ${index + 1} — ${escapeHtml(id.replaceAll("_", " "))}</figcaption>
           <div class="chart-actions">
-            <button type="button" class="btn btn-ghost om-mono" data-expand-chart="${escapeHtml(id)}" style="font-size:11px">Expand</button>
+            <button type="button" class="btn btn-ghost om-mono" data-expand-chart="${escapeHtml(id)}" style="font-size:11px" hidden>Expand</button>
           </div>
           <div class="chart-host" data-mount-chart="${escapeHtml(id)}"></div>
+          <p class="chart-note" hidden></p>
         </figure>`,
         )
         .join("")}
@@ -734,7 +761,7 @@ async function renderCockpit() {
         <div class="kpi__note">${escapeHtml(kpis.readiness_note || "")}</div>
       </div>
       <div class="kpi">
-        <div class="kpi__label">Scope</div>
+        <div class="kpi__label">Detailed analysis rows</div>
         <div class="kpi__value om-mono">${escapeHtml(kpis.scope || "—")}</div>
         <div class="kpi__note">${escapeHtml(kpis.scope_note || "")}</div>
       </div>
@@ -787,8 +814,6 @@ async function renderCockpit() {
     ${sectionScaffold({ n: "07", title: "Methods and limitations", meta: meta.methods, bodyHtml: methodsBody })}
     ${sectionScaffold({ n: "08", title: "Skipped and degraded analyses", meta: meta.degraded, bodyHtml: degradedBody })}
   `;
-  await mountCharts(main());
-  if (navigationId !== state.navigationId) return;
   wireConceptChips(main());
   wireLearnUi(main());
   wireCockpitSheet(main(), sheet, {
@@ -797,6 +822,7 @@ async function renderCockpit() {
       closeConcept();
     },
   });
+  void mountCharts(main());
 }
 
 /* ── Gates (EDA Sheet - Readiness Gates) ───────────────────────── */
@@ -828,7 +854,11 @@ async function renderGates() {
       void renderGates();
     },
     onToggleMark: toggleMark,
-    onOpenConcept: (key) => openConcept(key),
+    onOpenConcept: (key) => {
+      closeGateDrawer();
+      state.activeGateIdRef.current = null;
+      void openConcept(key);
+    },
     onToast: toast,
     onChrome: ({ outstanding, total }) => {
       updateChrome({
@@ -846,9 +876,15 @@ async function renderGates() {
 async function renderAcademy(query) {
   const navigationId = state.navigationId;
   if (typeof query === "string") state.academyQuery = query;
+  if (!state.academyRequest) {
+    state.academyRequest = api("/api/domains/academy").catch((error) => {
+      state.academyRequest = null;
+      throw error;
+    });
+  }
   await renderAcademyView({
     main,
-    api,
+    academy: state.academyRequest,
     updateChrome,
     primaryNavActions,
     wireConceptChips,
@@ -919,7 +955,9 @@ function rowsFromSection(section) {
   if (typeof section !== "object") return [];
   if (section.missing_rate_by_column) {
     return Object.entries(section.missing_rate_by_column).map(([column, rate]) => ({
-      column, "Missing (%)": rate == null ? null : rate * 100,
+      column,
+      "Missing count": section.missing_by_column?.[column] ?? null,
+      "Missing (%)": rate == null ? null : rate * 100,
     }));
   }
   if (section.summary) return rowsFromSection(section.summary);
@@ -977,6 +1015,9 @@ async function renderDomain(domainKey) {
   });
 
   const sections = data.sections || {};
+  const target = sections.target?.summary;
+  const tooFewClasses = target?.type === "classification_target"
+    && (target.n_classes === 0 || target.n_classes === 1);
   const tables = Object.entries(sections)
     .map(([name, payload], index) => {
       const rows = rowsFromSection(payload);
@@ -994,13 +1035,17 @@ async function renderDomain(domainKey) {
 
   main().innerHTML = `
     <p class="lead">${escapeHtml(domain.short || "")}</p>
+    ${tooFewClasses ? callout(
+      "warning",
+      "Classification training needs at least two classes. Check the target labels, split, and row sample.",
+      { title: target.n_classes === 1 ? "One class in the analysed rows" : "No class labels in the analysed rows" },
+    ) : ""}
     ${figureCards(data.chart_ids || [])}
     ${tables || `<div class="empty">No domain tables.</div>`}
   `;
-  await mountCharts(main());
-  if (navigationId !== state.navigationId) return;
   wireConceptChips(main());
   wireTableSort(main());
+  void mountCharts(main());
 }
 
 /* ── Concept drawer ────────────────────────────────────────────── */
@@ -1093,6 +1138,7 @@ function wireConceptChips(root) {
       document.getElementById("modal-title").textContent = fig?.layout?.title?.text || id;
       const host = document.getElementById("modal-figure");
       host.innerHTML = "";
+      showChartNote(document.getElementById("modal-chart-note"), fig?.layout);
       modal.showModal();
       if (fig && window.Plotly) {
         await window.Plotly.newPlot(
@@ -1179,6 +1225,8 @@ async function boot() {
     // The keyboard skip link focuses the existing main element. It is an
     // in-page anchor, so keep the current board and its content in place.
     if (window.location.hash === "#main") return;
+    closeGateDrawer();
+    state.activeGateIdRef.current = null;
     navigate(currentRoute());
   });
   document.addEventListener("keydown", (event) => {
