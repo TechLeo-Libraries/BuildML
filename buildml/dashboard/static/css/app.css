@@ -1109,6 +1109,12 @@ h1, h2, h3, h4, h5, h6 {
   gap: var(--space-2);
   align-content: flex-start;
 }
+.academy-index__chips .om-chip {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 
 .academy-stage {
   display: block;

@@ -397,8 +397,8 @@ function primaryNavActions(active) {
   // App header: Offline HTML is the sole primary export. CSV/PDF stay on API
   // routes for automation; Static EDA keeps its own print/PDF path.
   const offlineHtml = offline
-    ? `<span class="btn btn-primary blueprint" title="This file is already an offline snapshot">${corners()}Offline snapshot</span>`
-    : `<a class="btn btn-primary blueprint" id="html-download" href="/api/export/html" title="Download offline HTML snapshot">${corners()}Offline HTML</a>`;
+    ? `<span class="btn btn-primary blueprint">${corners()}Offline report</span>`
+    : `<a class="btn btn-primary blueprint" id="html-download" href="/api/export/html" title="Save this report as an HTML file">${corners()}Download offline report</a>`;
 
   if (active === "cockpit") {
     return `
@@ -489,8 +489,7 @@ async function renderCockpit() {
   const chartIds = sheet.chart_ids || data.chart_ids || [];
   const version = kpis.version || "";
   const engine = kpis.engine || data.overview?.engine || adapt.engine || "pandas";
-  const sessionSentence =
-    sheet.session_sentence || adapt.session_sentence || "";
+  const warnings = data.warnings || [];
 
   updateChrome({
     kicker: `BuildML ${version} · Exploratory data analysis · ${engine}`,
@@ -500,18 +499,13 @@ async function renderCockpit() {
 
   const adaptChips = [
     adapt.target_column
-      ? `target · ${adapt.target_column}`
-      : "target · undeclared",
-    adapt.task ? `task · ${adapt.task}` : null,
-    adapt.n_columns != null ? `${adapt.n_columns} columns` : null,
+      ? `Target “${adapt.target_column}”`
+      : "Target unassigned",
+    adapt.task === "classification" && adapt.n_classes != null
+      ? `Classification with ${adapt.n_classes} ${adapt.n_classes === 1 ? "class" : "classes"}`
+      : adapt.task,
     adapt.eligible_features
-      ? `${adapt.eligible_features.length} eligible`
-      : null,
-    sheet.coverage?.ledger_items != null
-      ? `${sheet.coverage.ledger_items} ledger numbers`
-      : null,
-    (adapt.skipped_analyzers || []).length
-      ? `${adapt.skipped_analyzers.length} analyzers skipped/n-a`
+      ? `${adapt.eligible_features.length} ${adapt.eligible_features.length === 1 ? "feature" : "features"} included`
       : null,
   ].filter(Boolean);
 
@@ -778,21 +772,18 @@ async function renderCockpit() {
       </div>
     </section>
 
-    <div class="adapt-strip" aria-label="Session-adaptive context">
-      <div class="adapt-strip__label">This session</div>
-      <div>${escapeHtml(sessionSentence)}</div>
+    <div class="adapt-strip" aria-label="Report details">
+      <div class="adapt-strip__label">Report details</div>
       <div class="adapt-strip__chips">
         ${adaptChips.map((chip) => `<span class="adapt-chip">${escapeHtml(chip)}</span>`).join("")}
       </div>
     </div>
 
-    ${(data.warnings || []).length
-      ? callout(
-          "warning",
-          (data.warnings || []).map((w) => String(w)).join(" · "),
-          { title: "Sampling / scope disclosures" },
-        )
-      : ""}
+    ${warnings.length ? `
+      <details class="sheet-details">
+        <summary>How this report was run</summary>
+        <ul>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("")}</ul>
+      </details>` : ""}
 
     ${sectionScaffold({ n: "01", title: "Findings register", meta: meta.register, bodyHtml: registerBody })}
     ${sectionScaffold({
@@ -939,7 +930,7 @@ function tableFromRows(rows, tableId) {
           .join("")}</tbody>
       </table>
     </div>
-    <p class="sheet-note">Showing ${Math.min(sorted.length, 200)} of ${sorted.length} rows.</p>
+    ${sorted.length > 200 ? `<p class="sheet-note">Showing the first 200 of ${sorted.length.toLocaleString()} rows.</p>` : ""}
   `;
 }
 
@@ -961,7 +952,14 @@ function rowsFromSection(section) {
       "Missing (%)": rate == null ? null : rate * 100,
     }));
   }
-  if (section.summary) return rowsFromSection(section.summary);
+  if (section.summary) {
+    const rows = rowsFromSection(section.summary);
+    const tasks = { classification_target: "Classification", regression_target: "Regression" };
+    const task = tasks[section.summary.type];
+    return task
+      ? rows.map((row) => row.metric === "type" ? { metric: "Task", value: task } : row)
+      : rows;
+  }
   if (section.per_column && typeof section.per_column === "object" && !Array.isArray(section.per_column)) {
     return Object.entries(section.per_column).map(([column, stats]) => {
       if (stats && typeof stats === "object" && !Array.isArray(stats)) {
@@ -1022,24 +1020,24 @@ async function renderDomain(domainKey) {
   const fullPairs = sections.bivariate?.full_pearson_pairs || [];
   const fullRows = Object.entries(fullSummary?.columns || {}).map(([column, values]) => ({
     column,
-    "finite count": values.count,
+    "finite values": values.count,
     min: values.min,
     max: values.max,
     mean: values.mean,
     "std dev": values.std,
-    "estimated p05": values.q05,
+    "estimated 5th percentile": values.q05,
     "estimated median": values.median,
-    "estimated p95": values.q95,
+    "estimated 95th percentile": values.q95,
   }));
   const qualityRows = coverage && domainKey === "quality" ? rowsFromSection(sections.quality) : [];
   const filteredRows = domainKey === "features" ? fullRows : qualityRows;
-  const profileTableTitle = domainKey === "features" ? "Full-data numeric summary" : "Missing values by column";
+  const profileTableTitle = domainKey === "features" ? "Numeric summary for all rows" : "Missing values by column";
   const renderProfileTable = () => {
     const needle = state.profileColumnQuery.trim().toLowerCase();
-    return tableFromRows(
-      filteredRows.filter((row) => String(row.column).toLowerCase().includes(needle)),
-      "table-full-profile",
-    );
+    const matches = filteredRows.filter((row) => String(row.column).toLowerCase().includes(needle));
+    return matches.length
+      ? tableFromRows(matches, "table-full-profile")
+      : `<p class="sheet-note">No columns match your search.</p>`;
   };
   const formatCount = (count) => Number(count).toLocaleString();
   const detailRows = coverage?.detail?.rows;
@@ -1049,13 +1047,24 @@ async function renderDomain(domainKey) {
     const duplicateNotes = {
       complete: "Duplicate counts cover the same rows.",
       memory_limit: "The duplicate check reached DuckDB’s memory limit.",
-      deferred: "BuildML deferred the duplicate check. Use check_duplicates=True in Python to request it.",
+      deferred: "The duplicate check was deferred. To count duplicate rows, run session.eda(check_duplicates=True).",
       skipped: "The duplicate check was skipped.",
     };
     const duplicateNote = duplicateNotes[coverage.duplicates?.status] || "";
-    scopeNote = `Exact missing-value counts cover ${formatCount(profileRows)} rows. ${duplicateNote}`;
+    scopeNote = `Missing-value counts cover all ${formatCount(profileRows)} rows. ${duplicateNote}`;
   } else if (coverage) {
-    scopeNote = `Detailed charts and diagnostics used ${formatCount(detailRows)} of ${formatCount(profileRows)} rows.`;
+    const detail = detailRows === profileRows
+      ? `all ${formatCount(profileRows)} rows`
+      : `${formatCount(detailRows)} of ${formatCount(profileRows)} rows`;
+    const scopeNotes = {
+      features: `Distribution charts and detailed statistics use ${detail}.`,
+      relationships: `The relationship charts and exploratory tests use ${detail}.`,
+      multivariate: `These checks use ${detail}.`,
+      target: `Comparisons between features and the target use ${detail}.`,
+      outliers: `The outlier checks use ${detail}.`,
+      visuals: `Detailed charts use ${detail}. Charts of missing values use the full dataset.`,
+    };
+    scopeNote = scopeNotes[domainKey] || "";
   }
   const target = sections.target?.summary;
   const tooFewClasses = target?.type === "classification_target"
@@ -1080,16 +1089,16 @@ async function renderDomain(domainKey) {
     <p class="lead">${escapeHtml(domain.short || "")}</p>
     ${scopeNote ? `<p class="sheet-note">${escapeHtml(scopeNote)}</p>` : ""}
     ${stratification && domainKey !== "quality" ? `
-      <p class="sheet-note">The detail sample includes ${formatCount(stratification.sampled_groups)}
-      of ${formatCount(stratification.groups)} groups in ${escapeHtml(stratification.column)}.
-      Small groups can be more common in the sample than in the source data.</p>
+      <p class="sheet-note">The sample includes ${formatCount(stratification.sampled_groups)}
+      of ${formatCount(stratification.groups)} groups from “${escapeHtml(stratification.column)}”.
+      Small groups can make up a larger share of the sample than of the full dataset.</p>
     ` : ""}
     ${sections.target?.class_scope_rows != null
       ? `<p class="sheet-note">Class counts cover ${formatCount(sections.target.class_scope_rows)} rows.</p>` : ""}
     ${filteredRows.length ? `
       <section class="adapt-strip">
         <h3>${profileTableTitle}</h3>
-        ${fullSummary ? `<p>DuckDB scanned ${formatCount(fullSummary.rows)} rows. Percentiles are estimates from that scan.</p>` : ""}
+        ${fullSummary ? `<p>Calculated from ${formatCount(fullSummary.rows)} rows. The percentiles are estimates from those same rows.</p>` : ""}
         <label for="profile-column-query">Find a column</label>
         <input type="search" class="input" id="profile-column-query" value="${escapeHtml(state.profileColumnQuery)}" />
         <div id="profile-column-results">${renderProfileTable()}</div>
@@ -1097,8 +1106,8 @@ async function renderDomain(domainKey) {
     ` : ""}
     ${fullPairs.length ? `
       <section class="adapt-strip">
-        <h3>Pearson correlations across the selected scope</h3>
-        <p>Valid pairs count rows with two finite values.</p>
+        <h3>Requested Pearson correlations</h3>
+        <p>Each valid pair is one row with a finite number in both columns. The calculation uses every valid pair in the report’s dataset or partition.</p>
         ${tableFromRows(fullPairs, "table-full-pearson")}
       </section>
     ` : ""}

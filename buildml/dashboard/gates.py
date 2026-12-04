@@ -259,9 +259,7 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
         "stages": list(GATE_STAGES),
         "groups": groups,
         "ephemeral_notice": (
-            "Marks you set here stay in this browser tab only. Refreshing the "
-            "App clears them. BuildML never saves gate judgments to the session, "
-            "history, disk, or any dataset copy."
+            "Marks stay in this browser tab until you refresh. Record any decisions you want to keep."
         ),
         "persistence": {
             "human_decisions": False,

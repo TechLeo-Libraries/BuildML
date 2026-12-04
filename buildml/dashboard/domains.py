@@ -74,7 +74,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="quality",
         title="Data quality",
-        short="Completeness, constants, identifiers",
+        short="Check for missing values, constant columns and possible identifiers.",
         icon="shield-check",
         report_keys=("quality",),
         concept_keys=("missing-data", "column-roles", "feature-schema"),
@@ -83,7 +83,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="features",
         title="Feature profiles",
-        short="Univariate shape, entropy, normality",
+        short="See how values are distributed in each column.",
         icon="bar-chart-3",
         report_keys=("univariate",),
         concept_keys=("normality-screens", "feature-scaling", "missing-data"),
@@ -92,7 +92,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="relationships",
         title="Relationships",
-        short="Correlation and mutual information",
+        short="See which features are associated with each other and with the target.",
         icon="git-branch",
         report_keys=("bivariate",),
         concept_keys=("mutual-information", "feature-importance", "leakage-boundary"),
@@ -101,7 +101,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="multivariate",
         title="Multivariate structure",
-        short="VIF, clusters, PCA summary",
+        short="Find overlapping features and see how much variation principal component analysis captures.",
         icon="layers",
         report_keys=("multivariate",),
         concept_keys=("variance-inflation", "principal-components", "feature-schema"),
@@ -110,7 +110,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="target",
         title="Target & validation",
-        short="Target screens and train/test drift",
+        short="Inspect the outcome you want to predict and compare training and test data when a split is available.",
         icon="crosshair",
         report_keys=("target", "drift"),
         concept_keys=("class-imbalance", "dataset-drift", "evaluation-partitions"),
@@ -119,7 +119,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="outliers",
         title="Outliers",
-        short="Univariate and multivariate screens",
+        short="Look for unusual values in one column and unusual combinations across columns.",
         icon="scan-search",
         report_keys=("outliers",),
         concept_keys=("diagnostic-uncertainty", "missing-data"),
@@ -128,7 +128,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
     DomainSpec(
         key="visuals",
         title="Visual evidence",
-        short="Interactive Plotly boards",
+        short="Browse the charts from this report.",
         icon="image",
         report_keys=("adaptive_plan", "figures"),
         concept_keys=("diagnostic-uncertainty", "reproducibility"),

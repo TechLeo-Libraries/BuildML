@@ -305,30 +305,30 @@ export function renderGatesView(root, data, opts = {}) {
       : `${groups.reduce((n, g) => n + g.rows.length, 0)} of ${counts.total ?? 0} gates`;
 
   root.innerHTML = `
-    <p class="lead">Review these data and modelling checks alongside the cockpit findings. Statuses reflect the available report evidence, and some checks require human judgment. This list does not cover every requirement for your project. Click a gate for its explanation and next steps.</p>
+    <p class="lead">Open a check to see what the report found and what to do next. Some checks need your judgment about the data or how you plan to use the model.</p>
     <div class="gate-notice">${escapeHtml(
       data.ephemeral_notice ||
-        "Human marks stay in this browser tab only and are discarded on refresh.",
+        "Marks stay in this browser tab until you refresh. Record any decisions you want to keep.",
     )}</div>
 
     <section class="tally-strip blueprint">
       ${corners()}
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.clear)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">settled by the frame</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">cleared by the report</div>
         <div class="kpi__note" style="margin-top:4px">${escapeHtml(data.settled_pct)} of ${escapeHtml(
           counts.answerable,
-        )} applicable gates, including those requiring human judgment.</div>
+        )} applicable checks.</div>
       </div>
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.open)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">open and measurable</div>
-        <div class="kpi__note" style="margin-top:4px">Review the evidence and the check needed to resolve each gate.</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">open checks</div>
+        <div class="kpi__note" style="margin-top:4px">More evidence or a change to the data is needed.</div>
       </div>
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.human)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">needs a human judgment</div>
-        <div class="kpi__note" style="margin-top:4px">These require context or decisions beyond this report. Record the outcome separately.</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">needs your review</div>
+        <div class="kpi__note" style="margin-top:4px">Use what you know about the data and the project.</div>
       </div>
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.na)}</div>
@@ -403,7 +403,6 @@ export function renderGatesView(root, data, opts = {}) {
                           )}">
                             ${marked ? "Clear session mark" : "Mark for this session"}
                           </button>
-                          <span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">Local toggle only — lost on refresh</span>
                         </div>`
                       : ""
                   }

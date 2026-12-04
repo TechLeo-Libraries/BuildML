@@ -93,7 +93,7 @@ function renderEntryFull(item, stage) {
       <div class="academy-entry__rail ${item.cited ? "" : "ref"}"></div>
       <div class="academy-entry__main">
         <div class="academy-entry__head">
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3>${escapeHtml(lessonTitle(item))}</h3>
           <span class="om-mono academy-stage-tag">stage ${escapeHtml(stage.n)}</span>
           ${
             item.readiness_path
@@ -176,7 +176,7 @@ function renderEntryCompact(item, stage) {
       <div class="academy-entry__rail ${item.cited ? "" : "ref"}"></div>
       <div class="academy-entry__main" style="grid-column:2 / -1">
         <div class="academy-entry__head">
-          <h3 style="font-size:16px">${escapeHtml(item.title)}</h3>
+          <h3 style="font-size:16px">${escapeHtml(lessonTitle(item))}</h3>
           <span class="om-mono academy-stage-tag">stage ${escapeHtml(stage.n)}</span>
           ${item.cited ? `<span class="om-chip om-chip-on">cited ×${escapeHtml(item.cite_count)}</span>` : `<span class="om-chip om-chip-off">reference</span>`}
           ${item.readiness_path ? `<span class="om-chip om-chip-off">readiness</span>` : ""}
@@ -220,8 +220,16 @@ function passesFilters(item, { mode, picked, needle }) {
   return terms.every((term) => blob.includes(term));
 }
 
-function chipRowHtml(chips, stageKey, expandedStages) {
-  const list = chips || [];
+function lessonTitle(item) {
+  if (item.title && item.title !== item.slug) return item.title;
+  const words = item.slug.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function chipRowHtml(stage, expandedStages) {
+  const stageKey = stage.key;
+  const list = stage.chips || [];
+  const entries = new Map((stage.entries || []).map((entry) => [entry.key, entry]));
   const expanded = expandedStages.has(stageKey);
   const shown = expanded ? list : list.slice(0, CHIP_PREVIEW);
   const rest = list.length - shown.length;
@@ -229,7 +237,7 @@ function chipRowHtml(chips, stageKey, expandedStages) {
     ${shown
       .map(
         (ch) =>
-          `<button type="button" class="om-chip ${ch.cited ? "om-chip-on" : "om-chip-off"}" data-academy-jump="${escapeHtml(ch.key)}">${escapeHtml(ch.slug)}${ch.cited ? `<span class="om-mono" style="font-size:9px;opacity:.75">×${escapeHtml(ch.count)}</span>` : ""}</button>`,
+          `<button type="button" class="om-chip ${ch.cited ? "om-chip-on" : "om-chip-off"}" data-academy-jump="${escapeHtml(ch.key)}">${escapeHtml(lessonTitle(entries.get(ch.key) || ch))}</button>`,
       )
       .join("")}
     ${
@@ -268,17 +276,13 @@ export async function renderAcademy(deps) {
   const mode = state.academyMode || "all";
   const picked = state.academyStages || [];
   const needle = q.trim().toLowerCase();
-  const engine = state.meta?.overview?.engine || "pandas";
-  const version = state.meta?.session?.version || "";
   const adapt = data.adaptivity || {};
   const openKeys = new Set(state.academyOpenKeys || []);
   const openStages = new Set(state.academyOpenStages || []);
   const chipExpand = new Set(state.academyChipExpand || []);
 
   updateChrome({
-    kicker: `${engine} ${version} · learning hub · ${data.concept_count ?? 0} lessons · ${data.catalog_count ?? "—"} catalog concepts · ${data.cited_count ?? 0} cited${
-      adapt.target ? ` · target ${adapt.target}` : ""
-    }${adapt.task ? ` · ${adapt.task}` : ""}`,
+    kicker: `${data.concept_count ?? 0} lessons`,
     title: "Concept academy",
     actionsHtml: primaryNavActions("academy"),
   });
@@ -298,11 +302,8 @@ export async function renderAcademy(deps) {
     `<button type="button" class="btn ${on ? "btn-primary" : "btn-secondary"}" data-academy-mode="${escapeHtml(key)}" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(label)}</button>`;
 
   const adaptLine = adapt.rows
-    ? `Detailed analysis used ${adapt.scope || `${adapt.rows} rows and ${adapt.columns ?? "?"} columns`}` +
-      (adapt.target ? ` · target “${adapt.target}”` : " · no target") +
-      (adapt.task ? ` · ${adapt.task}` : "") +
-      (adapt.has_mi ? " · MI available" : "") +
-      (adapt.has_vif ? " · VIF available" : "")
+    ? `Detailed analysis used ${adapt.scope || `${adapt.rows} rows and ${adapt.columns ?? "?"} columns`}.` +
+      (adapt.target ? ` The target is “${adapt.target}”.` : "")
     : data.curriculum_note || "";
 
   const readinessN = data.readiness_count ?? "—";
@@ -312,14 +313,14 @@ export async function renderAcademy(deps) {
   main().innerHTML = `
     <div class="academy-toolbar">
       <div class="academy-toolbar__row">
-        <input class="input om-mono" id="academy-search" type="search" placeholder="Search all lessons — a statistic, a pitfall, a column name, a domain" value="${escapeHtml(q)}" style="font-size:12.5px;width:100%" />
+        <input class="input om-mono" id="academy-search" type="search" aria-label="Search lessons" placeholder="Search lessons by topic or column" value="${escapeHtml(q)}" style="font-size:12.5px;width:100%" />
         <div class="academy-toolbar__modes">
           ${modeBtn("all", `All ${data.concept_count ?? 0}`, mode === "all")}
-          ${modeBtn("readiness", `Readiness ${readinessN}`, mode === "readiness")}
-          ${modeBtn("catalog", `Catalog ${catalogN}`, mode === "catalog")}
-          ${modeBtn("domain", `Domain ${domainN}`, mode === "domain")}
-          ${modeBtn("cited", `Cited ${data.cited_count ?? 0}`, mode === "cited")}
-          ${modeBtn("ref", `Reference ${(data.concept_count ?? 0) - (data.cited_count ?? 0)}`, mode === "ref")}
+          ${modeBtn("readiness", `Readiness checks ${readinessN}`, mode === "readiness")}
+          ${modeBtn("catalog", `BuildML concepts ${catalogN}`, mode === "catalog")}
+          ${modeBtn("domain", `Domain topics ${domainN}`, mode === "domain")}
+          ${modeBtn("cited", `From findings ${data.cited_count ?? 0}`, mode === "cited")}
+          ${modeBtn("ref", `Background ${(data.concept_count ?? 0) - (data.cited_count ?? 0)}`, mode === "ref")}
         </div>
         <div style="display:flex;gap:var(--space-3);align-items:baseline">
           <span class="om-mono" style="font-size:11px;color:var(--color-neutral-700);white-space:nowrap">${
@@ -341,8 +342,8 @@ export async function renderAcademy(deps) {
             .join("")}
         </div>
         <div class="academy-legend">
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-on">cited</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">linked from a finding</span></span>
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-off">reference</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">background reading</span></span>
+          <span class="om-chip om-chip-on">Linked from a finding</span>
+          <span class="om-chip om-chip-off">Background reading</span>
         </div>
       </div>
       <p class="academy-adapt om-mono">${escapeHtml(adaptLine)}</p>
@@ -352,7 +353,6 @@ export async function renderAcademy(deps) {
       ${corners()}
       <div class="academy-index__head">
         <span class="om-mono om-kick" style="letter-spacing:.14em">Contents</span>
-        <span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">every chip is a full lesson — filled = cited, outlined = reference · click to open</span>
       </div>
       ${(data.stages || [])
         .map(
@@ -363,11 +363,10 @@ export async function renderAcademy(deps) {
               <span class="om-mono" style="font-size:26px;line-height:1;color:var(--color-accent);letter-spacing:-0.02em">${escapeHtml(stage.n)}</span>
               <span style="font-family:var(--font-heading);font-size:17px;letter-spacing:.04em;text-transform:uppercase">${escapeHtml(stage.label)}</span>
             </div>
-            <div class="om-mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:4px">${escapeHtml(stage.count_label)}</div>
             <div style="font-size:11.5px;line-height:1.45;color:var(--color-neutral-700);margin-top:6px;max-width:26ch">${escapeHtml(stage.blurb)}</div>
           </div>
           <div class="academy-index__chips">
-            ${chipRowHtml(stage.chips, stage.key, chipExpand)}
+            ${chipRowHtml(stage, chipExpand)}
           </div>
         </div>`,
         )
