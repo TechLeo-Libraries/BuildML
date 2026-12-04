@@ -20,7 +20,9 @@ from buildml.dashboard.academy_curriculum import (
     readiness_slugs,
 )
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
+from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
+from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
     EXAMPLE_ADAPTATIONS,
     EXAMPLE_EXTRAS,
@@ -36,6 +38,8 @@ from buildml.dashboard.gates import (
 )
 from buildml.dashboard.serialize import json_safe
 from buildml.explain.concepts import CONCEPT_NOTES
+
+REVIEWED_LESSONS = {**FRAMING_LESSONS, **QUALITY_LESSONS}
 
 
 def academy_stages() -> list[dict[str, Any]]:
@@ -188,8 +192,11 @@ def _build_curriculum_entry(
     pitfalls = _safe_list(lesson.pitfalls, ctx)
     what_to_change = _safe_list(lesson.what_to_change, ctx)
     why = list(lesson.why) or list(note["why_it_matters"][:4])
-    quick_intro, quick_code = QUICK_EXAMPLES.get(lesson.slug, ("", ""))
-    guide = LESSON_GUIDES.get(lesson.slug)
+    reviewed = REVIEWED_LESSONS.get(lesson.slug)
+    quick_intro, quick_code = reviewed.quick_example if reviewed else QUICK_EXAMPLES.get(lesson.slug, ("", ""))
+    guide = reviewed.guide if reviewed else LESSON_GUIDES.get(lesson.slug)
+    equations = (reviewed.equations if reviewed else ()) or LESSON_EQUATIONS.get(lesson.slug, ())
+    worked_equations = reviewed.worked_equations if reviewed else WORKED_EQUATIONS.get(lesson.slug, ())
 
     if not session_line and cite_count:
         session_line = (
@@ -253,8 +260,8 @@ def _build_curriculum_entry(
             "why_it_matters": why,
             "calculation": {
                 "formula": lesson.formula,
-                "equations": json_safe(LESSON_EQUATIONS.get(lesson.slug, ())),
-                "steps": json_safe(WORKED_EQUATIONS.get(lesson.slug, ())),
+                "equations": json_safe(equations),
+                "steps": json_safe(worked_equations),
                 "walkthrough": calculation,
             },
             "guide": json_safe(guide),

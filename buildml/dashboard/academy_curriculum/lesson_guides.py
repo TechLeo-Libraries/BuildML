@@ -2,25 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
-
-
-class LessonGuide(TypedDict):
-    question: str
-    meaning: tuple[str, ...]
-    case_title: str
-    case: str
-    columns: tuple[str, ...]
-    rows: tuple[tuple[str, ...], ...]
-    takeaway: str
-    walkthrough: tuple[tuple[str, str], ...]
-    why: tuple[str, ...]
-    read: tuple[tuple[str, str], ...]
-    technical: tuple[str, ...]
-    adapt: tuple[tuple[str, str], ...]
-    pitfalls: tuple[tuple[str, str], ...]
-    exercise: tuple[str, str]
-
+from buildml.dashboard.academy_curriculum.teaching import LessonGuide
 
 LESSON_GUIDES: dict[str, LessonGuide] = {
     "missing-data": {

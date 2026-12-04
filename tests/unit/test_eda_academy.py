@@ -400,7 +400,10 @@ def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> 
         "target-encoding": ("Smoothed rate: 27.3%",),
         "residual-diagnostics": ("Overall: 0", "North: 2, South: -2", "RMSE: 2"),
     }
-    assert {key for key, item in items.items() if item["sections"].get("guide")} == expected.keys()
+    from buildml.dashboard.academy import REVIEWED_LESSONS
+
+    assert expected.keys().isdisjoint(REVIEWED_LESSONS)
+    assert {key for key, item in items.items() if item["sections"].get("guide")} == expected.keys() | REVIEWED_LESSONS.keys()
     for key, output in expected.items():
         item = items[key]
         guide = item["sections"]["guide"]
@@ -411,6 +414,57 @@ def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> 
         assert 0 < len(step_equations) <= len(guide["walkthrough"]), key
         assert any(step_equations), key
         code = item["sections"]["worked_example"]["quick_code"]
+        exec(compile(code, key, "exec"), {})
+        actual = capsys.readouterr().out
+        assert all(value in actual for value in output), (key, actual)
+
+
+def test_framing_and_quality_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
+    from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(item["sections"]["guide"] for item in items.values() if item["stage"] in (0, 1))
+
+    expected = {
+        "population-and-sampling-frame": ("Coverage: 80%", "Response: 50%", "respondents: 75%"),
+        "problem-framing": ("Current: 20%", "Model: 35%"),
+        "provenance-and-lineage": ("Same content: False", "Rows removed: 6"),
+        "sensitive-attributes": ("A: 40%", "B: 30%", "Audit coverage: 90%"),
+        "target-definition": ("A positive", "B negative", "C unresolved", "D positive"),
+        "unit-of-analysis": ("Visits: 30.0%", "Customers: 66.7%"),
+        "dry-run-plans": ("Available: False", "Has a blocked reason: True"),
+        "engine-choice": ("127 columns: 152.4 MB", "7 columns: 8.4 MB"),
+        "feature-schema": ("Pressure in kPa: 110.0", "Missing: ['recent_faults']"),
+        "explain-learning-levels": ("Cross-validation fits a fresh model", "cv_strategy"),
+        "column-roles": ("Inputs: ['vibration']",),
+        "cross-field-consistency": ("Failed: 1/2", "Unresolved: 1"),
+        "datetime-parsing": ("Elapsed: 60 minutes",),
+        "dtypes-and-storage": ("Text keys: 2", "Numeric keys: 1"),
+        "measurement-units-and-ranges": ("10 Celsius, alert False", "20 Celsius, alert True"),
+        "categorical-encoding": ("'x0_email', 'x0_phone'", "[[1.0, 0.0], [0.0, 0.0]]"),
+        "high-cardinality": ("Columns: 8016", "Dense MB: 641.3"),
+        "nested-and-multivalued": ("Memberships: 1/4", "Orders: 1/3"),
+        "precision-and-heaping": ("Form: 4/4", "Device: 2/4"),
+        "text-hygiene": ("Raw: 3", "Cleaned: 2"),
+        "anomaly-eda-boundary": ("Frozen: 35, flags 3", "Pooled: 55.5, flags 0"),
+        "custom-transforms": ("Stored center: 15", "Transformed: [15, 25]"),
+        "feature-binning": ("14 short", "15 medium", "29 medium", "30 long", "65 long"),
+        "encoding-imputation-scaling": ("Transformed: 3.67",),
+        "normality-screens": ("A: mean 0, zeros 1", "B: mean 0, zeros 3"),
+        "outlier-handling": ("Keep: 40.5", "Cap: 20.5", "Drop: 14"),
+        "text-features": ("'alarm', 'pump', 'seal'", "[[0, 1, 0], [0, 0, 0]]"),
+    }
+    assert FRAMING_LESSONS.keys().isdisjoint(QUALITY_LESSONS)
+    assert expected.keys() == FRAMING_LESSONS.keys() | QUALITY_LESSONS.keys()
+    for key, output in expected.items():
+        item = items[key]
+        sections = item["sections"]
+        guide = sections["guide"]
+        assert guide["case_title"] in item["search"]
+        assert all(len(record) == len(guide["columns"]) for record in guide["rows"]), key
+        assert len(sections["calculation"]["steps"]) <= len(guide["walkthrough"]), key
+        code = sections["worked_example"]["quick_code"]
         exec(compile(code, key, "exec"), {})
         actual = capsys.readouterr().out
         assert all(value in actual for value in output), (key, actual)
