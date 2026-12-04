@@ -29,6 +29,7 @@ from buildml.dashboard.academy_curriculum.readiness_cases import (
     QUICK_EXAMPLES,
     READINESS_CASES,
 )
+from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
 from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
 from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gates import (
@@ -39,7 +40,7 @@ from buildml.dashboard.gates import (
 from buildml.dashboard.serialize import json_safe
 from buildml.explain.concepts import CONCEPT_NOTES
 
-REVIEWED_LESSONS = {**FRAMING_LESSONS, **QUALITY_LESSONS}
+REVIEWED_LESSONS = {**FRAMING_LESSONS, **QUALITY_LESSONS, **VALIDATION_LESSONS}
 
 
 def academy_stages() -> list[dict[str, Any]]:

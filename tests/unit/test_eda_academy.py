@@ -468,3 +468,38 @@ def test_framing_and_quality_lessons_use_their_worked_cases(capsys) -> None:
         exec(compile(code, key, "exec"), {})
         actual = capsys.readouterr().out
         assert all(value in actual for value in output), (key, actual)
+
+
+def test_validation_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(item["sections"]["guide"] for item in items.values() if item["stage"] == 3)
+    expected = {
+        "batch-leakage": ("Unexpected IDs: []", "Unexpected IDs: [6, 7]"),
+        "diagnostic-uncertainty": ("All: 2.0%", "Without A: 0.5%"),
+        "evaluation-partitions": ("Chosen: B", "Validation: 80%", "Test: 55%"),
+        "group-structure": ("Shared devices: ['B', 'C']", "Shared devices: []"),
+        "multiple-comparisons": ("Flagged: [0.004, 0.02]",),
+        "nested-validation": ("Outer accuracy: 21/30 = 70%",),
+        "pipeline-order": ("A 1 None", "A 2 4", "A 3 6", "B 1 None", "B 2 11"),
+        "shift-taxonomy": ("Later mix: 32 faults, 32%",),
+        "stratification": ("Test positives: 1/20",),
+        "temporal-structure": ("1 8 train", "4 11 window open", "12 19 future evaluation"),
+        "reproducibility": ("Holdout IDs: ['A', 'C']", "Holdout IDs: ['D', 'B']"),
+        "checkpoint-integrity": ("Full split: True", "Data-only split: False"),
+        "operation-history": ("Preview kept count: True", "Split is recorded: True"),
+        "leakage-boundary": ("Training choice: A", "Pooled choice: B"),
+    }
+    assert expected.keys() == VALIDATION_LESSONS.keys()
+    for key, output in expected.items():
+        item = items[key]
+        sections = item["sections"]
+        guide = sections["guide"]
+        assert guide["case_title"] in item["search"]
+        assert all(len(record) == len(guide["columns"]) for record in guide["rows"]), key
+        assert len(sections["calculation"]["steps"]) <= len(guide["walkthrough"]), key
+        code = sections["worked_example"]["quick_code"]
+        exec(compile(code, key, "exec"), {})
+        actual = capsys.readouterr().out
+        assert all(value in actual for value in output), (key, actual)
