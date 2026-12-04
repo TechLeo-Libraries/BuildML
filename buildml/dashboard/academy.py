@@ -27,6 +27,7 @@ from buildml.dashboard.academy_curriculum.readiness_cases import (
     QUICK_EXAMPLES,
     READINESS_CASES,
 )
+from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
 from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gates import (
     CONCEPT_ALIASES,
@@ -253,6 +254,7 @@ def _build_curriculum_entry(
             "calculation": {
                 "formula": lesson.formula,
                 "equations": json_safe(LESSON_EQUATIONS.get(lesson.slug, ())),
+                "steps": json_safe(WORKED_EQUATIONS.get(lesson.slug, ())),
                 "walkthrough": calculation,
             },
             "guide": json_safe(guide),

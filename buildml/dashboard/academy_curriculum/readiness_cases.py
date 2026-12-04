@@ -390,6 +390,67 @@ held_out_readings = [30]
 print(f"Training median: {median(train_readings):g}")
 print(f"Pooled median: {median(train_readings + held_out_readings):g}")""",
     ),
+    "missingness-mechanisms": (
+        "Compute a missing rate from readings that were expected. This prints 10% for morning and 30% for afternoon.",
+        """expected = {"Morning": 100, "Afternoon": 100}
+missing = {"Morning": 10, "Afternoon": 30}
+
+for shift in expected:
+    print(f"{shift}: {missing[shift] / expected[shift]:.0%}")""",
+    ),
+    "constant-and-near-constant": (
+        "Count missing values as their own level. Gear flag and Sensor both have a 96% dominant rate.",
+        """import pandas as pd
+
+runs = pd.DataFrame({
+    "Gear flag": ["Off"] * 96 + ["On"] * 4,
+    "Sensor": [None] * 96 + [2.0, 3.0, 4.0, 5.0],
+})
+for name in runs:
+    rates = runs[name].value_counts(normalize=True, dropna=False)
+    print(f"{name}: {rates.iloc[0]:.0%}")""",
+    ),
+    "feature-scaling": (
+        "Fit on the two training readings, then transform 130 without refitting. The result is 3.0.",
+        """from sklearn.preprocessing import StandardScaler
+
+training_pressure = [[90], [110]]
+scaler = StandardScaler().fit(training_pressure)
+new_pressure = scaler.transform([[130]])
+print(new_pressure[0, 0])""",
+    ),
+    "dataset-drift": (
+        "Use the two sets of readings from the table. The means are both zero and the KS statistic is 0.20.",
+        """from statistics import mean
+from scipy.stats import ks_2samp
+
+training = [-1] * 25 + [0] * 50 + [1] * 25
+later = [-1] * 45 + [0] * 10 + [1] * 45
+print(f"Means: {mean(training):g}, {mean(later):g}")
+print(f"KS distance: {ks_2samp(training, later).statistic:.2f}")""",
+    ),
+    "target-encoding": (
+        "Estimate the rate for a future row from the small supplier. The full training mapping gives 27.3%.",
+        """prior = 20 / 100
+strength = 10
+category_rows = 1
+category_positives = 1
+
+encoded = (category_positives + strength * prior) / (category_rows + strength)
+print(f"Smoothed rate: {encoded:.1%}")""",
+    ),
+    "residual-diagnostics": (
+        "Compare the mean error overall and by region, then check its size. The means are 0, 2 and −2. RMSE is 2.",
+        """from math import sqrt
+from statistics import mean
+
+observed = [8, 10, 12, 14]
+predicted = [6, 8, 14, 16]
+residuals = [actual - estimate for actual, estimate in zip(observed, predicted)]
+print(f"Overall: {mean(residuals):g}")
+print(f"North: {mean(residuals[:2]):g}, South: {mean(residuals[2:]):g}")
+print(f"RMSE: {sqrt(mean(error ** 2 for error in residuals)):g}")""",
+    ),
 }
 
 EXAMPLE_ADAPTATIONS: dict[str, tuple[str, ...]] = {

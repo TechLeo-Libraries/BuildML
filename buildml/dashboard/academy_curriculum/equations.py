@@ -143,6 +143,57 @@ BRIER = equation(
 
 
 LESSON_EQUATIONS = {
+    "column-roles": (
+        equation(
+            "Feature columns",
+            "From the set of columns, choose those whose role is feature.",
+            "F",
+            "=",
+            "{",
+            "c",
+            "∈",
+            "C",
+            ":",
+            "r",
+            parens("c"),
+            "=",
+            word("feature"),
+            "}",
+        ),
+    ),
+    "missingness-mechanisms": (
+        equation(
+            "Missing rate in a group",
+            "Divide its missing readings by its expected readings.",
+            sub("p", "g"),
+            "=",
+            fraction(sub("n", word("missing in group")), sub("n", word("expected in group"))),
+        ),
+    ),
+    "target-encoding": (
+        equation(
+            "Smoothed category rate",
+            "For category c, add its positive count to the smoothing weight times the training positive rate. Divide by its count plus the smoothing weight.",
+            sub("p", "c"),
+            "=",
+            fraction(
+                row(sub("a", "c"), "+", "α", "×", sub("p", word("train"))),
+                row(sub("n", "c"), "+", "α"),
+            ),
+        ),
+    ),
+    "dataset-drift": (
+        equation(
+            "Two-sample Kolmogorov–Smirnov statistic",
+            "The largest absolute difference between the training and comparison cumulative shares over all thresholds.",
+            "D",
+            "=",
+            ("under", "max", "x"),
+            absolute(
+                row(sub("F", word("train")), parens("x"), "−", sub("F", word("later")), parens("x"))
+            ),
+        ),
+    ),
     "unit-of-analysis": (
         equation(
             "Uniqueness check",
@@ -460,6 +511,24 @@ LESSON_EQUATIONS = {
 # The full notes have their own scope. Keep their explanations when an Academy
 # lesson links to a wider concept, and typeset only that note's own equations.
 _NOTE_FORMAL_TEXT = {
+    "mutual-information": (
+        "Independent variables have zero population mutual information. Estimates depend on encoding, estimator "
+        "settings and sample size. Compare rankings across compatible inputs and validate with held-out data."
+    ),
+    "feature-scaling": (
+        "Standard scaling centers and scales each feature using estimates from training data. Min–max scaling also "
+        "uses training statistics. Apply the saved transform unchanged to validation and new observations."
+    ),
+    "target-encoding": (
+        "Estimate a category's positive rate from the training labels and shrink it toward the training prior. "
+        "Each training fold uses a mapping learned without its rows. Held-out or future observations use the mapping "
+        "from the full training set. Categories with no observations use the relevant training prior."
+    ),
+    "dataset-drift": (
+        "For numeric inputs compare the shapes of the empirical distributions. Categorical drift can be measured "
+        "with Jensen–Shannon divergence. A change in the inputs can be measured before labels arrive. "
+        "Evaluation on labelled observations is needed to measure a change in prediction errors."
+    ),
     "group-disparity": (
         "BuildML finds the range of the defined group values for each rate. The selection ratio uses "
         "the lowest and highest selection rates. A group needs the relevant outcome class for recall "
@@ -509,6 +578,10 @@ _NOTE_FORMAL_TEXT = {
 }
 
 _NOTE_EQUATIONS = {
+    "mutual-information": LESSON_EQUATIONS["mutual-information"],
+    "feature-scaling": LESSON_EQUATIONS["feature-scaling"],
+    "target-encoding": LESSON_EQUATIONS["target-encoding"],
+    "dataset-drift": LESSON_EQUATIONS["dataset-drift"],
     "group-disparity": LESSON_EQUATIONS["group-disparity"],
     "probability-calibration": LESSON_EQUATIONS["calibration"],
     "variance-inflation": LESSON_EQUATIONS["variance-inflation"],
@@ -560,8 +633,219 @@ _NOTE_EQUATIONS = {
 }
 
 
+# Notation for full notes whose explanations combine several mathematical ideas.
+_EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
+    "categorical-encoding": {
+        "text": "One-hot encoding uses the vocabulary learned from training. Dropping one level is a modelling choice. Ordinal encoding assigns integers in a declared order. Decide how to handle values absent from the training vocabulary.",
+        "equations": (
+            equation(
+                "One-hot indicator",
+                "The indicator is one when the input equals the category and zero otherwise.",
+                sub("z", "v"),
+                "=",
+                "𝟙",
+                "[",
+                "x",
+                "=",
+                "v",
+                "]",
+            ),
+        ),
+    },
+    "model-selection": {
+        "text": "Compare candidates using the same validation design and scoring rule. If the score is a loss, choose the lower value. Using the final test during selection biases the reported result. An outer holdout or nested validation estimates the performance of the selection procedure.",
+        "equations": (
+            equation(
+                "Choose the highest validation score",
+                "Find the candidate index m that maximizes the score measured on validation data.",
+                sup("m", "∗"),
+                "=",
+                ("under", "argmax", "m"),
+                "S",
+                parens(sub("f", "m"), ",", sub("D", word("validation"))),
+            ),
+        ),
+    },
+    "feature-importance": {
+        "text": "Measure the score before and after shuffling a feature on the same evaluation rows. Use a metric oriented so that higher is better. A large drop means the fitted model relies on the feature for that score. Related features can share predictive information, so shuffling one may have little effect.",
+        "equations": (
+            equation(
+                "Drop in score after permutation",
+                "Subtract the score after shuffling feature j from the original score.",
+                sub("Δ", "j"),
+                "=",
+                "S",
+                parens("f", ",", "D"),
+                "−",
+                "S",
+                parens("f", ",", sub("D", word("j shuffled"))),
+            ),
+        ),
+    },
+    "feature-binning": {
+        "text": "Fit the edges on training data and use them unchanged on held-out data. The expression below uses left-closed intervals. Check the interval convention for the actual transformer and define how new extremes and missing values are handled.",
+        "equations": (
+            equation(
+                "Assign a value to bin i",
+                "The value is at or above the left edge and below the next edge.",
+                sub("e", "i"),
+                "≤",
+                "x",
+                "<",
+                sub("e", row("i", "+", "1")),
+            ),
+        ),
+    },
+    "thresholds": {
+        "text": "Use validation data to choose a threshold for the costs, capacity or error rates that matter. Changing the threshold changes the decisions while keeping the ranking scores fixed. Assess the locked operating point on an independent test.",
+        "equations": LESSON_EQUATIONS["thresholds-and-costs"],
+    },
+    "decision-operating-point": {
+        "text": "On validation data, price each missed positive and false alarm, and subtract the benefits of correct decisions when you have estimates for them. Apply any capacity or service constraints before comparing feasible thresholds.",
+        "equations": (
+            equation(
+                "Net cost at threshold t",
+                "Add false positive and false negative costs, then subtract the benefits of true positives and true negatives.",
+                "C",
+                parens("t"),
+                "=",
+                sub("c", "FP"),
+                "×",
+                "FP",
+                parens("t"),
+                "+",
+                sub("c", "FN"),
+                "×",
+                "FN",
+                parens("t"),
+                "−",
+                sub("b", "TP"),
+                "×",
+                "TP",
+                parens("t"),
+                "−",
+                sub("b", "TN"),
+                "×",
+                "TN",
+                parens("t"),
+            ),
+        ),
+    },
+    "decision-cost-matrix": {
+        "text": "For each action, take its cost in every outcome and weight each cost by the predicted outcome probability. Choose the action with the lowest expected cost. The calculation relies on calibrated probabilities and costs that match the situation where the model is used.",
+        "equations": (
+            equation(
+                "Minimum expected-cost action",
+                "Choose the action that minimizes the sum of each outcome's probability times the cost of that action for that outcome.",
+                sup("a", "∗"),
+                parens("x"),
+                "=",
+                ("under", "argmin", "a"),
+                ("under", "∑", "y"),
+                "P",
+                parens("Y", "=", "y", "|", "x"),
+                sub("C", row("y", ",", "a")),
+            ),
+        ),
+    },
+    "probabilistic-split-conformal": {
+        "text": "Sort the calibration scores and choose the score at the computed rank. If the rank exceeds the calibration count, BuildML requires more calibration rows or a larger miscoverage level for a finite cutoff. With absolute residual scores, add and subtract the cutoff around a prediction. For classification, compare each class's nonconformity score with the same cutoff.",
+        "equations": (
+            equation(
+                "Calibration rank",
+                "Round up the calibration count plus one, multiplied by the intended coverage.",
+                "k",
+                "=",
+                "⌈",
+                parens("n", "+", "1"),
+                parens("1", "−", "α"),
+                "⌉",
+            ),
+            equation(
+                "Classification set membership",
+                "Include the class when one minus its predicted probability is at most the cutoff.",
+                "1",
+                "−",
+                "p",
+                parens("y"),
+                "≤",
+                hat("q"),
+            ),
+        ),
+    },
+    "forecast-metric-limits": {
+        "text": "MAE and RMSE use the units of the outcome. RMSE gives larger misses more influence. A percentage error uses the observed value as its denominator, so values near zero can dominate. If you exclude near-zero observations, report the rule and the number of excluded points.",
+        "equations": (
+            equation(
+                "Mean absolute error",
+                "Average the absolute prediction errors.",
+                "MAE",
+                "=",
+                fraction("1", "n"),
+                ("under", "∑", "i"),
+                absolute(row(sub("y", "i"), "−", hat(sub("y", "i")))),
+            ),
+            equation(
+                "Root mean squared error",
+                "Take the square root of the mean squared prediction error.",
+                "RMSE",
+                "=",
+                root(
+                    row(
+                        fraction("1", "n"),
+                        ("under", "∑", "i"),
+                        sup(parens(sub("y", "i"), "−", hat(sub("y", "i"))), "2"),
+                    )
+                ),
+            ),
+            equation(
+                "Absolute percentage error for one row",
+                "Divide the absolute error by the absolute observed value and multiply by one hundred percent.",
+                sub("APE", "i"),
+                "=",
+                fraction(
+                    absolute(row(sub("y", "i"), "−", hat(sub("y", "i")))), absolute(sub("y", "i"))
+                ),
+                "×",
+                "100%",
+            ),
+        ),
+    },
+    "anomaly-threshold-alert-rate": {
+        "text": "For a contamination setting, use an upper quantile of training anomaly scores. A larger score means a more unusual observation. Score ties can change how many rows cross the threshold. Other policies can use a fixed score or the fitted detector's decision boundary.",
+        "equations": (
+            equation(
+                "Threshold for a contamination fraction c",
+                "Use the training score quantile at one minus the chosen contamination fraction.",
+                "τ",
+                "≈",
+                sub("Q", row("1", "−", "c")),
+                parens(sub("s", word("train"))),
+            ),
+        ),
+    },
+    "online-drift-disclose": {
+        "text": "Compare each incoming chunk's feature mean with the initial reference. Use a small positive floor in the denominator for near-zero reference means. Inspect the feature and its context after a flag, because the comparison only measures a change in the mean.",
+        "equations": (
+            equation(
+                "Relative shift in the feature mean",
+                "Flag when the absolute change divided by the larger of the absolute initial mean and epsilon is at least one half.",
+                fraction(
+                    absolute(row(sub("μ", word("chunk")), "−", sub("μ", word("initial")))),
+                    row(word("max"), parens(absolute(sub("μ", word("initial"))), ",", "ε")),
+                ),
+                "≥",
+                "0.5",
+            ),
+        ),
+    },
+}
+
+
 def note_notation(key: str | None) -> NoteNotation | None:
     """Return a note's display notation without changing its text API."""
+    if key is not None and key in _EXTRA_NOTE_NOTATION:
+        return _EXTRA_NOTE_NOTATION[key]
     if key is None or key not in _NOTE_FORMAL_TEXT:
         return None
     return {"text": _NOTE_FORMAL_TEXT[key], "equations": _NOTE_EQUATIONS[key]}

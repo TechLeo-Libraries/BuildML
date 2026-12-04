@@ -1316,4 +1316,497 @@ LESSON_GUIDES: dict[str, LessonGuide] = {
             "Yes. The absolute value still determines wear at these five settings. It loses the sign of the setting, which the wear rule did not use. Check whether that is true for your real equipment before collapsing both sides.",
         ),
     },
+    "missingness-mechanisms": {
+        "question": "What makes a reading go missing?",
+        "meaning": (
+            "Counting blanks tells you where to investigate. A missingness mechanism describes what determines whether a value is observed. The same 20% missing rate could come from a random equipment outage, a collection policy, or an instrument that fails on extreme values.",
+            "Start with the records you have about the collection process. A visible association can narrow the possibilities. Distinguishing a process driven by observed information from one driven by the missing readings usually takes additional evidence.",
+        ),
+        "case_title": "A sensor problem that follows the shift",
+        "case": "One pressure reading was expected for each of 200 production runs. The shift is recorded for every run. The afternoon shift has two instruments, and failures appear more often on the older one.",
+        "columns": ("Shift", "Expected readings", "Missing", "Missing rate"),
+        "rows": (
+            ("Morning", "100", "10", "10%"),
+            ("Afternoon", "100", "30", "30%"),
+            ("All runs", "200", "40", "20%"),
+        ),
+        "takeaway": "The shift difference is real in this extract. Check instrument logs and pressure ranges before treating the recorded shift as a complete explanation.",
+        "walkthrough": (
+            (
+                "Use records that should have a value",
+                "There were 100 opportunities to record pressure in each shift. The two missing rates are 10% and 30%. Runs on which no reading was scheduled need a separate count.",
+            ),
+            (
+                "Compare the shifts",
+                "The afternoon rate is three times the morning rate and twenty percentage points higher. The overall 20% would hide that concentration.",
+            ),
+            (
+                "Look for evidence outside the column",
+                "If the older instrument misses readings only because of documented offline periods, the time and instrument fields could explain the gaps. If it cuts out on extreme unrecorded pressure, the missing pressure itself is relevant. These cases can produce the same rates.",
+            ),
+        ),
+        "why": (
+            "Dropping runs with missing pressure changes which shifts and instruments contribute to a summary. A filled table can still understate extreme pressure if the instrument often fails at those extremes.",
+            "A downstream model and a statistical report need different checks. A model can be compared on later runs with similar gaps. A report estimating the average pressure needs a sensitivity analysis for plausible values among the missing runs.",
+        ),
+        "read": (
+            (
+                "Locate the eligible population",
+                "Exclude structurally inapplicable records from the expected count. Compare rates by instrument, period and other fields recorded even when pressure is missing.",
+            ),
+            (
+                "Ask what the evidence rules out",
+                "A reproducible shift association casts doubt on complete randomness. It cannot establish whether pressure still affects missingness within shifts.",
+            ),
+            (
+                "Track what may change later",
+                "Inspect a later shift or a replacement instrument. A missingness indicator that helped on old equipment may carry a different meaning after replacement.",
+            ),
+        ),
+        "technical": (
+            "Under missing completely at random, the probability of observation does not depend on observed or unobserved data. Under missing at random, it can depend on observed data, and within that observed context it does not depend on the missing values. If missing values still affect observation within those groups, the mechanism is missing not at random.",
+            "These conditions describe a probability model. Failure to find an association in a small sample is weak evidence for complete randomness. Missing-not-at-random sensitivity analyses can compare plausible shifted values or scenario-specific distributions for missing records. State the assumptions behind each scenario.",
+        ),
+        "adapt": (
+            (
+                "Find a usable denominator",
+                "Confirm when the question or measurement applies and count every expected attempt.",
+            ),
+            (
+                "Gather outside evidence",
+                "Use logs, equipment metadata, follow-up records or a double-measured subset to check the likely causes.",
+            ),
+            (
+                "Test defensible alternatives",
+                "Compare a simple fill, a context-specific rule and a plausible sensitivity scenario. Fit any learned fill rule on training data before running the comparison.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Treating observed association as proof of a mechanism",
+                "It shows a pattern worth investigating. A missing value cannot show you why it is missing.",
+            ),
+            (
+                "Using a label-dependent fill in production",
+                "If the outcome is unavailable at prediction time, build the rule from fields that are available then.",
+            ),
+        ),
+        "exercise": (
+            "A shadow instrument shows consecutive failures only above a specific pressure. Does conditioning on shift alone solve the problem?",
+            "No. Within a shift, high pressure still predicts the chance of a missing reading. Use the shadow measurements and engineering limits to design a sensitivity analysis or repair the source.",
+        ),
+    },
+    "constant-and-near-constant": {
+        "question": "Is the rare value useless or the event you need?",
+        "meaning": (
+            "A constant column has one value in the population checked. A near-constant column has a very common value with a small remainder. The first gives a model no variation in that population. The second can contain a small but important set of cases.",
+            "BuildML's 95% screen is a prompt to examine a column. Check how much of the rate comes from missing values and whether the feature or its remainder is available when a decision is made.",
+        ),
+        "case_title": "Two columns with a dominant-value rate of 96%",
+        "case": "There are 100 training runs. A manual gear flag is off for 96 runs and on for four. A sensor field is missing for 96 runs, and the four observed readings are distinct.",
+        "columns": ("Column", "Most frequent level", "Count at that level", "Other values"),
+        "rows": (
+            ("Gear flag", "Off", "96", "4 on"),
+            ("Sensor", "Missing", "96", "4 distinct readings"),
+            ("Plant", "North", "100", "None"),
+        ),
+        "takeaway": "The flag and sensor both meet the screen. Review what the four gear changes represent and whether the sensor is usable with so little coverage. The plant column has no variation in this training set.",
+        "walkthrough": (
+            (
+                "Count the dominant level",
+                "Both the off value in gear flag and the missing level in sensor occur in 96 of 100 rows. Compute the dominant rate using every row checked.",
+            ),
+            (
+                "Compare the meaning of the remaining rows",
+                "Four manual gear changes can represent a real regime. Four observed sensor readings cannot establish how the measurement behaves during normal production.",
+            ),
+            (
+                "Check the training boundary",
+                "A plant field that is constant today may change at deployment. Verify the policy for unseen plants or categories before fitting a model that expects a single known level.",
+            ),
+        ),
+        "why": (
+            "Automatically dropping a dominant feature can erase a rare operational flag. Automatically keeping a highly incomplete field can make validation depend on the few rows and sites where it was collected.",
+            "In a linear model, an exactly constant numeric column duplicates the intercept up to scale. A rare binary flag can also yield unstable coefficients when there are very few flag-positive observations.",
+        ),
+        "read": (
+            (
+                "Separate variation from coverage",
+                "Report missing values and distinct observed levels next to the dominant rate. Inspect whether the most frequent level is a measured value or an absent reading.",
+            ),
+            (
+                "Inspect the remainder",
+                "Check counts and outcomes by split, site and time. Confirm that the rare level reflects a known process rather than a parser error or a sentinel code.",
+            ),
+            (
+                "Evaluate the proposed action",
+                "Compare a model with and without the variable on a split that includes representative rare events. Keep an explicit fallback for unseen levels.",
+            ),
+        ),
+        "technical": (
+            "A near-constant flag describes an empirical frequency. Treating missing as a level in this check distinguishes a mostly absent feature from a well-observed feature, even when the two dominant rates match.",
+            "A rare predictor can cause complete or quasi-complete separation in logistic regression if its rare values line up with the outcome. Examine cell counts and estimation stability. Prefer evidence across multiple independent events before interpreting the coefficient.",
+        ),
+        "adapt": (
+            (
+                "Standardize the inputs",
+                "Identify placeholders and missing values consistently with the source before calculating frequencies.",
+            ),
+            (
+                "Inspect meaningful cohorts",
+                "Compare training periods, sites and positive outcomes. Ask whether new cohorts can contain additional levels.",
+            ),
+            (
+                "Keep the rule inside training",
+                "Fit any automatic feature-removal rule on the training partition and validate the resulting pipeline on future or held-out data.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Using 95% as a universal drop rule",
+                "A rare flag may be the signal the model needs. Verify what the small remainder represents.",
+            ),
+            (
+                "Calling four observations adequate coverage",
+                "Quantities from a tiny observed subset can be badly biased. Trace the acquisition process and report the coverage.",
+            ),
+        ),
+        "exercise": (
+            "The four gear changes are the only positive fault cases in the training set. What should you inspect before fitting the flag?",
+            "Check whether the flag is set before the fault decision and whether independent future runs reproduce the relationship. Four observations can create separation or reflect a post-outcome code.",
+        ),
+    },
+    "feature-scaling": {
+        "question": "Which reference determines how large a new measurement looks?",
+        "meaning": (
+            "Standard scaling expresses a value in units of the training standard deviation around the training mean. It is useful when an optimization penalty or a distance calculation would otherwise give a large-unit feature disproportionate influence.",
+            "A standardized value of two is two training standard deviations above the training center. It says nothing by itself about how rare that value is. Rare values depend on the shape of the distribution.",
+        ),
+        "case_title": "Apply yesterday's scale to a new shift",
+        "case": "Train on pressures of 90 and 110 kilopascals. The new shift records 130. Use the population standard deviation, matching scikit-learn's StandardScaler convention.",
+        "columns": ("Partition", "Pressure", "Reference mean", "Standardized value"),
+        "rows": (
+            ("Train", "90", "100", "−1"),
+            ("Train", "110", "100", "1"),
+            ("New shift", "130", "100", "3"),
+        ),
+        "takeaway": "The new reading is three training standard deviations above the training mean. Keep that signal when you transform it. Refitting the scaler on the new shift would change the reference.",
+        "walkthrough": (
+            (
+                "Fit the center",
+                "The mean of 90 and 110 is 100. The training deviations are minus ten and plus ten.",
+            ),
+            (
+                "Fit the scale",
+                "The average of the squared training deviations is 100. Taking the square root gives a population standard deviation of 10 kilopascals.",
+            ),
+            (
+                "Transform using the saved numbers",
+                "130 is 30 above the center. Divide by the training scale of 10 to get 3. A pooled scaler would move both the center and spread.",
+            ),
+        ),
+        "why": (
+            "In a nearest-neighbour model, the largest-unit feature can dominate distance. In a penalized linear model, feature units affect how much coefficient shrinkage changes the fitted relationship.",
+            "A fixed reference keeps comparisons meaningful between shifts. If a population moves after training, unusually large standardized values can help reveal that change.",
+        ),
+        "read": (
+            (
+                "Check the reference population",
+                "Verify that scaling was fitted in the training partition used by the model or inside the relevant fold.",
+            ),
+            (
+                "Check variance and units",
+                "A constant feature has no spread to divide by. Confirm the transformer's handling of zero variance and whether the raw unit was ever consistent.",
+            ),
+            (
+                "Interpret large magnitudes with the distribution",
+                "Compare with a plot of training values. Heavy tails, skew and outliers can make the distance from the mean a poor indicator of rarity.",
+            ),
+        ),
+        "technical": (
+            "StandardScaler uses the population variance convention, dividing by the number of training observations. A sample standard deviation with the degrees-of-freedom adjustment would give a different scale here because the training set has only two values.",
+            "Median and interquartile range can provide a more robust reference when a few extreme values dominate the mean and variance. Centering sparse matrices can make them dense. If you use sparse input, check whether the scaler can preserve sparsity with centering disabled.",
+        ),
+        "adapt": (
+            (
+                "Choose columns deliberately",
+                "Scale real numeric inputs to a model that benefits from it. Keep arbitrary identifiers out of distance calculations.",
+            ),
+            (
+                "Keep the reference with the model",
+                "Persist the fitted preprocessing pipeline and apply it unchanged on validation and new data.",
+            ),
+            (
+                "Check preprocessing stability",
+                "Compare centers and scales across training folds. If the spread is unstable, consider a robust scale or inspect outlier contamination upstream.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Scaling the test set separately",
+                "This changes the meaning of its values relative to the input the model saw during fitting.",
+            ),
+            (
+                "Using a standardized value as a percentile",
+                "Convert to a percentile only with a justified distribution model or an empirical reference.",
+            ),
+        ),
+        "exercise": (
+            "A new shift starts returning 130 on every run. What standardized value will those rows receive?",
+            "They each receive 3 under the original fitted scaler. The fixed reference exposes the shift. Fitting a fresh scaler on those rows would hide the center change from the original comparison.",
+        ),
+    },
+    "dataset-drift": {
+        "question": "Can two partitions have the same average and very different distributions?",
+        "meaning": (
+            "Drift is a change in the distribution of what you observe across a reference period and a comparison period. Compare both distribution shape and data coverage. A mean can remain the same as extreme readings become much more frequent.",
+            "An input distribution can change even when the model continues to work. To assess performance, collect outcomes from the comparison population and examine actual errors as well.",
+        ),
+        "case_title": "The average stays at zero while the extremes grow",
+        "case": "A centered sensor reading takes three values. Each partition has 100 finite observations. The middle value becomes much less common in the later period.",
+        "columns": (
+            "Reading",
+            "Training count",
+            "Later count",
+            "Cumulative training share",
+            "Cumulative later share",
+        ),
+        "rows": (
+            ("−1", "25", "45", "25%", "45%"),
+            ("0", "50", "10", "75%", "55%"),
+            ("1", "25", "45", "100%", "100%"),
+        ),
+        "takeaway": "Both means are zero. The maximum gap between the cumulative distributions is 20 percentage points, and the share of extreme readings rose from 50% to 90%.",
+        "walkthrough": (
+            (
+                "Compute the cumulative shares",
+                "At each reading, count every value at or below it. At zero, 75 training rows and 55 later rows are at or below the cutoff.",
+            ),
+            (
+                "Find the largest absolute gap",
+                "The first two cutoffs each differ by 20 percentage points in opposite directions. The two-sample KS statistic is 0.20. A sign or average of those gaps would hide the difference.",
+            ),
+            (
+                "Compare the source and the model",
+                "Check whether sensor rounding, acquisition conditions or a real process change moved mass toward the extremes. If the model uses this sensor, measure its errors at those extremes on labelled later rows.",
+            ),
+        ),
+        "why": (
+            "Average-only monitoring would miss this shift. If training rarely visited the extremes, an unchanged mean can hide many more predictions in parts of the feature space where evidence was weaker.",
+            "Even a highly visible shift can be benign if the model does not rely on that input. A large change in a less visible interaction may matter more. Check the effect on the intended decision.",
+        ),
+        "read": (
+            (
+                "Check comparison coverage",
+                "Read the finite counts, missing counts and any skipped features. A distribution built from observed readings can hide a changed missing rate.",
+            ),
+            (
+                "Inspect shape and effect size",
+                "Plot distribution or cumulative curves for the flagged feature. Locate the values where the share differs and check whether they occur at an important decision boundary.",
+            ),
+            (
+                "Trace the data and the errors",
+                "Verify units and source changes first. Compare labelled performance by time and regime when outcomes are available.",
+            ),
+        ),
+        "technical": (
+            "For numeric inputs the BuildML screen uses the two-sample Kolmogorov–Smirnov statistic and a Benjamini–Hochberg adjusted significance threshold. The statistic is a distance between empirical cumulative distributions. Standard test significance needs extra care when observations are discrete, tied or dependent.",
+            "Independent one-column comparisons can miss changes in relationships between inputs. Categorical columns use Jensen–Shannon divergence. Its scale differs from KS, so compare each value with its own method and inspect the underlying frequency table.",
+        ),
+        "adapt": (
+            (
+                "Choose a fair reference",
+                "Use the training or prior operating window and record its dates, sites and measurement rules. Compare matched seasonal windows when seasonality is expected.",
+            ),
+            (
+                "Measure the missing tail",
+                "Track the share of nonfinite or absent readings separately from the change among finite readings.",
+            ),
+            (
+                "Connect drift to a decision",
+                "Check a representative labelled slice when available. Decide whether to fix input collection, adjust monitoring or retrain after you have error evidence.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Reshuffling a time split to remove a drift flag",
+                "That hides the future conditions the model must face. Keep the time boundary and investigate what actually changed.",
+            ),
+            (
+                "Treating a flag as proof of concept drift",
+                "The feature distribution can shift while the relationship to outcomes holds. Outcome evidence is needed to tell the difference.",
+            ),
+        ),
+        "exercise": (
+            "The distribution changes but the sensor is unused by the trained model. What does the flag still tell you?",
+            "It still describes a source or population change. Check whether related inputs or acquisition quality also changed before assuming that model performance moved.",
+        ),
+    },
+    "target-encoding": {
+        "question": "How can a category use past outcomes without seeing its own answer?",
+        "meaning": (
+            "Target encoding replaces a category with a statistic learned from past labels, often its estimated positive rate. A category with few examples can have a noisy rate, so the encoder can pull it toward the overall training rate.",
+            "Training rows need estimates made without their own outcomes. In an out-of-fold encoding, fit the mapping on the other folds and use it on the held-out training fold. Future rows can then use a mapping fitted on all training data.",
+        ),
+        "case_title": "A supplier with one positive outcome",
+        "case": "A binary training set has 20 positives in 100 rows. The full training mapping uses smoothing strength 10. A small supplier contributed one row and its outcome was positive.",
+        "columns": (
+            "Category",
+            "Training rows",
+            "Positive labels",
+            "Smoothed rate for future rows",
+        ),
+        "rows": (
+            ("Small supplier", "1", "1", "27.3%"),
+            ("Larger supplier", "30", "9", "27.5%"),
+            ("Other category", "69", "10", "15.2%"),
+            ("Unknown supplier", "0", "0", "20.0%"),
+        ),
+        "takeaway": "The small supplier is far from a reliable 100% positive rate. A new row can use its smoothed 27.3% estimate. Its original training row uses the prior from the fold's training rows because the supplier is absent from that fit.",
+        "walkthrough": (
+            (
+                "Find the prior",
+                "Twenty positives out of one hundred give a 20% training prior. A smoothing weight of ten contributes the equivalent of two positive outcomes and ten observations.",
+            ),
+            (
+                "Blend counts with the prior",
+                "For the small supplier, add two prior positives to the one observed positive and add ten prior rows to one observed row. Three of eleven gives about 27.3%. For the larger supplier, eleven of forty gives 27.5%.",
+            ),
+            (
+                "Keep the row's own outcome out",
+                "When the original singleton row is in an encoding fold's holdout, no rows for that supplier remain in the fit. Use that fold's fallback prior. Its value can differ from the 20% prior of the full training mapping.",
+            ),
+        ),
+        "why": (
+            "An unsmoothed encoder can give a unique category the target itself. The model can look excellent in training without learning a pattern it can apply to new suppliers.",
+            "High-cardinality features can also generate many one-hot columns. A target encoding keeps one numeric field per binary target encoding, but it adds fitting rules and unknown-category behaviour you need to validate.",
+        ),
+        "read": (
+            (
+                "Read counts behind the rate",
+                "Compare raw category counts, the overall prior and the smoothing strength. One event cannot establish a stable supplier rate.",
+            ),
+            (
+                "Review unknown values separately",
+                "An unknown category falls back to the training prior. It has no category-specific evidence. Monitor how often the fallback is used.",
+            ),
+            (
+                "Confirm fold placement",
+                "The encoder must be fitted within every outer validation fold if you use cross-validation to choose models. Precomputing target encodings outside that process can reveal validation outcomes.",
+            ),
+        ),
+        "technical": (
+            "In the binary case additive smoothing is a weighted average of the category mean and the global training mean. Its weight on the category increases with the count. A count of zero should use the prior. Missing categories follow whichever policy you define for the feature.",
+            "When suppliers recur or labels arrive over time, use encoding folds that preserve the relevant boundaries. A random out-of-fold encoding can still leak future or related outcomes. If the encoder cannot use those folds, compare a fold-local implementation with one-hot or frequency features.",
+        ),
+        "adapt": (
+            (
+                "Choose a category with enough evidence",
+                "Inspect the count distribution and determine which labels are available at the point the mapping is updated.",
+            ),
+            (
+                "Tune the smoothing on validation data",
+                "Compare candidates with the encoder fitted inside the model-selection folds. Refit the chosen mapping on the training data before evaluating test results.",
+            ),
+            (
+                "Record the unknown-category policy",
+                "Specify whether new levels use the prior and how you monitor unfamiliar categories after deployment.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Encoding all rows before splitting",
+                "That can carry holdout outcomes into training. Split first and keep the encoder in the training pipeline.",
+            ),
+            (
+                "Feeding the full training mapping to its own singleton",
+                "Use the fold-trained mapping for that row. Smoothing reduces the effect of leakage but does not prevent it.",
+            ),
+        ),
+        "exercise": (
+            "If a new supplier has no training labels, should its encoded value equal zero?",
+            "Use the fitted training prior in this example, which is 20%. Zero would imply evidence of a zero positive rate when the model has no supplier-specific evidence.",
+        ),
+    },
+    "residual-diagnostics": {
+        "question": "Is an apparently unbiased model systematically wrong for important groups?",
+        "meaning": (
+            "A residual is the observed outcome minus the prediction. Positive residuals mean the model predicted too low. Negative residuals mean it predicted too high. Residual plots help you see where errors accumulate.",
+            "Read location, spread and structure. An average near zero can hide opposing errors across groups, a curved pattern across fitted values, or serial dependence over time.",
+        ),
+        "case_title": "Zero average error, two opposite biases",
+        "case": "A demand model is evaluated on four held-out observations. The two Northern sites are underpredicted and the two Southern sites are overpredicted by the same amount.",
+        "columns": ("Group", "Observed", "Predicted", "Residual"),
+        "rows": (
+            ("North", "8", "6", "2"),
+            ("North", "10", "8", "2"),
+            ("South", "12", "14", "−2"),
+            ("South", "14", "16", "−2"),
+        ),
+        "takeaway": "The overall mean residual is zero and RMSE is two units. The mean residual is positive two in North and negative two in South. Those persistent errors would matter separately to each team.",
+        "walkthrough": (
+            (
+                "Use a consistent sign",
+                "Subtract the prediction from each observed value. North's first observation shows an underestimate of two. South's first observation shows an overestimate of two.",
+            ),
+            (
+                "Average the signed errors",
+                "Two positive and two negative residuals cancel. Within each region, errors all have the same sign. Group means expose what the pooled mean hides.",
+            ),
+            (
+                "Check the size separately",
+                "Square each residual, average the four squared values and take the square root. RMSE is two units regardless of the cancellation in the signed mean.",
+            ),
+        ),
+        "why": (
+            "Stock or staffing decisions depend on the local forecast. Correcting only a global offset would leave both group errors untouched.",
+            "The plot can suggest different responses. A group difference calls for checking group coverage or omitted drivers. A rising spread calls for reviewing uncertainty across the fitted range. A trend in residuals over time can indicate an unmodelled seasonal or process change.",
+        ),
+        "read": (
+            (
+                "Check the split and sign",
+                "Use held-out predictions from the design you trust. Confirm which direction a positive residual represents before interpreting the chart.",
+            ),
+            (
+                "Plot more than one view",
+                "Inspect residuals by fitted value, by time and by important groups. Keep a zero reference and show group sizes.",
+            ),
+            (
+                "Use the pattern as a lead",
+                "Review a sample of large errors and test a meaningful change on fresh data. The plot alone cannot identify the cause.",
+            ),
+        ),
+        "technical": (
+            "Ordinary least squares with an intercept has in-sample residuals that sum to zero, up to numerical precision. That property says little about calibration on new data or within subgroups. A test mean near zero can still mask large absolute or squared errors.",
+            "Residual patterns can signal a misspecified mean, nonconstant variance or dependence. If you need intervals, validate their coverage by range and relevant groups. Use inference or resampling methods that respect clustering or serial correlation when present.",
+        ),
+        "adapt": (
+            (
+                "Retain one residual for each prediction",
+                "Record group, prediction timestamp, observed outcome and data split membership.",
+            ),
+            (
+                "Choose the diagnostic tied to the consequence",
+                "Use signed bias for systematic underestimation, absolute errors for typical sizes, and squared errors when large misses are especially important.",
+            ),
+            (
+                "Check a targeted update",
+                "Compare group-balanced training, a justified feature or a time-aware model with the existing one on an untouched evaluation window.",
+            ),
+        ),
+        "pitfalls": (
+            (
+                "Calling zero mean residual an accurate model",
+                "Positive and negative misses cancel. Read error magnitude and group bias alongside the signed mean.",
+            ),
+            (
+                "Diagnosing serial structure from shuffled rows",
+                "Restore the prediction order. Random row order can hide dependence that matters for forecasting and intervals.",
+            ),
+        ),
+        "exercise": (
+            "Would adding two units to every prediction solve this example?",
+            "It would remove North's underprediction and double South's overprediction. Use the group pattern to investigate a group-specific explanation and verify it on fresh data.",
+        ),
+    },
 }

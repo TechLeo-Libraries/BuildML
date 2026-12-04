@@ -370,10 +370,10 @@ def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> 
 
     academy = build_academy_payload({})
     items = {entry["slug"]: entry for entry in academy["concepts"]}
-    assert {
+    assert not {
         lesson.slug for lesson in all_lessons()
         if lesson.formula and lesson.slug not in LESSON_EQUATIONS
-    } == {"column-roles", "missingness-mechanisms"}
+    }
 
     # Expected values come from the tables in the lessons.
     expected = {
@@ -393,6 +393,12 @@ def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> 
         "data-splitting": ("C: 77 train, 23 test",),
         "leakage": ("Training median: 12", "Pooled median: 13"),
         "mi-vs-correlation": ("Pearson: 0.00", "MI: 1.52 bits"),
+        "missingness-mechanisms": ("Morning: 10%", "Afternoon: 30%"),
+        "constant-and-near-constant": ("Gear flag: 96%", "Sensor: 96%"),
+        "feature-scaling": ("3.0",),
+        "dataset-drift": ("Means: 0, 0", "KS distance: 0.20"),
+        "target-encoding": ("Smoothed rate: 27.3%",),
+        "residual-diagnostics": ("Overall: 0", "North: 2, South: -2", "RMSE: 2"),
     }
     assert {key for key, item in items.items() if item["sections"].get("guide")} == expected.keys()
     for key, output in expected.items():
@@ -401,6 +407,9 @@ def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> 
         assert all(len(record) == len(guide["columns"]) for record in guide["rows"]), key
         assert guide["case_title"] in item["search"]
         assert item["sections"]["calculation"]["equations"], key
+        step_equations = item["sections"]["calculation"]["steps"]
+        assert 0 < len(step_equations) <= len(guide["walkthrough"]), key
+        assert any(step_equations), key
         code = item["sections"]["worked_example"]["quick_code"]
         exec(compile(code, key, "exec"), {})
         actual = capsys.readouterr().out

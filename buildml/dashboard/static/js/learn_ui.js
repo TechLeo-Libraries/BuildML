@@ -218,7 +218,7 @@ const mathTags = {
   row: "mrow", fraction: "mfrac", sub: "msub", sup: "msup",
   text: "mtext", over: "mover", root: "msqrt", under: "munder", limits: "munderover",
 };
-const mathOperators = new Set("= + − ± × ≈ ≤ ≥ < > ∑ ( ) [ ] | ⌈ ⌉ , ; ^ ¯".split(" "));
+const mathOperators = new Set("= ≠ + − ± × ≈ ≤ ≥ < > ∈ ∑ ( ) [ ] { } | ⌈ ⌉ , ; : ^ ¯".split(" "));
 
 function mathNode(value) {
   if (Array.isArray(value)) {

@@ -1151,7 +1151,7 @@ function noteTextKey(text) {
   return String(text || "").trim().replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
-function conceptSection(title, itemsOrText, seen) {
+function conceptSection(title, itemsOrText, seen, notationHtml = "") {
   const isList = Array.isArray(itemsOrText);
   const parts = isList ? itemsOrText : String(itemsOrText || "").split(/\n\n+/);
   const unique = parts.filter((part) => {
@@ -1160,9 +1160,9 @@ function conceptSection(title, itemsOrText, seen) {
     seen.add(key);
     return true;
   });
-  if (!unique.length) return "";
+  if (!unique.length && !notationHtml) return "";
   const body = isList ? listHtml(unique) : paragraphsHtml(unique.join("\n\n"));
-  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${body}</div>`;
+  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${body}${notationHtml}</div>`;
 }
 
 let conceptOpener = null;
@@ -1187,7 +1187,7 @@ async function openConcept(key, opener) {
     ["Definition", note.definition || note.details?.[0]],
     ["Worked example", note.worked_example_pattern],
     ["Intuition", note.intuition],
-    ["Formal idea", data.notation?.text ?? note.formal_idea],
+    ["Formal idea", data.notation?.text ?? note.formal_idea, equationList(data.notation?.equations)],
     ["Why it matters", note.why_it_matters],
     ["How BuildML uses it", note.how_buildml_uses],
     ["How to interpret outputs", note.interpretation_rules || note.interpretation],
@@ -1195,13 +1195,11 @@ async function openConcept(key, opener) {
     ["Failure modes", note.failure_modes],
     ["Anti-patterns", note.anti_patterns],
     ["Details", !note.intuition && !note.formal_idea ? note.details : []],
-  ].map(([title, content]) => conceptSection(title, content, seen));
-  const equations = equationList(data.notation?.equations);
+  ].map(([title, content, notationHtml]) => conceptSection(title, content, seen, notationHtml));
   document.getElementById("drawer-title").textContent = note.title || key;
   document.getElementById("drawer-body").innerHTML = `
     ${note.summary ? `<div class="drawer-section"><p><strong>${escapeHtml(note.summary)}</strong></p></div>` : ""}
     ${blocks.join("")}
-    ${equations ? `<div class="drawer-section"><h3>Equations</h3>${equations}</div>` : ""}
     <div class="drawer-section">
       <h3>Related concepts</h3>
       <div class="chip-row">${(data.related || [])
