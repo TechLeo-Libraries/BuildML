@@ -457,17 +457,7 @@ def test_framing_and_quality_lessons_use_their_worked_cases(capsys) -> None:
     }
     assert FRAMING_LESSONS.keys().isdisjoint(QUALITY_LESSONS)
     assert expected.keys() == FRAMING_LESSONS.keys() | QUALITY_LESSONS.keys()
-    for key, output in expected.items():
-        item = items[key]
-        sections = item["sections"]
-        guide = sections["guide"]
-        assert guide["case_title"] in item["search"]
-        assert all(len(record) == len(guide["columns"]) for record in guide["rows"]), key
-        assert len(sections["calculation"]["steps"]) <= len(guide["walkthrough"]), key
-        code = sections["worked_example"]["quick_code"]
-        exec(compile(code, key, "exec"), {})
-        actual = capsys.readouterr().out
-        assert all(value in actual for value in output), (key, actual)
+    _assert_worked_case_examples(items, expected, capsys)
 
 
 def test_validation_lessons_use_their_worked_cases(capsys) -> None:
@@ -492,6 +482,41 @@ def test_validation_lessons_use_their_worked_cases(capsys) -> None:
         "leakage-boundary": ("Training choice: A", "Pooled choice: B"),
     }
     assert expected.keys() == VALIDATION_LESSONS.keys()
+    _assert_worked_case_examples(items, expected, capsys)
+
+def test_relationship_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(item["sections"]["guide"] for item in items.values() if item["stage"] == 2)
+    expected = {
+        "categorical-association": ("Chi-square: 9.52", "Cramer's V: 0.218"),
+        "confounding-and-subgroups": ("A: pooled 45%, equal mix 65%", "B: pooled 75%, equal mix 55%"),
+        "derived-and-redundant-columns": ("Mismatches: []", "Unit prices recoverable: 2"),
+        "dimensionality-reduction": ("1 retained: 87.8%", "2 retained: 97.6%"),
+        "feature-selection": ("Existing: 480 units", "Plus sensor: 640 units"),
+        "interaction-effects": ("Standard [6, 8]", "Assisted [4, 10]"),
+        "mutual-information": ("Mutual information: 0.278 bits",),
+        "non-linearity-and-binning": ("['20%', '20%', '60%']", "Change: 40 percentage points"),
+        "skew-and-transforms": ("[0, 1, 2, 4]",),
+        "sparsity-and-dimensionality": ("Dense bytes: 80000000", "CSR bytes: 200004", "Density: 0.15%"),
+        "time-feature-engineering": ("Readings used: [4, 6]", "Mean: 5"),
+        "univariate-distributions": ("Observed 5, mean 7.2, median 5", "IQR: 4"),
+        "causal-assumptions": ("A observed difference: 50 points", "B no untreated comparison"),
+        "cluster-validity-not-truth": ("Point 0: 0.60",),
+        "causal-eda-boundary": ("New process change: -6", "Unchanged process change: -6", "Difference between changes: 0"),
+        "feature-importance": ("Vibration: 0.18", "Pressure: 0.02"),
+        "cluster-kmeans-vs-density": ("K-means group sizes: [1, 6]", "DBSCAN noise: 1"),
+        "pca-cluster-integration": ("Score: 1.41", "Assigned: Upper"),
+        "principal-components": ("First component: 100%", "Opposite loading signs: True"),
+        "unsupervised-bundle-boundary": ("['cluster_plan.joblib', 'meta.json']",),
+        "unsupervised-train-fit-holdout-assign": ("3: center 1, distance 2", "7: center 9, distance 2", "20: center 9, distance 11"),
+    }
+    assert expected.keys() == RELATIONSHIP_LESSONS.keys()
+    _assert_worked_case_examples(items, expected, capsys)
+
+
+def _assert_worked_case_examples(items, expected, capsys) -> None:
     for key, output in expected.items():
         item = items[key]
         sections = item["sections"]
