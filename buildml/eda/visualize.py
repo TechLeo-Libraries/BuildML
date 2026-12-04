@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -142,6 +142,7 @@ def render_adaptive_plots(
                     feature=spec["feature"],
                     target=spec["target"],
                     title=spec.get("title"),
+                    target_is_regression=spec.get("target_is_regression"),
                 )
             elif kind == "target_vs_categorical":
                 figures[key] = _plot_target_vs_categorical(
@@ -151,6 +152,7 @@ def render_adaptive_plots(
                     feature=spec["feature"],
                     target=spec["target"],
                     title=spec.get("title"),
+                    target_is_regression=spec.get("target_is_regression"),
                 )
             elif kind == "temporal_density":
                 figures[key] = _plot_temporal(
@@ -300,7 +302,7 @@ def _plot_corr(
     title: str | None,
 ) -> Any:
     cols = columns or list(frame.select_dtypes(include="number").columns.astype(str))
-    corr = frame[cols].corr()
+    corr = cast(pd.DataFrame, frame[cols]).corr()
     fig, ax = plt.subplots(figsize=(8, 6))
     sns.heatmap(corr, cmap="vlag", center=0, ax=ax, square=False)
     ax.set_title(title or "Correlation")
@@ -402,11 +404,13 @@ def _plot_target_vs_numeric(
     feature: str,
     target: str,
     title: str | None,
+    target_is_regression: bool | None = None,
 ) -> Any:
     fig, ax = plt.subplots(figsize=(8, 4))
     from buildml.eda.analyzers.target import is_regression_target
 
-    if not is_regression_target(frame[target]):
+    regression = is_regression_target(frame[target]) if target_is_regression is None else target_is_regression
+    if not regression:
         sns.violinplot(
             data=frame,
             x=target,
@@ -430,12 +434,14 @@ def _plot_target_vs_categorical(
     feature: str,
     target: str,
     title: str | None,
+    target_is_regression: bool | None = None,
 ) -> Any:
     fig, ax = plt.subplots(figsize=(9, 4))
     from buildml.eda.analyzers.target import is_regression_target
 
     observed = frame.dropna(subset=[target])
-    if is_regression_target(observed[target]):
+    regression = is_regression_target(observed[target]) if target_is_regression is None else target_is_regression
+    if regression:
         categories = observed[feature].value_counts().head(15).index
         sns.boxplot(data=observed.loc[observed[feature].isin(categories)], x=feature, y=target, ax=ax)
         ax.set_ylabel(target)

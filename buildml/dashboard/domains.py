@@ -87,7 +87,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
         icon="bar-chart-3",
         report_keys=("univariate",),
         concept_keys=("normality-screens", "feature-scaling", "missing-data"),
-        csv_sections=("univariate_numeric", "univariate_categorical"),
+        csv_sections=("full_numeric_summary", "univariate_numeric", "univariate_categorical"),
     ),
     DomainSpec(
         key="relationships",
@@ -96,7 +96,7 @@ DOMAINS: tuple[DomainSpec, ...] = (
         icon="git-branch",
         report_keys=("bivariate",),
         concept_keys=("mutual-information", "feature-importance", "leakage-boundary"),
-        csv_sections=("correlations", "spearman", "cramers_v", "mutual_information"),
+        csv_sections=("full_pearson_pairs", "correlations", "spearman", "cramers_v", "mutual_information"),
     ),
     DomainSpec(
         key="multivariate",

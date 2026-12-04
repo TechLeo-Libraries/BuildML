@@ -177,11 +177,22 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
     human decision marks - those stay in the browser for the open App session.
     """
     ctx = build_gate_context(report)
+    partial_detail = (ctx["nativeProfile"] or ctx["stratifiedDetail"]) and (
+        ctx["sampled"] or ctx["analysisColumns"] < ctx["colCount"]
+    )
     findings = list(report.get("findings") or [])
     rows: list[dict[str, Any]] = []
     for gate in _GATE_DEFS:
         resolved = gate.resolve(ctx)
         status = str(resolved["status"])
+        evidence = resolved["evidence"]
+        if status == CLEAR and partial_detail and gate.gate_id in {"02.1", "02.2", "02.3", "02.4", "03.12"}:
+            status = OPEN
+            evidence = (
+                f"Detailed diagnostics here covered {_fmt_n(ctx['rows'])} of {_fmt_n(ctx['rowsTotal'])} rows "
+                f"and {_fmt_n(ctx['analysisColumns'])} of {_fmt_n(ctx['colCount'])} columns. "
+                "Review the remaining scope before closing this check."
+            )
         concept_key = resolve_concept_key(gate.concept)
         cited = [
             {"key": item.get("key"), "label": item.get("key")}
@@ -197,7 +208,7 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
             "concept_key": concept_key,
             "status": status,
             "status_label": GATE_STATUS_LABELS.get(status, status),
-            "evidence": resolved["evidence"],
+            "evidence": evidence,
             "closes": resolved["closes"],
             "findings": cited,
             "is_clear": status == CLEAR,
@@ -470,6 +481,8 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "colCount": len(columns) or int(overview.get("n_columns") or 0),
         "analysisColumns": _coalesce(overview.get("analysis_column_count"), overview.get("n_columns"), len(columns)),
         "sampled": analysis_rows < n_rows,
+        "nativeProfile": bool(overview.get("analysis_coverage")),
+        "stratifiedDetail": bool(overview.get("detail_stratification")),
         "idLike": [str(x) for x in (quality.get("id_like_columns") or [])],
         "missingCells": int(quality["missing_cell_count"]) if quality.get("missing_cell_count") is not None else None,
         "missing": missing_list,
@@ -484,6 +497,7 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "timeCol": time_col,
         "groupCol": group_col,
         "duplicates": duplicates,
+        "duplicateStatus": quality.get("duplicate_status"),
         "corrPairs": corr_pairs,
         "hasCorr": has_corr,
         "mi": mi_rows,
@@ -495,6 +509,8 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "target": target_payload,
         "leakage": [],
         "drifted": flagged_column_names(drift.get("flagged_columns")),
+        "driftAvailable": drift.get("available") is True,
+        "textScreenScope": quality.get("text_screen_scope"),
         "anomalies": anomalies,
         "ds": {
             "engine": str(overview.get("engine") or "pandas"),
@@ -698,9 +714,17 @@ def _r01_3(c: dict[str, Any]) -> dict[str, str]:
 def _r01_4(c: dict[str, Any]) -> dict[str, str]:
     d = c.get("duplicates")
     if not d:
+        reason = c.get("duplicateStatus")
+        evidence = "Exact duplicate count unavailable. Review duplicates within the selected scope."
+        if reason == "deferred":
+            evidence = "The duplicate check was deferred. Request it with check_duplicates=True."
+        elif reason == "memory_limit":
+            evidence = "The duplicate check reached DuckDB's memory limit."
+        elif reason == "skipped":
+            evidence = "The duplicate check was skipped."
         return {
             "status": OPEN,
-            "evidence": "Exact duplicate count unavailable; no duplicate screen is recorded in this report.",
+            "evidence": evidence,
             "closes": "A stated grain, deduplication before the split, and near-duplicate checks after string cleaning.",
         }
     ok = not d["rows"]
@@ -805,6 +829,12 @@ def _r01_8(c: dict[str, Any]) -> dict[str, str]:
                 "level counts on this sheet use raw strings."
             ),
             "closes": "Strip, normalise, case-fold, recount - and the same transform at prediction time.",
+        }
+    if c.get("textScreenScope"):
+        return {
+            "status": HUMAN,
+            "evidence": "The bounded text check found no mixed representations.",
+            "closes": "Review text values for case and formatting differences.",
         }
     return {
         "status": HUMAN,
@@ -1239,6 +1269,12 @@ def _r03_11(c: dict[str, Any]) -> dict[str, str]:
                 f"{_list_names(drifted, 5)}."
             ),
             "closes": "The split, the ingestion and the population ruled out in that order, and the shift named.",
+        }
+    if c.get("nativeProfile") and not c.get("driftAvailable"):
+        return {
+            "status": OPEN,
+            "evidence": "This report has no train/test distribution comparison.",
+            "closes": "Compare distributions across the training and test partitions.",
         }
     return {
         "status": CLEAR,

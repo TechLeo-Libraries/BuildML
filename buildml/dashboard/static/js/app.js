@@ -34,6 +34,7 @@ const state = {
   route: "cockpit",
   navigationId: 0,
   sort: { key: null, dir: "asc" },
+  profileColumnQuery: "",
   // Ephemeral only: cleared on refresh. Never written to the server or disk.
   gateSessionMarks: Object.create(null),
   gateFilter: "all",
@@ -761,9 +762,9 @@ async function renderCockpit() {
         <div class="kpi__note">${escapeHtml(kpis.readiness_note || "")}</div>
       </div>
       <div class="kpi">
-        <div class="kpi__label">Detailed analysis rows</div>
-        <div class="kpi__value om-mono">${escapeHtml(kpis.scope || "—")}</div>
-        <div class="kpi__note">${escapeHtml(kpis.scope_note || "")}</div>
+        <div class="kpi__label">${kpis.profile_scope ? "Dataset profile" : "Detailed analysis rows"}</div>
+        <div class="kpi__value om-mono">${escapeHtml(kpis.profile_scope || kpis.scope || "—")}</div>
+        <div class="kpi__note">${escapeHtml(kpis.profile_note || kpis.scope_note || "")}</div>
       </div>
       <div class="kpi">
         <div class="kpi__label">Completeness</div>
@@ -944,7 +945,7 @@ function tableFromRows(rows, tableId) {
 
 function formatCell(value) {
   if (value == null) return "";
-  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toPrecision(4);
+  if (typeof value === "number") return Number.isInteger(value) ? value.toLocaleString() : value.toPrecision(4);
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }
@@ -1015,10 +1016,52 @@ async function renderDomain(domainKey) {
   });
 
   const sections = data.sections || {};
+  const coverage = state.meta?.adapt?.analysis_coverage;
+  const stratification = state.meta?.adapt?.detail_stratification;
+  const fullSummary = sections.univariate?.full_numeric_summary;
+  const fullPairs = sections.bivariate?.full_pearson_pairs || [];
+  const fullRows = Object.entries(fullSummary?.columns || {}).map(([column, values]) => ({
+    column,
+    "finite count": values.count,
+    min: values.min,
+    max: values.max,
+    mean: values.mean,
+    "std dev": values.std,
+    "estimated p05": values.q05,
+    "estimated median": values.median,
+    "estimated p95": values.q95,
+  }));
+  const qualityRows = coverage && domainKey === "quality" ? rowsFromSection(sections.quality) : [];
+  const filteredRows = domainKey === "features" ? fullRows : qualityRows;
+  const profileTableTitle = domainKey === "features" ? "Full-data numeric summary" : "Missing values by column";
+  const renderProfileTable = () => {
+    const needle = state.profileColumnQuery.trim().toLowerCase();
+    return tableFromRows(
+      filteredRows.filter((row) => String(row.column).toLowerCase().includes(needle)),
+      "table-full-profile",
+    );
+  };
+  const formatCount = (count) => Number(count).toLocaleString();
+  const detailRows = coverage?.detail?.rows;
+  const profileRows = coverage?.profile?.rows;
+  let scopeNote = "";
+  if (coverage && domainKey === "quality") {
+    const duplicateNotes = {
+      complete: "Duplicate counts cover the same rows.",
+      memory_limit: "The duplicate check reached DuckDB’s memory limit.",
+      deferred: "BuildML deferred the duplicate check. Use check_duplicates=True in Python to request it.",
+      skipped: "The duplicate check was skipped.",
+    };
+    const duplicateNote = duplicateNotes[coverage.duplicates?.status] || "";
+    scopeNote = `Exact missing-value counts cover ${formatCount(profileRows)} rows. ${duplicateNote}`;
+  } else if (coverage) {
+    scopeNote = `Detailed charts and diagnostics used ${formatCount(detailRows)} of ${formatCount(profileRows)} rows.`;
+  }
   const target = sections.target?.summary;
   const tooFewClasses = target?.type === "classification_target"
     && (target.n_classes === 0 || target.n_classes === 1);
   const tables = Object.entries(sections)
+    .filter(([name]) => name !== "quality" || !qualityRows.length)
     .map(([name, payload], index) => {
       const rows = rowsFromSection(payload);
       const n = String(index + 1).padStart(2, "0");
@@ -1035,14 +1078,44 @@ async function renderDomain(domainKey) {
 
   main().innerHTML = `
     <p class="lead">${escapeHtml(domain.short || "")}</p>
+    ${scopeNote ? `<p class="sheet-note">${escapeHtml(scopeNote)}</p>` : ""}
+    ${stratification && domainKey !== "quality" ? `
+      <p class="sheet-note">The detail sample includes ${formatCount(stratification.sampled_groups)}
+      of ${formatCount(stratification.groups)} groups in ${escapeHtml(stratification.column)}.
+      Small groups can be more common in the sample than in the source data.</p>
+    ` : ""}
+    ${sections.target?.class_scope_rows != null
+      ? `<p class="sheet-note">Class counts cover ${formatCount(sections.target.class_scope_rows)} rows.</p>` : ""}
+    ${filteredRows.length ? `
+      <section class="adapt-strip">
+        <h3>${profileTableTitle}</h3>
+        ${fullSummary ? `<p>DuckDB scanned ${formatCount(fullSummary.rows)} rows. Percentiles are estimates from that scan.</p>` : ""}
+        <label for="profile-column-query">Find a column</label>
+        <input type="search" class="input" id="profile-column-query" value="${escapeHtml(state.profileColumnQuery)}" />
+        <div id="profile-column-results">${renderProfileTable()}</div>
+      </section>
+    ` : ""}
+    ${fullPairs.length ? `
+      <section class="adapt-strip">
+        <h3>Pearson correlations across the selected scope</h3>
+        <p>Valid pairs count rows with two finite values.</p>
+        ${tableFromRows(fullPairs, "table-full-pearson")}
+      </section>
+    ` : ""}
     ${tooFewClasses ? callout(
       "warning",
       "Classification training needs at least two classes. Check the target labels, split, and row sample.",
-      { title: target.n_classes === 1 ? "One class in the analysed rows" : "No class labels in the analysed rows" },
+      { title: target.n_classes === 1 ? "One observed class" : "No observed class labels" },
     ) : ""}
     ${figureCards(data.chart_ids || [])}
-    ${tables || `<div class="empty">No domain tables.</div>`}
+    ${tables || (filteredRows.length || fullPairs.length ? "" : '<div class="empty">No domain tables.</div>')}
   `;
+  document.getElementById("profile-column-query")?.addEventListener("input", (event) => {
+    state.profileColumnQuery = event.target.value;
+    const results = document.getElementById("profile-column-results");
+    results.innerHTML = renderProfileTable();
+    wireTableSort(results);
+  });
   wireConceptChips(main());
   wireTableSort(main());
   void mountCharts(main());

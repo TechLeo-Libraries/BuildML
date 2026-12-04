@@ -37,6 +37,7 @@ def analyze_bivariate(
     target: str | None = None,
     *,
     feature_columns: list[str] | None = None,
+    target_is_regression: bool | None = None,
 ) -> dict[str, Any]:
     """Measure pairwise association, using each measure where it applies.
 
@@ -61,6 +62,9 @@ def analyze_bivariate(
     feature_columns:
         Which columns count as features. Defaults to everything except the
         target, which is rarely what you want: pass the role-valid set.
+    target_is_regression:
+        Task inferred from the full scope, when available. None infers the task
+        from the detail frame for mutual information.
 
     Returns
     -------
@@ -166,7 +170,7 @@ def analyze_bivariate(
 
     if target and target in frame.columns:
         result["mutual_information_vs_target"] = _mi_vs_target(
-            cast(pd.DataFrame, frame[[*features, target]]), target
+            cast(pd.DataFrame, frame[[*features, target]]), target, target_is_regression
         )
 
     result["feature_columns_analyzed"] = features
@@ -175,7 +179,9 @@ def analyze_bivariate(
     return result
 
 
-def _mi_vs_target(frame: pd.DataFrame, target: str) -> dict[str, float]:
+def _mi_vs_target(
+    frame: pd.DataFrame, target: str, target_is_regression: bool | None = None,
+) -> dict[str, float]:
     y_raw = frame[target]
     feature_cols = [c for c in frame.columns if c != target]
     if not feature_cols or y_raw.isna().all():
@@ -207,7 +213,8 @@ def _mi_vs_target(frame: pd.DataFrame, target: str) -> dict[str, float]:
     try:
         from buildml.eda.analyzers.target import is_regression_target
 
-        if is_regression_target(y):
+        regression = is_regression_target(y) if target_is_regression is None else target_is_regression
+        if regression:
             scores = mutual_info_regression(
                 x, y, discrete_features=discrete_features, random_state=0
             )

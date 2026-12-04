@@ -838,7 +838,10 @@ def _fig_target(go: Any, report: dict[str, Any]) -> dict[str, Any]:
     for value in values:
         share = value / total
         # Short bar labels - full count/share stays in hover to avoid wrap collisions.
-        texts.append(f"{share:.0%}" if share >= 0.01 else f"{share:.1%}")
+        if 0 < share < 0.001:
+            texts.append("<0.1%")
+        else:
+            texts.append(f"{share:.0%}" if share >= 0.01 else f"{share:.1%}")
     fig = go.Figure(
         go.Bar(
             x=labels,

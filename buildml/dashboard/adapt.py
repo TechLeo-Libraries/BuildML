@@ -296,6 +296,8 @@ def build_adapt_context(report: dict[str, Any]) -> dict[str, Any]:
         "analysis_rows": analysis_rows,
         "n_columns": n_cols,
         "analysis_column_count": analysis_cols,
+        "analysis_coverage": overview.get("analysis_coverage"),
+        "detail_stratification": overview.get("detail_stratification"),
         "columns": [str(c) for c in columns],
         "eligible_features": [str(c) for c in eligible],
         "numeric_columns": [str(c) for c in numeric],

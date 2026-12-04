@@ -278,14 +278,26 @@ def build_kpi_strip(report: dict[str, Any]) -> dict[str, Any]:
     mode = adapt.get("mode") or "eager"
     partition = (report.get("overview") or {}).get("analysis_partition", "all")
     scope_label = "full dataset" if partition == "all" else f"{partition} partition"
+    counts = "Missingness and duplicate counts"
+    if (report.get("quality") or {}).get("duplicate_row_count") is None:
+        counts = "Missingness counts"
+    native_profile = (adapt.get("analysis_coverage") or {}).get("profile")
+    profile_note = f"{_fmt_n(n_cols)} {plural(n_cols or 0, 'column')}"
+    if analysis_rows != n_rows or analysis_cols != n_cols:
+        profile_note += (
+            f". Detailed charts and diagnostics use {_fmt_n(analysis_rows)} {plural(analysis_rows or 0, 'row')} "
+            f"and {_fmt_n(analysis_cols)} {plural(analysis_cols or 0, 'column')}."
+        )
     return {
         "readiness": readiness,
         "readiness_note": readiness_note,
         "scope": f"{_fmt_n(analysis_rows)} / {_fmt_n(n_rows)}",
         "scope_note": (
             f"Detailed analysis uses {_fmt_n(analysis_cols)} of {_fmt_n(n_cols)} columns. "
-            f"Missingness and duplicate counts cover the {scope_label}."
+            f"{counts} cover the {scope_label}."
         ),
+        "profile_scope": f"{_fmt_n(n_rows)} {plural(n_rows or 0, 'row')}" if native_profile else "",
+        "profile_note": profile_note if native_profile else "",
         "completeness": _fmt_pct(adapt.get("completeness")),
         "completeness_note": f"{_fmt_n(missing_cells)} missing cells",
         "runtime": str(engine),

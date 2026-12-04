@@ -94,6 +94,9 @@ def build_findings(sections: dict[str, Any]) -> list[Finding]:
     scope_columns = overview.get("n_columns", 0)
     analysis_rows = overview.get("analysis_rows", scope_rows)
     analysis_columns = overview.get("analysis_column_count", scope_columns)
+    quality_scope = "Missingness and duplicate counts"
+    if quality.get("duplicate_row_count") is None:
+        quality_scope = "Missingness counts"
     findings = [
         Finding(
             key="eda.scope",
@@ -101,7 +104,7 @@ def build_findings(sections: dict[str, Any]) -> list[Finding]:
             detail=(
                 f"Detailed analysis used {analysis_rows:,} of {scope_rows:,} rows and "
                 f"{analysis_columns:,} of {scope_columns:,} columns. "
-                "Missingness and duplicate counts cover the selected scope."
+                f"{quality_scope} cover the selected scope."
             ),
             evidence=(
                 _evidence(
@@ -216,7 +219,7 @@ def build_findings(sections: dict[str, Any]) -> list[Finding]:
             "mixed_type_suspect_columns",
         ),
     ):
-        columns = tuple(map(str, quality.get(field, [])))
+        columns = tuple(map(str, quality.get(field) or ()))
         if columns:
             findings.append(
                 Finding(

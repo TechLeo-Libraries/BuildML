@@ -62,6 +62,7 @@ def analyze_target(
     frame: pd.DataFrame,
     *,
     feature_columns: list[str] | None = None,
+    target_is_regression: bool | None = None,
 ) -> dict[str, Any]:
     """Profile the target and rank the features that appear to move with it.
 
@@ -94,6 +95,9 @@ def analyze_target(
     feature_columns:
         Which columns count as features. Defaults to everything but the target,
         which will put identifiers in your association ranking.
+    target_is_regression:
+        Task inferred from the full scope, when available. None infers the task
+        from the detail frame.
 
     Returns
     -------
@@ -143,7 +147,8 @@ def analyze_target(
         if column in frame.columns and column != target
     }
 
-    if is_regression_target(y):
+    regression = is_regression_target(y) if target_is_regression is None else target_is_regression
+    if regression:
         associations = []
         for col in frame.select_dtypes(include="number").columns.astype(str):
             if col not in features:

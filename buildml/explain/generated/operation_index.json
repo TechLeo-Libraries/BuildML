@@ -1111,7 +1111,7 @@
       "qualname": "DlSessionMixin.cross_validate_torch"
     },
     "cv_score": {
-      "doc_summary": "Score a model across several rotating holdouts, not just one.",
+      "doc_summary": "Score a model on several splits of the Session's training partition.",
       "is_classmethod": false,
       "is_staticmethod": false,
       "name": "cv_score",
@@ -1256,7 +1256,7 @@
       "qualname": "CausalSessionMixin.declare_causal_assumptions"
     },
     "describe_method": {
-      "doc_summary": "Describe one Session method (catalog, capability route, or docstring).",
+      "doc_summary": "Look up a Session method's purpose and preferred path.",
       "is_classmethod": false,
       "is_staticmethod": true,
       "name": "describe_method",
@@ -1487,6 +1487,27 @@
           "default": "100",
           "kind": "KEYWORD_ONLY",
           "name": "max_columns",
+          "required": false
+        },
+        {
+          "annotation": "Sequence[tuple[str, str]] | None",
+          "default": "None",
+          "kind": "KEYWORD_ONLY",
+          "name": "pearson_pairs",
+          "required": false
+        },
+        {
+          "annotation": "str | None",
+          "default": "None",
+          "kind": "KEYWORD_ONLY",
+          "name": "sample_by",
+          "required": false
+        },
+        {
+          "annotation": "bool | None",
+          "default": "None",
+          "kind": "KEYWORD_ONLY",
+          "name": "check_duplicates",
           "required": false
         },
         {
@@ -2305,7 +2326,7 @@
       "qualname": "EnsembleSessionMixin.evaluate_ensemble"
     },
     "evaluate_fairness": {
-      "doc_summary": "Report group disparity metrics on a holdout partition.",
+      "doc_summary": "Compare a fitted binary classifier's decisions and errors by group.",
       "is_classmethod": false,
       "is_staticmethod": false,
       "name": "evaluate_fairness",
@@ -3056,7 +3077,7 @@
       "qualname": "ClassicalSessionMixin.evolutionary_search"
     },
     "explain": {
-      "doc_summary": "Ask what an operation does, in plain language, at any point.",
+      "doc_summary": "Check what an operation needs or read its latest recorded run.",
       "is_classmethod": false,
       "is_staticmethod": false,
       "name": "explain",
@@ -7687,7 +7708,7 @@
       "qualname": "ActivelearningSessionMixin.label_rows"
     },
     "learn": {
-      "doc_summary": "Teach a concept, an operation, or a term: and say what to read first.",
+      "doc_summary": "Read about a concept, a Session operation, or a glossary term.",
       "is_classmethod": false,
       "is_staticmethod": false,
       "name": "learn",

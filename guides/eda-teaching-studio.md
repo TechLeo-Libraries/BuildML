@@ -67,6 +67,50 @@ held-out rows when a split exists.
 
 ---
 
+## Profile a large Parquet file
+
+Install `buildml[duckdb,dashboard]` to use a lazy DuckDB source and open the
+report in the EDA app. The example assumes a file with numeric
+`temperature` and `pressure` columns and a `site` column.
+
+```python
+from buildml import Session
+
+session = Session.ingest("measurements.parquet", engine="duckdb", mode="lazy")
+report = session.eda(
+    pearson_pairs=[("temperature", "pressure")],
+    sample_by="site",
+    export_html="artifacts/measurement_eda.html",
+)
+
+print(report.bivariate["full_pearson_pairs"])
+print(report.overview["analysis_coverage"])
+```
+
+For supported column types in a session without a split, DuckDB scans every
+row for missing values and numeric summaries. The Feature profiles board
+marks percentiles as estimates from that scan. The Relationships board shows
+the requested Pearson correlation and how many rows had two finite values.
+That check includes columns outside the detailed chart selection.
+
+BuildML sizes the detail sample using the selected columns and their estimated
+cost. Use `sample_rows` to set the size yourself. Omit `sample_by` for a
+random draw. Use it when you need small groups to appear in the sample, and
+read the resulting sample proportions alongside the full-data counts.
+For a numeric target, the full profile determines whether EDA treats it as
+continuous or as class labels. Feature comparisons still use the detail sample.
+
+BuildML may defer the duplicate check on large tables. Pass
+`check_duplicates=True` when you need an exact count. Both the cockpit and
+readiness gates show when the check was deferred.
+
+Open the saved HTML file to see the same results offline. For a live view,
+open the report with `session.eda_app(report=report)`. When a split already
+exists, keep using `partition="train"` for model-development decisions.
+Those partitioned reports continue to use the pandas analysis path.
+
+---
+
 ## Use case: offline HTML (studio vs research)
 
 ```python

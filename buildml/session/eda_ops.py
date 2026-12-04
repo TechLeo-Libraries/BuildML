@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -22,6 +23,9 @@ def eda(
     show: bool = False,
     sample_rows: int | None = None,
     max_columns: int = 100,
+    pearson_pairs: Sequence[tuple[str, str]] | None = None,
+    sample_by: str | None = None,
+    check_duplicates: bool | None = None,
     max_plots: int = 36,
     export_html: str | Path | None = None,
     export_figures: str | Path | None = None,
@@ -61,13 +65,24 @@ def eda(
     show:
         Print the narrative summary to standard output, for notebook use.
     sample_rows:
-        Analyse a random sample of this many rows instead of all of them.
-        Worth setting on a large table, where the statistics stabilise long
-        before the row count is exhausted.
+        Limit the rows used for detailed diagnostics. Full-scope counts and
+        native numeric summaries use all selected rows.
     max_columns:
         How many columns the detailed analysers cover. Dataset-wide quality
         checks still see every column; this caps the expensive per-column
         work on very wide tables.
+    pearson_pairs:
+        Numeric column pairs to check across the full selected scope. Each
+        result includes the number of valid pairs, even for columns outside
+        the detailed analysis budget.
+    sample_by:
+        Give each group in this column a chance to appear in the detail
+        sample. Small groups can make up a larger share of the sample than
+        they do in the selected scope.
+    check_duplicates:
+        Use True for exact duplicate counting or False to skip the check.
+        With None, DuckDB can defer the scan if the full-row keys look
+        expensive to group. The pandas path counts duplicates by default.
     max_plots:
         Upper bound on charts generated, so a wide table does not produce
         hundreds of figures.
@@ -108,7 +123,9 @@ def eda(
 
     **Scale:** Correlation and mutual-information analysis grows quickly
     with column count. Use ``sample_rows`` and ``max_columns`` on wide or
-    tall tables.
+    tall tables. On supported DuckDB tables in lazy mode, a whole-dataset
+    report without a split profiles every column in DuckDB and loads only
+    the detail frame into pandas.
 
     Examples
     --------
@@ -136,6 +153,9 @@ def eda(
         partition=partition,
         sample_rows=sample_rows,
         max_columns=max_columns,
+        pearson_pairs=pearson_pairs,
+        sample_by=sample_by,
+        check_duplicates=check_duplicates,
         max_plots=max_plots,
         include_plots=include_plots,
         show=show,
@@ -169,6 +189,9 @@ def eda(
             "show": show,
             "sample_rows": sample_rows,
             "max_columns": max_columns,
+            "pearson_pairs": pearson_pairs,
+            "sample_by": sample_by,
+            "check_duplicates": check_duplicates,
             "max_plots": max_plots,
             "export_html": export_html,
             "export_figures": export_figures,

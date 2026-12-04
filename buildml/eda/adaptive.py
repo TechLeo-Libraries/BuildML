@@ -36,6 +36,7 @@ def build_adaptive_plan(
     *,
     feature_columns: list[str] | None = None,
     max_plots: int = 24,
+    target_is_regression: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Work out which charts this particular dataset warrants.
 
@@ -61,6 +62,9 @@ def build_adaptive_plan(
     max_plots:
         Ceiling on the plan length. Twenty-four fills a scrollable report
         without exhausting the reader.
+    target_is_regression:
+        Task inferred from the full scope, when available. None infers the task
+        from the detail frame.
 
     Returns
     -------
@@ -164,7 +168,10 @@ def build_adaptive_plan(
     if target is not None and target in frame.columns:
         from buildml.eda.analyzers.target import is_regression_target
 
-        regression_target = is_regression_target(frame[target])
+        regression_target = (
+            is_regression_target(frame[target]) if target_is_regression is None else target_is_regression
+        )
+        task = {} if target_is_regression is None else {"target_is_regression": target_is_regression}
         plan.append(
             {
                 "kind": "numeric_distribution" if regression_target else "target_balance",
@@ -183,6 +190,7 @@ def build_adaptive_plan(
                     "feature": col,
                     "target": target,
                     "priority": 85,
+                    **task,
                 }
             )
         for col in categorical[:5]:
@@ -195,6 +203,7 @@ def build_adaptive_plan(
                     "feature": col,
                     "target": target,
                     "priority": 84,
+                    **task,
                 }
             )
 
