@@ -233,7 +233,7 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ probabilistic model; "
                 "session.probabilistic.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Keep the fitted model and its calibration together so a restored forecast uses the same interval calculation.",),
             how_buildml_uses=("session.probabilistic.save_bundle / session.probabilistic.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.probabilistic_bundle.v1.",),
             assumptions=("Feature/target columns still match at load time.",),

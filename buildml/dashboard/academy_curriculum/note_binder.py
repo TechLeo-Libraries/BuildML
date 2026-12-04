@@ -9,17 +9,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from buildml.dashboard.academy_curriculum._factory import starter_session, with_starter
 from buildml.dashboard.academy_curriculum._helpers import (
     code_block,
-    first_feature,
     first_missing,
-    first_numeric,
     fmt_compact,
     fmt_n,
     fmt_pct,
     is_classification,
-    is_regression,
     list_names,
     target_name,
 )
@@ -57,25 +53,12 @@ def _why(note: Any) -> tuple[str, ...]:
     return ("This concept shapes how you read BuildML diagnostics and Session ops.",)
 
 
-def _formula(note: Any) -> str | None:
-    formal = (note.formal_idea or "").strip()
-    if not formal:
-        return None
-    # Keep formulas readable in the calc block; full prose stays in walkthrough.
-    if len(formal) <= 220:
-        return formal
-    return formal[:217].rstrip() + "…"
-
-
 def _misconception_lines(note: Any) -> list[str]:
     lines: list[str] = []
     for item in note.misconceptions or ():
-        wrong = getattr(item, "wrong", None) or (item.get("wrong") if isinstance(item, dict) else None)
         right = getattr(item, "right", None) or (item.get("right") if isinstance(item, dict) else None)
-        if wrong and right:
-            lines.append(f"Myth: {wrong} → Actually: {right}")
-        elif wrong:
-            lines.append(f"Myth: {wrong}")
+        if right:
+            lines.append(str(right))
     return lines
 
 
@@ -92,23 +75,13 @@ def _pitfalls(note: Any) -> list[str]:
             continue
         seen.add(line)
         unique.append(line)
-    return unique or [
-        "Skipping the beginner brief and jumping to metrics usually hides the real decision.",
-        "Treating a reference concept as live evidence when this session never triggered it.",
-    ]
+    return unique
 
 
 def _read_steps(note: Any) -> list[str]:
-    steps = [str(s) for s in (note.beginner_steps or ())[:6]]
+    steps = [str(s) for s in (note.interpretation_rules or ())[:6]]
     if not steps:
-        steps = [str(s) for s in (note.interpretation_rules or ())[:6]]
-    if not steps:
-        steps = [
-            "Read the plain-language summary.",
-            "Open Calculation and bind the numbers to this session.",
-            "Run the standalone demonstration, then adapt its inputs and roles to your data.",
-            "Check pitfalls before you trust a metric.",
-        ]
+        steps = [str(s) for s in (note.beginner_steps or ())[:6]]
     return steps
 
 
@@ -120,103 +93,41 @@ def _decide(note: Any) -> str:
     return f"Decide whether '{note.title}' changes a role, split, transform, or metric on this session."
 
 
-def _applies_hint(key: str, ctx: Ctx) -> str:
-    """Honest applicability line - N/A when the live frame cannot speak to it."""
-    task = str(ctx.get("task") or "")
-    has_target = bool(ctx.get("has_target"))
-    analyzers = ctx.get("analyzers") or {}
-
-    if key in {"class-imbalance", "probability-calibration", "thresholds"} or key.startswith(
-        "decision-"
-    ):
-        if is_regression(ctx):
-            return "N/A for this regression target - classification / decision thresholds do not apply."
-        if not has_target:
-            return "N/A until a classification target role is declared."
+def _session_evidence(key: str, ctx: Ctx) -> str:
+    findings = (ctx.get("findings_by_slug") or {}).get(key) or []
+    if key == "missing-data":
+        missing = ctx.get("missingCells")
+        if missing is not None:
+            return f"The report counted {fmt_n(missing)} missing cells."
+    if key == "class-imbalance":
         if is_classification(ctx):
-            return f"Applies: classification target '{target_name(ctx)}'."
-
-    if key in {"mutual-information", "variance-inflation", "feature-selection"}:
-        if not has_target and key == "mutual-information":
-            return "N/A for MI-vs-target until a target role is set."
-        if key == "variance-inflation" and not analyzers.get("vif"):
-            return "VIF analyzer unavailable or skipped on this report - treat as reference teaching."
-        if key == "mutual-information" and not analyzers.get("mi"):
-            return "MI analyzer unavailable or skipped - treat as reference teaching."
-
-    if key in {"dataset-drift"} and not analyzers.get("drift"):
-        return "Drift screen not present on this report - reference teaching until partitions exist."
-
-    if key.startswith("nlp-") or key == "text-features":
-        cats = ctx.get("categorical") or []
-        # Heuristic: no strong text signal in overview - still teach, mark honesty.
-        return (
-            f"Session has {fmt_n(len(cats))} categorical/text-like columns to audit for text workflows; "
-            "if your corpus lives outside this table, treat this as domain reference."
-        )
-
-    if key.startswith(("rl-", "imitation-", "graph-", "kg-", "tda-", "federated-", "rag-")):
-        return (
-            "Domain concept - this tabular EDA session may not exercise it directly; "
-            "the lesson still teaches the BuildML contract so you can apply it when that surface is in play."
-        )
-
-    if key.startswith("forecast-") or key.startswith("ts-"):
-        return (
-            "Time-series / forecast concept - apply when a time role or ordered index exists; "
-            "otherwise keep as reference for temporal projects."
-        )
-
-    if not has_target and any(
-        token in key for token in ("target", "supervised", "calibr", "baseline", "metric")
-    ):
-        return "No target declared - supervised reading is reference until roles are set."
-
+            return f"The report treats “{target_name(ctx)}” as a classification target."
+        return "Class-balance checks require a classification target."
+    if key == "mutual-information":
+        rows = ctx.get("mi") or []
+        if rows:
+            return f"“{rows[0]['name']}” has the highest estimated mutual information ({fmt_compact(rows[0]['mi'])})."
+        return "Mutual information is unavailable in this report."
+    if key == "variance-inflation":
+        vif = ctx.get("vif") or []
+        if vif:
+            return f"The report lists a VIF for {fmt_n(len(vif))} features."
+        return "VIF is unavailable in this report."
+    if key in {"data-splitting", "evaluation-partitions", "cross-validation"}:
+        return f"This report covers {fmt_n(ctx.get('qualityRows'))} rows. Check the split plan for the partition sizes."
+    if key == "dataset-drift":
+        if ctx.get("driftAvailable"):
+            return f"The train/test comparison flagged {fmt_n(len(ctx.get('drifted') or []))} columns."
+        return "A train/test drift comparison is unavailable in this report."
+    if key == "feature-scaling":
+        return f"The report identifies {fmt_n(ctx.get('eligible'))} eligible features."
+    if findings:
+        return f"The finding “{findings[0].get('title') or key}” refers to this concept."
     return ""
 
 
-def _session_evidence(key: str, note: Any, ctx: Ctx) -> str:
-    findings = (ctx.get("findings_by_slug") or {}).get(key) or []
-    apply = _applies_hint(key, ctx)
-    scope = (
-        f"Detailed analysis used {fmt_n(ctx.get('rows'))} rows and "
-        f"{fmt_n(ctx.get('analysisColumns', ctx.get('colCount')))} columns."
-    )
-    if ctx.get("has_target"):
-        scope += f" The target is “{target_name(ctx)}” ({ctx.get('task') or 'task undeclared'})."
-    if findings:
-        top = findings[0]
-        base = f"The finding “{top.get('title') or key}” refers to this concept. {scope}"
-    else:
-        base = scope
-    if apply:
-        return f"{base} {apply}"
-    # Note-specific live numbers when analyzers speak.
-    if key == "missing-data":
-        return (
-            f"{base} Completeness≈{fmt_pct(ctx.get('completeness'))} · "
-            f"missing cells={fmt_n(ctx.get('missingCells'))} · "
-            f"example column={first_missing(ctx)}."
-        )
-    if key == "class-imbalance" and is_classification(ctx):
-        target = ctx.get("target") or {}
-        return f"{base} Classification on '{target.get('name')}'."
-    if key == "mutual-information" and ctx.get("mi"):
-        top_mi = ctx["mi"][0]
-        return (
-            f"{base} Top MI: {top_mi.get('name')}={fmt_compact(top_mi.get('mi'))}."
-        )
-    if key == "variance-inflation" and ctx.get("vif"):
-        return f"{base} VIF rows available: {fmt_n(len(ctx.get('vif') or []))}."
-    if note.when_not_to_use:
-        return f"{base} When not to lean on it: {note.when_not_to_use[0]}"
-    return base
-
-
-def _calculation(key: str, note: Any, ctx: Ctx) -> str:
-    apply = _applies_hint(key, ctx)
-    rows = int(ctx.get("rows") or 0)
-    cols = int(ctx.get("colCount") or 0)
+def _calculation(key: str, ctx: Ctx) -> str:
+    rows = int(ctx.get("qualityRows") or 0)
     lines: list[str] = []
 
     if key == "missing-data":
@@ -233,10 +144,10 @@ def _calculation(key: str, note: Any, ctx: Ctx) -> str:
         if is_classification(ctx):
             lines.append(
                 f"For target '{target_name(ctx)}', compare per-class support and "
-                "minority/majority ratio before picking a metric or resample."
+                "the largest class count divided by the smallest before choosing a metric or resampling."
             )
         else:
-            lines.append(apply or "Class imbalance math does not apply to this task.")
+            lines.append("Compare class counts only when the target represents classes.")
     elif key == "data-splitting" or key == "evaluation-partitions":
         n = rows or 0
         lines.append(
@@ -251,7 +162,7 @@ def _calculation(key: str, note: Any, ctx: Ctx) -> str:
             )
             lines.append(f"MI vs target (top): {top}.")
         else:
-            lines.append(apply or "MI vs target not computed on this report.")
+            lines.append("Declare a target and check that enough labelled rows are available before estimating mutual information.")
     elif key == "variance-inflation":
         vif = ctx.get("vif") or []
         if vif:
@@ -260,7 +171,7 @@ def _calculation(key: str, note: Any, ctx: Ctx) -> str:
                 f"VIF table present for: {names}. Flag columns with VIF much greater than 5-10."
             )
         else:
-            lines.append(apply or "VIF not available - need complete numeric cases.")
+            lines.append("VIF needs multiple numeric features and enough rows with values for those features.")
     elif key == "cross-validation":
         lines.append(
             f"With n={fmt_n(rows)}, k-fold uses ≈{fmt_n(max(rows // 5, 1))} rows per fold at k=5; "
@@ -274,110 +185,30 @@ def _calculation(key: str, note: Any, ctx: Ctx) -> str:
         )
     elif key == "group-disparity":
         lines.extend((
-            "Suppose one group has 60 selections among 100 rows and another has 40 among 100. "
-            "Their selection rates are 0.60 and 0.40.",
-            "The gap is 0.20 and the min/max ratio is about 0.67. To compare error rates, "
-            "you also need observed outcomes for those rows.",
+            "In the worked example, divide 20 by 50 for group A and 18 by 50 for group B. "
+            "The approval rates are 40% and 36%. Their difference is 4 percentage points and the ratio is 0.90.",
+            "Group B has 12 true approvals and 6 false approvals. Its false positive rate is "
+            "6 divided by 38 applicants with a negative label, or about 15.8%.",
         ))
-    else:
-        # Lift formal idea + session scope - still a real walkthrough, not a stub.
-        if note.formal_idea:
-            lines.append(note.formal_idea)
+    elif key == "dataset-drift":
+        lines.append("Compare train and test distributions using the same columns and units. Check the size of any flagged shift before changing the model.")
+    elif key == "feature-scaling":
         lines.append(
-            f"On this session: n={fmt_n(rows)}, p≈{fmt_n(ctx.get('eligible') if ctx.get('eligible') is not None else cols)}, "
-            f"task={ctx.get('task') or 'undeclared'}."
+            f"Start with the {fmt_n(ctx.get('eligible'))} eligible features in the report. "
+            "For a distance-based model, compare their ranges and fit the scaler on training rows."
         )
-        if apply:
-            lines.append(apply)
-        elif note.interpretation_rules:
-            lines.append(str(note.interpretation_rules[0]))
-
     return "\n".join(lines)
 
 
-def _tool_calls(note: Any, key: str) -> list[str]:
-    tools = [str(t) for t in (note.buildml_tools or ()) if t][:4]
-    lines: list[str] = []
-    for tool in tools:
-        name = tool.strip()
-        if not name:
-            continue
-        if name.startswith("session."):
-            lines.append(f"{name}  # from concept tools")
-        elif "(" in name:
-            lines.append(name)
-        else:
-            # Catalog-style short names → session method guess.
-            safe = name.replace("session.", "")
-            lines.append(f"session.{safe}()  # <-- confirm signature for your build")
-    if not lines:
-        lines = [
-            f'brief = session.learn("{key}", level="beginner")',
-            "print(brief.concept.plain_summary if brief.concept else brief.suggested)",
-        ]
-    else:
-        lines.insert(0, f'brief = session.learn("{key}", level="beginner")')
-        lines.insert(1, "print(brief.concept.summary if brief.concept else brief.suggested)")
-    return lines
-
-
-def _example_code(key: str, note: Any, ctx: Ctx) -> str:
-    header = [
-        "# Worked BuildML Session example - change paths/columns to your data.",
-        *[f"# Pattern: {step}" for step in (note.worked_example_pattern or ())[:3]],
-    ]
+def _example_code(_key: str, note: Any, _ctx: Ctx) -> str:
     mini = [str(line) for line in (note.mini_example or ())]
     if mini:
-        # Render the authored example intact: truncating its lines can cut a
-        # multiline call, and appended inferred calls may lack required inputs.
         return code_block("# Standalone example; use the stated optional dependencies where required.", *mini)
-    tools = _tool_calls(note, key)
-
-    extras = [
-        *tools,
-        "",
-        f'session.explain("{key}", moment="before")  # when an operation maps here',
-    ]
-    if key == "missing-data":
-        extras = [
-            f'brief = session.learn("{key}", level="beginner")',
-            f'session = session.impute(columns=["{first_missing(ctx)}"], strategy="median")  # <-- change',
-        ]
-    elif key in {"data-splitting", "leakage-boundary", "evaluation-partitions"}:
-        extras = [
-            f'brief = session.learn("{key}", level="beginner")',
-            "# Re-split deliberately if partitions were wrong:",
-            "session = session.split(test_size=0.2, random_state=0"
-            + (", stratify=True" if is_classification(ctx) else "")
-            + ")",
-        ]
-    elif key == "feature-scaling":
-        extras = [
-            f'brief = session.learn("{key}", level="beginner")',
-            f'session = session.scale(columns=["{first_numeric(ctx)}"], method="standard")  # <-- change',
-        ]
-    return with_starter(ctx, *extras) if not header else code_block(
-        *header,
-        "",
-        *starter_session(ctx),
-        "",
-        *extras,
-    )
+    return ""
 
 
-def _what_to_change(note: Any, ctx: Ctx) -> list[str]:
-    items = [
-        "Pass your own DataFrame or CSV path to Session.ingest(...).",
-        f'Update set_roles target/feature names (live hint: target="{target_name(ctx)}", feature="{first_feature(ctx)}").',
-        "Raise learn(level=...) to 'intermediate' or 'advanced' after the beginner pass.",
-    ]
-    for line in (note.when_to_use or ())[:2]:
-        items.append(f"Use when: {line}")
-    for line in (note.when_not_to_use or ())[:2]:
-        items.append(f"Avoid when: {line}")
-    if ctx.get("idLike"):
-        items.append(f"Audit id-like columns before fitting: {list_names(ctx.get('idLike') or [])}.")
-    return items
+def _what_to_change(note: Any) -> list[str]:
+    return [*note.when_to_use[1:2], *note.when_not_to_use[:1]]
 
 
 def lesson_from_note(key: str) -> LessonSpec:
@@ -407,14 +238,14 @@ def lesson_from_note(key: str) -> LessonSpec:
         plain=_plain(note),
         technical=_technical(note),
         why=_why(note),
-        formula=_formula(note),
-        calculation=lambda ctx, k=key, n=note: _calculation(k, n, ctx),
-        session_evidence=lambda ctx, k=key, n=note: _session_evidence(k, n, ctx),
-        example_code=lambda ctx, k=key, n=note: _example_code(k, n, ctx),
-        what_to_change=lambda ctx, n=note: _what_to_change(n, ctx),
-        pitfalls=lambda _ctx, n=note: _pitfalls(n),
-        decide=lambda _ctx, n=note: _decide(n),
-        read_steps=lambda _ctx, n=note: _read_steps(n),
+        formula=None,
+        calculation=lambda ctx: _calculation(key, ctx),
+        session_evidence=lambda ctx: _session_evidence(key, ctx),
+        example_code=lambda ctx: _example_code(key, note, ctx),
+        what_to_change=lambda _ctx: _what_to_change(note),
+        pitfalls=lambda _ctx: _pitfalls(note),
+        decide=lambda _ctx: _decide(note),
+        read_steps=lambda _ctx: _read_steps(note),
     )
 
 

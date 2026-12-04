@@ -1146,42 +1146,59 @@ function listHtml(items) {
   return `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
 }
 
-function conceptSection(title, itemsOrText) {
-  if (!itemsOrText) return "";
-  if (Array.isArray(itemsOrText)) {
-    if (!itemsOrText.length) return "";
-    return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${listHtml(itemsOrText)}</div>`;
-  }
-  const text = String(itemsOrText).trim();
-  if (!text) return "";
-  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${paragraphsHtml(text)}</div>`;
+function noteTextKey(text) {
+  return String(text || "").trim().replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
-async function openConcept(key) {
-  const data = await api(`/api/concepts/${encodeURIComponent(key)}`);
+function conceptSection(title, itemsOrText, seen) {
+  const isList = Array.isArray(itemsOrText);
+  const parts = isList ? itemsOrText : String(itemsOrText || "").split(/\n\n+/);
+  const unique = parts.filter((part) => {
+    const key = noteTextKey(part);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!unique.length) return "";
+  const body = isList ? listHtml(unique) : paragraphsHtml(unique.join("\n\n"));
+  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${body}</div>`;
+}
+
+let conceptOpener = null;
+let conceptRequest = 0;
+
+async function openConcept(key, opener) {
+  const request = ++conceptRequest;
+  let data;
+  try {
+    data = await api(`/api/concepts/${encodeURIComponent(key)}`);
+  } catch {
+    if (request === conceptRequest) toast("This concept note is unavailable in this report.");
+    return;
+  }
+  if (request !== conceptRequest) return;
+  if (opener && !opener.closest("#concept-drawer")) conceptOpener = opener;
   const note = data.concept || {};
   const drawer = document.getElementById("concept-drawer");
   const backdrop = document.getElementById("drawer-backdrop");
+  const seen = new Set([noteTextKey(note.summary)]);
+  const blocks = [
+    ["Definition", note.definition || note.details?.[0]],
+    ["Worked example", note.worked_example_pattern],
+    ["Intuition", note.intuition],
+    ["Formal idea", note.formal_idea],
+    ["Why it matters", note.why_it_matters],
+    ["How BuildML uses it", note.how_buildml_uses],
+    ["How to interpret outputs", note.interpretation_rules || note.interpretation],
+    ["Assumptions", note.assumptions],
+    ["Failure modes", note.failure_modes],
+    ["Anti-patterns", note.anti_patterns],
+    ["Details", !note.intuition && !note.formal_idea ? note.details : []],
+  ].map(([title, content]) => conceptSection(title, content, seen));
   document.getElementById("drawer-title").textContent = note.title || key;
   document.getElementById("drawer-body").innerHTML = `
-    <div class="drawer-section">
-      <p><strong>${escapeHtml(note.summary || "")}</strong></p>
-    </div>
-    ${conceptSection("Definition", note.definition || note.details?.slice?.(0, 1)?.[0])}
-    ${conceptSection("Worked example", note.worked_example_pattern)}
-    ${conceptSection("Intuition", note.intuition)}
-    ${conceptSection("Formal idea", note.formal_idea)}
-    ${conceptSection("Why it matters in ML workflows", note.why_it_matters)}
-    ${conceptSection("How BuildML uses it", note.how_buildml_uses)}
-    ${conceptSection("How to interpret outputs", note.interpretation_rules || note.interpretation)}
-    ${conceptSection("Assumptions", note.assumptions)}
-    ${conceptSection("Failure modes", note.failure_modes)}
-    ${conceptSection("Anti-patterns", note.anti_patterns)}
-    ${
-      !note.intuition && !note.formal_idea && (note.details || []).length
-        ? `<div class="drawer-section"><h3>Details</h3>${listHtml(note.details)}</div>`
-        : ""
-    }
+    ${note.summary ? `<div class="drawer-section"><p><strong>${escapeHtml(note.summary)}</strong></p></div>` : ""}
+    ${blocks.join("")}
     <div class="drawer-section">
       <h3>Related concepts</h3>
       <div class="chip-row">${(data.related || [])
@@ -1197,19 +1214,24 @@ async function openConcept(key) {
   backdrop.hidden = false;
   document.body.style.overflow = "hidden";
   wireConceptChips(document.getElementById("drawer-body"));
+  document.getElementById("drawer-close")?.focus();
 }
 
 function closeConcept() {
   const drawer = document.getElementById("concept-drawer");
+  conceptRequest++;
+  const wasOpen = drawer.classList.contains("open");
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
   document.getElementById("drawer-backdrop").hidden = true;
   document.body.style.overflow = "";
+  if (wasOpen && conceptOpener?.isConnected) conceptOpener.focus();
+  conceptOpener = null;
 }
 
 function wireConceptChips(root) {
   root.querySelectorAll("[data-concept]").forEach((node) => {
-    node.addEventListener("click", () => openConcept(node.getAttribute("data-concept")));
+    node.addEventListener("click", () => void openConcept(node.getAttribute("data-concept"), node));
   });
   root.querySelectorAll("[data-expand-chart]").forEach((node) => {
     node.addEventListener("click", async () => {

@@ -19,6 +19,12 @@ from buildml.dashboard.academy_curriculum import (
     curriculum_by_slug,
     readiness_slugs,
 )
+from buildml.dashboard.academy_curriculum.readiness_cases import (
+    EXAMPLE_ADAPTATIONS,
+    EXAMPLE_EXTRAS,
+    QUICK_EXAMPLES,
+    READINESS_CASES,
+)
 from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gates import (
     CONCEPT_ALIASES,
@@ -154,12 +160,17 @@ def _build_curriculum_entry(
     readiness: frozenset[str],
 ) -> dict[str, Any]:
     cite_count = int(cite_counts.get(lesson.slug, 0))
-    if cite_count == 0 and lesson.concept_key:
-        cite_count = int(cite_counts.get(lesson.concept_key, 0))
     concept_key = lesson.concept_key
     if concept_key is None:
         concept_key = resolve_concept_key(lesson.slug)
     note = _note_fields(concept_key)
+    linked_note = CONCEPT_NOTES.get(concept_key) if concept_key else None
+    concept_link = (
+        {"key": concept_key, "title": linked_note.title, "related": concept_key != lesson.slug}
+        if linked_note else None
+    )
+    if concept_key != lesson.slug:
+        note["worked_example_pattern"] = list(READINESS_CASES.get(lesson.slug, ()))
 
     plain = list(lesson.plain)
     technical = list(lesson.technical)
@@ -173,21 +184,27 @@ def _build_curriculum_entry(
     pitfalls = _safe_list(lesson.pitfalls, ctx)
     what_to_change = _safe_list(lesson.what_to_change, ctx)
     why = list(lesson.why) or list(note["why_it_matters"][:4])
+    quick_intro, quick_code = QUICK_EXAMPLES.get(lesson.slug, ("", ""))
 
-    if not session_line:
+    if not session_line and cite_count:
         session_line = (
-            f"Cited by {cite_count} finding(s) on this session's report."
-            if cite_count
-            else "Reference teaching for this stage - not triggered by a finding here."
+            "One finding links to this lesson."
+            if cite_count == 1 else f"{cite_count} findings link to this lesson."
         )
 
     is_readiness = lesson.slug in readiness
-    is_catalog = bool(concept_key and concept_key in CONCEPT_NOTES)
+    is_catalog = concept_key == lesson.slug and linked_note is not None
     tags = list(lesson.tags or ())
     if is_readiness and "readiness" not in tags:
         tags.append("readiness")
     if is_catalog and "catalog" not in tags:
         tags.append("catalog")
+    adaptation_title = "When to use it"
+    if lesson.slug in EXAMPLE_ADAPTATIONS:
+        what_to_change = list(EXAMPLE_ADAPTATIONS[lesson.slug])
+        adaptation_title = "What to change for your data"
+    elif is_readiness:
+        adaptation_title = "What to change for your data"
 
     search_bits = [
         lesson.slug,
@@ -198,6 +215,8 @@ def _build_curriculum_entry(
         session_line,
         calculation,
         example,
+        quick_intro,
+        quick_code,
         decide,
         *read,
         *pitfalls,
@@ -221,6 +240,7 @@ def _build_curriculum_entry(
         "uncited": cite_count == 0,
         "cite_count": cite_count,
         "concept_key": concept_key,
+        "concept_link": concept_link,
         "sections": {
             "what_it_means": plain,
             "technical_depth": technical,
@@ -232,7 +252,11 @@ def _build_curriculum_entry(
             "worked_example": {
                 "language": "python",
                 "code": example,
+                "quick_intro": quick_intro,
+                "quick_code": quick_code,
+                "extra": EXAMPLE_EXTRAS.get(lesson.slug),
                 "what_to_change": what_to_change,
+                "adaptation_title": adaptation_title,
             },
             "pitfalls": pitfalls,
             "evidence": {
@@ -244,7 +268,7 @@ def _build_curriculum_entry(
         },
         "summary": plain[0] if plain else note["summary"],
         "prose": prose,
-        "session": session_line,
+        "session": session_line or "Background reading for this report.",
         "decide": decide,
         "has_decide": bool(decide),
         "read": read,

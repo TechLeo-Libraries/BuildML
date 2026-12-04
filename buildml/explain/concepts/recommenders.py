@@ -258,7 +258,7 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
             ),
             intuition="Save the CF model separately from workflow resume state.",
             formal_idea="RecommenderPlan is not embedded in a Session checkpoint payload.",
-            why_it_matters=("Avoid silent gaps when reloading workflows.",),
+            why_it_matters=("Load the fitted recommender before ranking items so scores use the user and item information learned during training.",),
             how_buildml_uses=("session.recommender.save_bundle / session.recommender.load_bundle.",),
             interpretation_rules=(
                 "Reload via session.recommender.load_bundle after checkpoint_load.",

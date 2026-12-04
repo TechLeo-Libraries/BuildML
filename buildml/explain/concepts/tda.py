@@ -159,7 +159,7 @@ TDA_NOTES: dict[str, ConceptNote] = {
             ),
             intuition="Save the PH pipeline separately from workflow resume state.",
             formal_idea="TdaPlan is not embedded in a Session checkpoint payload.",
-            why_it_matters=("Avoid silent gaps when reloading workflows.",),
+            why_it_matters=("Use the saved persistence transform so new examples produce features on the same scale and in the same order as training.",),
             how_buildml_uses=("session.tda.save_bundle / session.tda.load_bundle.",),
             interpretation_rules=(
                 "Reload via session.tda.load_bundle after checkpoint_load.",

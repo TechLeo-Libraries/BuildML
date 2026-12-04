@@ -14,7 +14,6 @@ from buildml.dashboard.academy_curriculum._helpers import (
     fmt_pct,
     list_names,
     plural,
-    quote_list,
     target_name,
 )
 from buildml.dashboard.academy_curriculum._types import LessonSpec, lesson
@@ -196,7 +195,18 @@ def _core() -> list[LessonSpec]:
             formula="completeness = 1 - missing_cells / (rows x columns)",
             calculation=_missing_calculation,
             session_evidence=_missing_evidence,
-            example_code=demo_example(lambda ctx: _missing_example(ctx), task='classification'),
+            example_code=lambda _ctx: code_block(
+                "import pandas as pd",
+                "from buildml import Session",
+                "",
+                'frame = pd.DataFrame({"measurement": [10, 12, None, 14, 16, 18, None, 20]})',
+                "session = Session.ingest(frame).split(test_size=0.25, random_state=0)",
+                "",
+                "# The fill value comes from the training rows.",
+                'session = session.impute(columns=["measurement"], strategy="median")',
+                'print(frame["measurement"].isna().sum())',
+                'print(session.to_pandas()["measurement"].isna().sum())',
+            ),
             what_to_change=(
                 "Choose strategy per column (median / most_frequent / constant).",
                 "Always split before impute so fills fit on train only.",
@@ -919,65 +929,6 @@ def _range_calc(ctx: dict) -> str:
         f"{widest.get('name')}: {fmt_compact(float(widest.get('min') or 0))} -> "
         f"{fmt_compact(float(widest.get('max') or 0))}."
     )
-
-
-def _missing_example(ctx: dict) -> str:
-    missing = ctx.get("missing") or []
-    nums = [m["name"] for m in missing if m.get("name")][:3]
-    # dtype not always on missing entries; use numeric names intersection
-    numeric_names = {n.get("name") for n in (ctx.get("numeric") or []) if isinstance(n, dict)}
-    cat_names = set(ctx.get("categorical") or [])
-    num_cols = [n for n in nums if n in numeric_names] or [
-        m["name"] for m in missing if m.get("name") in numeric_names
-    ][:3]
-    cat_cols = [m["name"] for m in missing if m.get("name") in cat_names][:2]
-    if not num_cols and not cat_cols and not missing:
-        return code_block(
-            "from buildml import Session",
-            "import pandas as pd",
-            "",
-            "session = Session.ingest(frame.copy())",
-            "session = session.set_roles({",
-            f'    "{target_name(ctx)}": "target",',
-            f'    "{first_feature(ctx)}": "feature",',
-            "})",
-            "session = session.split(test_size=0.2, stratify=True, random_state=0)",
-            'session.explain("impute", moment="before")',
-            "# nothing to fill in this frame - keep the plan for the next extract",
-        )
-    lines = [
-        "# Add missing measurements to this synthetic demonstration after creating its target.",
-        "frame.loc[frame.index[::7], \"measurement\"] = np.nan",
-        "from buildml import Session",
-        "import pandas as pd",
-        "",
-        "session = (",
-        "    Session.ingest(frame.copy())",
-        "    .set_roles({",
-        f'        "{target_name(ctx)}": "target",',
-        f'        "{first_feature(ctx)}": "feature",',
-        "    })",
-        "    .split(test_size=0.2, stratify=True, random_state=0)  # split BEFORE impute",
-        ")",
-        "",
-    ]
-    if num_cols or missing:
-        cols = num_cols or [m["name"] for m in missing[:2]]
-        lines.append("session = session.impute(")
-        lines.append("    strategy=\"median\",  # Numeric fill value learned from training rows")
-        lines.append("    columns=[")
-        lines.append(quote_list(cols))
-        lines.append("    ],")
-        lines.append(")")
-    if cat_cols:
-        lines.append("session = session.impute(")
-        lines.append("    strategy=\"most_frequent\",")
-        lines.append("    columns=[")
-        lines.append(quote_list(cat_cols))
-        lines.append("    ],")
-        lines.append(")")
-    lines.append("# fills are learned on train rows only")
-    return code_block(*lines)
 
 
 def _missing_calculation(ctx: dict) -> str:

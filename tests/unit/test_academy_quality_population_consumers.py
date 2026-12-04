@@ -217,9 +217,9 @@ def test_public_catalog_lesson_exports_use_the_same_observed_scope(observation, 
         expected = 1.0 - int(frame.isna().to_numpy().sum()) / frame.size
         assert f"{expected:.1%}" in exported["calculation"]
     if slug == "feature-scaling" and kind == "ignored":
-        assert "p≈0" in exported["calculation"]
+        assert "0 eligible features" in exported["calculation"]
     if slug == "class-imbalance" and kind in {"regression", "ignored"}:
-        assert "N/A" in exported["evidence"]
+        assert "require a classification target" in exported["evidence"]
     assert exported["evidence"] and exported["calculation"]
 
 

@@ -67,7 +67,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             intuition="Save the cloned policy separately from workflow resume state.",
             formal_idea="ImitationPlan is not embedded in a Session checkpoint payload.",
-            why_it_matters=("Avoid silent gaps when reloading workflows.",),
+            why_it_matters=("Reload the cloned policy before evaluation so actions come from the learned demonstrations.",),
             how_buildml_uses=("session.rl.save_imitation_bundle / session.rl.load_imitation_bundle.",),
             interpretation_rules=(
                 "Reload policy via session.rl.load_imitation_bundle after checkpoint_load.",
@@ -638,7 +638,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             intuition="Save the RL policy separately from workflow resume state.",
             formal_idea="RlPlan is not embedded in a Session checkpoint payload.",
-            why_it_matters=("Avoid silent gaps when reloading workflows.",),
+            why_it_matters=("Keep the fitted policy so the next evaluation of rewards uses the same action rule.",),
             how_buildml_uses=("session.rl.save_bundle / session.rl.load_bundle.",),
             interpretation_rules=(
                 "Reload policy via session.rl.load_bundle after checkpoint_load.",

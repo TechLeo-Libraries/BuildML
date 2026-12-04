@@ -166,7 +166,7 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ semisupervised estimator; "
                 "session.semisupervised.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-estimator failures.",),
+            why_it_matters=("Load the fitted estimator before scoring new rows so you keep the information it learned from the labeled and unlabeled training data.",),
             how_buildml_uses=(
                 "session.semisupervised.save_bundle / session.semisupervised.load_bundle.",
             ),

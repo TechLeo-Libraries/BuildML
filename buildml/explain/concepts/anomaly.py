@@ -295,12 +295,10 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "may carry classical preprocess plans but do not embed AnomalyPlan."
             ),
             why_it_matters=(
-                "Mixing artifact kinds causes failed loads and false resume expectations.",
-                "Threshold and mode disclosures must travel with the estimator.",
+                "The same score can have a different meaning under another detector or threshold. Keep the scoring mode and cutoff with the fitted detector.",
             ),
             how_buildml_uses=(
                 "session.anomaly.save_bundle / session.anomaly.load_bundle on Session.",
-                "CHECKPOINT_BOUNDARY string documents complementarity.",
             ),
             interpretation_rules=(
                 "After session.anomaly.load_bundle, rebuild or reload the tabular Session separately if needed.",

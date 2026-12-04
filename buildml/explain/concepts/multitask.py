@@ -153,7 +153,7 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ multitask learner; "
                 "session.multitask.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Keep the target names with the fitted model so each restored prediction is read against the right outcome.",),
             how_buildml_uses=("session.multitask.save_bundle / session.multitask.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.multitask_bundle.v1.",),
             assumptions=("Feature contract and target columns still match at load time.",),

@@ -239,12 +239,10 @@ UNSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "classical preprocess plans (including ReducePlan) but do not embed ClusterPlan."
             ),
             why_it_matters=(
-                "Mixing artifact kinds causes failed loads and false resume expectations.",
-                "Assign strategy disclosures must travel with agglomerative/DBSCAN plans.",
+                "The saved assignment rule determines how to place a new point when the clustering method was fitted on earlier data.",
             ),
             how_buildml_uses=(
                 "session.unsupervised.save_bundle / session.unsupervised.load_bundle on Session.",
-                "CHECKPOINT_BOUNDARY string documents complementarity.",
             ),
             interpretation_rules=(
                 "After session.unsupervised.load_bundle, rebuild or reload the tabular Session separately if needed.",

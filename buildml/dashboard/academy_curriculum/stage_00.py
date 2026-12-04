@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from buildml.dashboard.academy_curriculum._helpers import (
+    class_count_scope,
     code_block,
     demo_example,
     first_feature,
@@ -434,7 +435,7 @@ def _target_calc(ctx: dict) -> str:
             if total
         ]
         return (
-            f"Label '{target['name']}' class mix on analysed rows - "
+            f"{class_count_scope(target)} Class breakdown for “{target['name']}” · "
             + "; ".join(parts)
             + ". Confirm this matches the intended positive definition."
         )

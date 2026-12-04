@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from buildml.dashboard.academy_curriculum._factory import L, rows_blurb, with_starter
 from buildml.dashboard.academy_curriculum._helpers import (
+    class_count_scope,
     demo_example,
     fmt_n,
     fmt_pct,
@@ -246,27 +247,31 @@ def _additions() -> list[LessonSpec]:
             order=70,
             concept_key="thresholds",
             tags=("confusion",),
-            plain=("The confusion matrix counts TP/FP/FN/TN at a chosen threshold - the anatomy of errors."),
-            technical=("session.evaluate(...) exposes confusion diagnostics for classifiers."),
-            why=("Single scalar metrics hide which mistakes you make."),
-            formula="precision=TP/(TP+FP); recall=TP/(TP+FN)",
-            calculation=lambda ctx: (
-                f"Use after fit on task={ctx.get('task')}; needs a thresholded classifier."
+            plain=("A confusion matrix counts the combinations of actual and predicted class. "
+                   "Each off-diagonal cell shows one type of mistake."),
+            technical=("BuildML returns the class order alongside the matrix. Rows are actual labels and columns are predicted labels."),
+            why=("Two models can have the same accuracy while making errors with very different costs."),
+            formula="Precision = true positives / predicted positives. Recall = true positives / actual positives.",
+            calculation="If either denominator is zero, report the count and explain how the metric handles that case.",
+            session_evidence=lambda ctx: (
+                f"Evaluate the classifier for “{target_name(ctx)}” on a held-out partition to see the matrix."
+                if is_classification(ctx) else "A confusion matrix is available for classification predictions."
             ),
-            session_evidence=lambda ctx: f"task={ctx.get('task')}.",
             example_code=demo_example(lambda ctx: with_starter(
                 ctx,
                 "from sklearn.linear_model import LogisticRegression",
-                "session = session.impute().encode(columns=[\"category\"]).scale().fit(LogisticRegression(max_iter=200))",
-                "card = session.evaluate(partition=\"test\")",
-                "print(card.metrics)",
-                "print(getattr(card, \"diagnostics\", None))",
+                "session = session.fit(LogisticRegression(), task=\"classification\")",
+                "evaluation = session.evaluate(partition=\"test\")",
+                'confusion = evaluation.diagnostics["confusion_matrix"]',
+                'print("Class order", confusion["labels"])',
+                'print("Actual by predicted", confusion["matrix"])',
                 stratify=True,
             ), task='classification'),
-            what_to_change=("Inspect errors at the operating threshold you will ship."),
-            pitfalls=("Reading a confusion matrix at 0.5 when you will deploy another cut."),
-            decide="Publish the confusion matrix at the production threshold.",
-            read_steps=("Compute precision/recall from the matrix.", "Sample FN/FP rows."),
+            what_to_change=("Use your target and predictors, then evaluate on held-out rows at the threshold you plan to use."),
+            pitfalls=("Check the class order before reading the matrix. Reversing the labels swaps the interpretation of each cell."),
+            decide="Review a few false negatives and false positives before choosing a threshold.",
+            read_steps=("Find the positive class in the class order.",
+                        "Read down its column to count predicted positives and across its row to count actual positives."),
         ),
         L(
             slug="ranking-curves",
@@ -415,7 +420,7 @@ def _imb_calc(ctx: dict) -> str:
     parts = [f"{c.get('label')}: {fmt_pct(int(c.get('count') or 0)/total)}" for c in classes]
     majority = max(int(c.get("count") or 0) for c in classes) / total
     return (
-        "Class mix - "
+        f"{class_count_scope(target)} Class mix · "
         + "; ".join(parts)
         + f". Majority baseline accuracy ~ {fmt_pct(majority)}."
     )

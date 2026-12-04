@@ -224,7 +224,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "with session.kg.load_bundle."
             ),
             formal_idea=("buildml.kg_bundle.v1 = meta.json + kg_plan.joblib."),
-            why_it_matters=("Prevents silent mixing of artifact types.",),
+            why_it_matters=("Use the saved graph for repeated lookups so the same entity IDs refer to the same nodes and relationships.",),
             how_buildml_uses=("session.kg.save_bundle / session.kg.load_bundle.",),
             interpretation_rules=(
                 "Bundles are complementary to checkpoints, not interchangeable.",

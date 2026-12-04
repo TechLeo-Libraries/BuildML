@@ -230,7 +230,7 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ online learner; "
                 "session.online.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("The update history shows which batches the restored learner has already seen. Check it before applying the next batch.",),
             how_buildml_uses=("session.online.save_bundle / session.online.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.online_bundle.v1.",),
             assumptions=("Feature contract and target role still match at load time.",),

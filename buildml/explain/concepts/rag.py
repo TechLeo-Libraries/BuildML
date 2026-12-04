@@ -84,7 +84,7 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "orthogonal supervised-training artifacts."
             ),
             why_it_matters=(
-                "Mixing artifact kinds causes failed loads and false resume expectations.",
+                "Reloading the same chunks and embeddings makes it possible to reproduce the documents retrieved for a query.",
                 "Chunk size/overlap change the retrieval unit; ids must stay deterministic for audits.",
             ),
             how_buildml_uses=(

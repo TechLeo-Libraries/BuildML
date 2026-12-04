@@ -265,7 +265,7 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "with session.ranking.load_bundle."
             ),
             formal_idea=("buildml.ranker_bundle.v1 = meta.json + ranker_plan.joblib."),
-            why_it_matters=("Prevents silent mixing of artifact types.",),
+            why_it_matters=("Load the fitted ranker to reproduce the learned ordering of candidates within each query group.",),
             how_buildml_uses=(
                 "session.ranking.save_bundle / session.ranking.load_bundle.",
             ),

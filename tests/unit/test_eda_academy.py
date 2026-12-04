@@ -218,17 +218,53 @@ def test_academy_payload_covers_catalog_at_full_depth() -> None:
         assert case
         assert item["worked_example_pattern"] == list(case)
         assert case[0] in item["search"]
-        assert sections["calculation"]["walkthrough"]
+        assert item["concept_link"] == {"key": key, "title": CONCEPT_NOTES[key].title, "related": False}
+        assert "On this session: n=" not in sections["calculation"]["walkthrough"]
         code = sections["worked_example"]["code"]
         assert code.strip()
         assert "TODO" not in code
         assert "buildml" in code
         assert static_check(code)["status"] == "static-pass", (key, static_check(code))
-        assert sections["worked_example"]["what_to_change"]
-        assert sections["evidence"]["session"]
+        assert "Pass your own DataFrame or CSV path" not in " ".join(sections["worked_example"]["what_to_change"])
         assert sections["how_to_read"]
         assert sections["decide"]
         assert "extended" not in (item.get("tags") or [])
+
+
+def test_related_notes_keep_their_own_titles_and_the_lesson_keeps_its_own_case() -> None:
+    academy = build_academy_payload({})
+    entries = {item["slug"]: item for item in academy["concepts"]}
+    related = [item for item in entries.values() if item["concept_link"] and item["concept_link"]["related"]]
+    assert len(related) == 56
+    cases = set()
+    for item in related:
+        link = item["concept_link"]
+        note = CONCEPT_NOTES[link["key"]]
+        assert link["title"] == note.title
+        assert link["key"] != item["slug"]
+        case = tuple(item["worked_example_pattern"])
+        assert case and case != note.worked_example_pattern
+        cases.add(case)
+    assert len(cases) == len(related)
+    assert entries["duplicate-records"]["concept_link"]["key"] == "diagnostic-uncertainty"
+    assert "order ID and item ID" in entries["duplicate-records"]["worked_example_pattern"][0]
+
+
+def test_classroom_counts_follow_full_target_scope_in_a_sampled_report() -> None:
+    report = {
+        "overview": {"n_rows": 150_000, "analysis_rows": 4_000, "columns": ["target"]},
+        "target": {
+            "column": "target",
+            "class_scope_rows": 150_000,
+            "summary": {"type": "classification_target", "class_counts": {"a": 146_000, "b": 3_990}},
+        },
+    }
+    entries = {item["slug"]: item for item in build_academy_payload(report)["concepts"]}
+    for key in ("target-definition", "class-imbalance", "stratification", "sample-size-and-power"):
+        text = entries[key]["sections"]["calculation"]["walkthrough"]
+        assert "149,990 labelled rows out of 150,000 rows checked in the full report" in text, (key, text)
+        assert "4,000" not in text
+    assert "3,990 observations" in entries["sample-size-and-power"]["sections"]["calculation"]["walkthrough"]
 
 
 def test_academy_payload_richness_and_real_session_api() -> None:
@@ -305,8 +341,6 @@ def test_academy_lessons_have_no_todo_stubs() -> None:
         assert "TODO" not in code
         assert "pass  #" not in code
         assert item["sections"]["what_it_means"]
-        assert item["sections"]["evidence"]["session"]
-        assert item["sections"]["worked_example"]["what_to_change"]
         session = item["sections"]["evidence"]["session"]
         for marker in thin_markers:
             assert marker not in session

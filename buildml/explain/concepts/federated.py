@@ -203,7 +203,7 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ federated model; "
                 "session.federated.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("The fitted global model is needed to reproduce predictions from the federation rounds.",),
             how_buildml_uses=("session.federated.save_bundle / session.federated.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.federated_bundle.v1.",),
             assumptions=("Feature/client/target columns still match at load time.",),

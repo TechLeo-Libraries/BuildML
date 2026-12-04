@@ -40,8 +40,8 @@ FAIRNESS_NOTES = {
         interpretation_rules=(
             "Check each group's rate and the number of cases used to calculate it before "
             "interpreting the gap.",
-            "A gap of 0.20 means 20 percentage points. If selection rates are 0.60 and 0.40, "
-            "the corresponding min/max ratio is about 0.67.",
+            "Read the gap in percentage points. Approval rates of 40% and 36% differ by "
+            "4 percentage points. The ratio uses the smaller rate divided by the larger rate.",
             "A group's true positive rate is undefined if it has no positive labels. "
             "Its false positive rate is undefined if it has no negative labels. "
             "Compare a rate across groups only when at least two groups have a defined value.",

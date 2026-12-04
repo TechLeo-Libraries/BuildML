@@ -159,7 +159,7 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ active learner; "
                 "session.active_learning.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Restore the labeling ledger before making another query so you can see which examples already have labels.",),
             how_buildml_uses=(
                 "session.active_learning.save_bundle / session.active_learning.load_bundle.",
             ),

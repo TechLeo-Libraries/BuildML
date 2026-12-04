@@ -237,7 +237,7 @@ METALEARNING_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ meta-learner; "
                 "session.metalearning.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Keep the fitted meta-learner so you can adapt the same learned starting point to a new task.",),
             how_buildml_uses=("session.metalearning.save_bundle / session.metalearning.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.metalearning_bundle.v1.",),
             assumptions=("Feature/task/target columns still match at load time.",),
