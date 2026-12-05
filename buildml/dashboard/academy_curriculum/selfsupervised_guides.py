@@ -89,7 +89,7 @@ print("Gain with encoder B:", balanced_accuracy["B"] - balanced_accuracy["A"], "
                     "64%",
                     "=",
                     "12",
-                    word("percentage points"),
+                    word("\u00a0percentage points"),
                 ),
             ),
         ),

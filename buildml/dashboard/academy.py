@@ -20,8 +20,10 @@ from buildml.dashboard.academy_curriculum import (
     readiness_slugs,
 )
 from buildml.dashboard.academy_curriculum.active_learning_guides import ACTIVE_LEARNING_LESSONS
+from buildml.dashboard.academy_curriculum.ai_boundary_guides import AI_BOUNDARY_LESSONS
 from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
 from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
+from buildml.dashboard.academy_curriculum.cbr_guides import CBR_LESSONS
 from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
 from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
@@ -34,6 +36,7 @@ from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESS
 from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
 from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
+from buildml.dashboard.academy_curriculum.rag_guides import RAG_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
     EXAMPLE_ADAPTATIONS,
     EXAMPLE_EXTRAS,
@@ -74,6 +77,9 @@ REVIEWED_LESSONS = {
     **ACTIVE_LEARNING_LESSONS,
     **ONLINE_LESSONS,
     **MULTITASK_LESSONS,
+    **RAG_LESSONS,
+    **CBR_LESSONS,
+    **AI_BOUNDARY_LESSONS,
 }
 
 

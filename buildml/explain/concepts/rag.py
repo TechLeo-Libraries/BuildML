@@ -75,8 +75,7 @@ RAG_NOTES: dict[str, ConceptNote] = {
                 "Torch trainer bundles."
             ),
             intuition=(
-                "Think of the index as a searchable card catalog built from the books you chose to shelve. "
-                "Saving your lab notebook (Session checkpoint) does not shelve the books for you."
+                "Save the retrieval index with its searchable chunks and embedding settings. Restore the Session data separately if the workflow also needs its tabular state."
             ),
             formal_idea=(
                 "A RAG bundle records chunk config, embedder id/dim, chunk metadata, and embeddings under "

@@ -708,3 +708,27 @@ def test_online_and_multitask_lessons_use_their_worked_cases(capsys) -> None:
     assert expected.keys() == MULTITASK_LESSONS.keys() | ONLINE_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_ai_and_retrieval_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.ai_boundary_guides import AI_BOUNDARY_LESSONS
+    from buildml.dashboard.academy_curriculum.cbr_guides import CBR_LESSONS
+    from buildml.dashboard.academy_curriculum.rag_guides import RAG_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "ai-egress-privacy": ("schema_only ('payment',) sample rows: 0", "stats_only ('payment',) sample rows: 0", "Maximum: 90.0"),
+        "ai-tool-trust": ("describe_dataset read only: True policy: auto", "set_roles read only: False policy: confirm"),
+        "ai-prompt-injection": ("[UNTRUSTED DATA FROM DATASET]", "The delivery arrived after the scheduled time."),
+        "rag-eval-contamination": ("Indexed sources: ['manual']",),
+        "rag-chunk-index-boundary": ("Top source: manual",),
+        "rag-retrieval-metrics": ("Unique docs: ['A', 'B']", "Recall: 0.50", "Reciprocal rank: 0.50"),
+        "cbr-case-memory": ("A: raw 150.00, scaled 1.80", "B: raw 20.40, scaled 4.00"),
+        "cbr-retrieve-reuse": ("Majority: A", "Distance vote: B"),
+        "cbr-vs-rag": ("Expected duration -> held-out numeric error", "Required procedure -> answer support in the current manual"),
+        "cbr-bundle-boundary": ("Neighbour replay matches: True", "Neighbours: 2"),
+    }
+    assert expected.keys() == AI_BOUNDARY_LESSONS.keys() | CBR_LESSONS.keys() | RAG_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

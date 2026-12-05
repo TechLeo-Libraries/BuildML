@@ -773,6 +773,37 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "cbr-retrieve-reuse": {
+        "text": "Inverse-distance reuse gives closer training cases more influence. A positive constant in the denominator keeps the exact-match weight finite.",
+        "equations": (
+            equation(
+                "Weight from neighbour distance",
+                "The weight of case i is one divided by its distance plus epsilon.",
+                sub("w", "i"),
+                "=",
+                fraction("1", row(sub("d", "i"), "+", "ε")),
+            ),
+        ),
+    },
+    "rag-retrieval-metrics": {
+        "text": "Choose a ranking cutoff and relevance unit. For document labels, repeated chunks from one document supply at most one match.",
+        "equations": (
+            equation(
+                "Recall at k",
+                "Divide the number of distinct relevant items retrieved within the cutoff by the number of labelled relevant items.",
+                sub(word("Recall"), "k"),
+                "=",
+                fraction(word("relevant retrieved items"), word("relevant items")),
+            ),
+            equation(
+                "Reciprocal rank",
+                "The reciprocal of the rank of the first relevant result, or zero when there is no hit.",
+                "RR",
+                "=",
+                fraction("1", word("first relevant rank")),
+            ),
+        ),
+    },
     "activelearning-uncertainty": {
         "text": "Least-confidence priority rises as the largest predicted probability falls. It is one way to choose review candidates.",
         "equations": (

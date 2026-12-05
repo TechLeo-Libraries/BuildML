@@ -454,7 +454,7 @@ for name, after in [("Plain update", 72), ("Replay", 84)]:
                     "84%",
                     "=",
                     "6",
-                    word("percentage points"),
+                    word("\u00a0percentage points"),
                 ),
             ),
         ),
