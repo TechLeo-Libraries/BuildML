@@ -12,7 +12,7 @@ SYMBOLIC_NOTES: dict[str, ConceptNote] = {
         _note(
             key="symbolic-rules",
             title="Tabular if-then rule knowledge bases",
-            summary="Symbolic AI here means explicit predicates over columns compiled into an ordered rule list with explanation traces: not an AGI reasoner.",
+            summary="BuildML evaluates declared predicates in priority order and records the matching and selected rules.",
             definition=(
                 "A RuleKnowledgeBase is an ordered list of if-then rules. Each "
                 "rule has AND-ed antecedents (column predicates) and a "
@@ -149,7 +149,7 @@ SYMBOLIC_NOTES: dict[str, ConceptNote] = {
         _note(
             key="neuro-symbolic-hybrid",
             title="Sklearn + symbolic constraints in one Session API",
-            summary="Neuro-symbolic modes combine a probabilistic/sklearn model with rule overlay, rules-as-features, or constraint repair: not disconnected ad-hoc calls.",
+            summary="Use rules as estimator inputs or use a rule overlay or repair step to change a model decision.",
             definition=(
                 "session.symbolic.fit_neuro trains a base estimator and attaches a "
                 "RuleKnowledgeBase. Modes: constraint_overlay (predict then "

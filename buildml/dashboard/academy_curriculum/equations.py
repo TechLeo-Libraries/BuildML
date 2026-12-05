@@ -635,6 +635,45 @@ _NOTE_EQUATIONS = {
 
 # Notation for full notes whose explanations combine several mathematical ideas.
 _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
+    "tda-persistent-homology": {
+        "text": "The filtration scale determines when a topological feature appears and disappears. Report the distance and scaling behind the diagram.",
+        "equations": (
+            equation(
+                "Persistence of a finite interval",
+                "Subtract birth from death.",
+                word("persistence"),
+                "=",
+                word("death"),
+                "−",
+                word("birth"),
+            ),
+        ),
+    },
+    "tda-vectorization": {
+        "text": "For a landscape, form a tent for each interval and sort their heights at each grid point. A silhouette averages the tent heights using persistence weights.",
+        "equations": (
+            equation(
+                "Weighted average of the tent heights",
+                "The sum of weights times the tent heights at t divided by the sum of the weights.",
+                fraction(
+                    row("∑", sub("w", "i"), sub("Λ", "i"), parens("t")), row("∑", sub("w", "i"))
+                ),
+            ),
+        ),
+    },
+    "tda-supervised-head": {
+        "text": "First transform a row using the fitted topology pipeline. Then apply the classifier or regressor. Both steps reuse training state on held-out records.",
+        "equations": (
+            equation(
+                "Fitted prediction",
+                "Apply the head h to the transformed input phi of x.",
+                "ŷ",
+                "=",
+                "h",
+                parens("φ", parens("x")),
+            ),
+        ),
+    },
     "federated-fedavg": {
         "text": "Average matched coefficients from the participating clients. Each client's weight is its number of eligible fitting rows.",
         "equations": (

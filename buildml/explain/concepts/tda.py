@@ -92,7 +92,7 @@ TDA_NOTES: dict[str, ConceptNote] = {
                 "vectorization='persistence_image'|'landscape'|'silhouette' on session.tda.fit.",
             ),
             interpretation_rules=(
-                "feature_dim = per-homology-dim size × len(homology_dims).",
+                "Read the fitted output dimension and the configured homology dimensions. The vectorizer determines how each dimension is represented.",
             ),
             assumptions=("Finite train diagrams exist to set ranges.",),
             failure_modes=("All-empty diagrams → near-zero vectors; weak signal.",),

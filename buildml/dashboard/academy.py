@@ -58,7 +58,9 @@ from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_
 from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
 from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
 from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
+from buildml.dashboard.academy_curriculum.symbolic_guides import SYMBOLIC_LESSONS
 from buildml.dashboard.academy_curriculum.synthetic_guides import SYNTHETIC_LESSONS
+from buildml.dashboard.academy_curriculum.tda_guides import TDA_LESSONS
 from buildml.dashboard.academy_curriculum.timeseries_guides import TIMESERIES_LESSONS
 from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
 from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
@@ -100,6 +102,8 @@ REVIEWED_LESSONS = {
     **NLP_CORPUS_LESSONS,
     **NLP_REPRESENTATION_LESSONS,
     **SYNTHETIC_LESSONS,
+    **SYMBOLIC_LESSONS,
+    **TDA_LESSONS,
     **AUTOML_LESSONS,
     **RANKER_WORKFLOW_LESSONS,
     **CBR_LESSONS,
