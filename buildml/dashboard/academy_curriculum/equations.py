@@ -773,6 +773,37 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "activelearning-uncertainty": {
+        "text": "Least-confidence priority rises as the largest predicted probability falls. It is one way to choose review candidates.",
+        "equations": (
+            equation(
+                "Least-confidence priority",
+                "Subtract the greatest class probability from one.",
+                "u",
+                parens("x"),
+                "=",
+                "1",
+                "−",
+                sub(word("max"), "c"),
+                "p",
+                parens("c", "|", "x"),
+            ),
+        ),
+    },
+    "ssl-masked-tabular": {
+        "text": "Create a corrupted training input and preserve the original features as the target. This is the whole-vector squared-error average for one row.",
+        "equations": (
+            equation(
+                "Mean squared reconstruction error",
+                "Sum the squared feature residuals and divide by the number of features.",
+                "L",
+                "=",
+                fraction("1", "d"),
+                sub("∑", "j"),
+                sup(parens(sub("x", "j"), "−", sub(hat("x"), "j")), "2"),
+            ),
+        ),
+    },
     "ts-decomposition": {
         "text": "In an additive decomposition, subtract the trend and seasonal components from the observation to obtain the remainder.",
         "equations": (

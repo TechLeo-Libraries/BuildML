@@ -110,15 +110,15 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
                 "Torch BALD uses MC-dropout disagreement; mc_dropout uses predictive entropy."
             ),
             intuition=(
-                "Ask about the examples the model is least sure of: or where a "
-                "committee of clones argue the loudest."
+                "Ask for labels where the fitted model is uncertain or where "
+                "several fitted estimators disagree."
             ),
             formal_idea=(
                 "LC: 1-max p; margin: -(p_(1)-p_(2)); entropy: -∑ p log p; "
                 "QBC: vote entropy; EMC-lite: ||x||(1-p_max)."
             ),
             why_it_matters=(
-                "Strategy choice changes which rows burn the annotation budget.",
+                "The selection strategy determines which cases reviewers spend their time on.",
             ),
             how_buildml_uses=(
                 "session.active_learning.fit(strategy=...); session.active_learning.suggest_query(...).",
@@ -152,12 +152,12 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
                 "not the ActiveLearningPlan weights."
             ),
             intuition=(
-                "Saving the notebook resume is not the same as saving the learner "
-                "and its labeling ledger."
+                "Preserve the fitted learner alongside the data snapshot "
+                "and the matching annotation history."
             ),
             formal_idea=(
-                "Artifacts are complementary: checkpoint_load ↛ active learner; "
-                "session.active_learning.load_bundle ↛ dataset rows."
+                "A Session checkpoint restores the dataset and split. "
+                "The active-learning bundle restores the annotation plan for those rows."
             ),
             why_it_matters=("Restore the labeling ledger before making another query so you can see which examples already have labels.",),
             how_buildml_uses=(

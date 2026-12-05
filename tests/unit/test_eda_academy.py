@@ -658,3 +658,30 @@ def test_forecast_and_timeseries_lessons_use_their_worked_cases(capsys) -> None:
     assert expected.keys() == FORECAST_LESSONS.keys() | FORECAST_MODEL_LESSONS.keys() | TIMESERIES_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_partial_label_and_representation_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.active_learning_guides import ACTIVE_LEARNING_LESSONS
+    from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
+    from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "activelearning-train-pool": ("Selected positions: [4, 6]",),
+        "activelearning-human-labels": ("Accepted: {18: 'scratch', 53: 'clear'}", "Pending: [42]"),
+        "activelearning-uncertainty": ("Least confidence: ['A', 'B']", "One per item: ['A', 'C']"),
+        "activelearning-bundle-boundary": ("Original queried ID: M-11", "ID after sorting: M-23"),
+        "semisupervised-label-missingness": ("Among verified: 25%", "After unsupported fill: 15%"),
+        "semisupervised-train-only-fit": ("Training graph: 100", "Verified test support: 20"),
+        "semisupervised-vs-novelty": ("Novelty reference: 80", "Semi-supervised train: 120"),
+        "semisupervised-bundle-boundary": ("Restored classes: ['clear', 'inspect']",),
+        "semisupervised-ssl-pipeline": ("Encoder training: 100", "Labelled-only head: 30", "Semi-supervised unknown labels: 70"),
+        "ssl-pretext-then-head": ("Gain with encoder B: 12 percentage points",),
+        "ssl-masked-tabular": ("Whole vector: 0.417", "Masked feature only: 1.000"),
+        "ssl-vs-backbone-transfer": ("Table pretext: updates representation True", "Frozen image transfer: updates representation False"),
+        "ssl-bundle-boundary": ("Reference: score 0.4, flag False", "Swapped: score 1.6, flag True"),
+    }
+    assert expected.keys() == ACTIVE_LEARNING_LESSONS.keys() | SELF_SUPERVISED_LESSONS.keys() | SEMI_SUPERVISED_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

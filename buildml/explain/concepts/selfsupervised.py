@@ -59,7 +59,7 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
         _note(
             key="ssl-masked-tabular",
             title="Masked tabular pretext",
-            summary="A compact complete surface: mask features, reconstruct with an MLP, export the bottleneck as embeddings.",
+            summary="Mask input features, train a reconstruction network and use its intermediate activations as a representation.",
             definition=(
                 "Masked tabular SSL randomly masks a fraction of train features, "
                 "trains a multi-output MLP to reconstruct the original vector, and "
@@ -108,15 +108,15 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "(or mock/none) and attaches a head; it is not tabular masked AE training."
             ),
             intuition=(
-                "One toolkit learns a small table encoder from your rows; another "
-                "reuses a camera/microphone teacher and only trains the last stickers."
+                "A tabular pretext encoder learns from your training table. A transfer workflow "
+                "starts from existing weights and can keep the backbone frozen while training a head."
             ),
             formal_idea=(
                 "Tabular: fit enc on X_train. Backbone: load f_pretrained; train head "
                 "on frozen or lightly finetuned features."
             ),
             why_it_matters=(
-                "Keeps core light while still offering honest Torch transfer under extras.",
+                "The choice determines what input preprocessing, dependencies and training evidence you need.",
             ),
             how_buildml_uses=(
                 "session.ssl.fit_pretext vs session.dl.load_backbone + session.dl.attach_head.",
@@ -149,11 +149,11 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "substitute for it."
             ),
             intuition=(
-                "Saving your homework resume is not the same as shipping the learned encoder."
+                "Restore the learned encoder and head together when the prediction workflow depends on both."
             ),
             formal_idea=(
-                "checkpoint_load ↛ SSL encoder; session.ssl.load_bundle ↛ dataset rows; "
-                "torch_bundle ↛ tabular MaskedTabularEncoder."
+                "Use the SSL bundle to restore the fitted encoder and optional head. "
+                "Restore the Session data and split separately when you need to continue development."
             ),
             why_it_matters=("Loading the wrong artifact can omit model weights or required loader configuration.",),
             how_buildml_uses=("session.ssl.save_bundle / session.ssl.load_bundle.",),
