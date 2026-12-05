@@ -30,7 +30,9 @@ from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LE
 from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSONS
 from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
+from buildml.dashboard.academy_curriculum.graph_guides import GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
+from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
 from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
 from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
@@ -83,6 +85,8 @@ REVIEWED_LESSONS = {
     **RAG_LESSONS,
     **RECOMMENDER_LESSONS,
     **RANKING_LESSONS,
+    **KNOWLEDGE_GRAPH_LESSONS,
+    **GRAPH_LESSONS,
     **RANKER_WORKFLOW_LESSONS,
     **CBR_LESSONS,
     **AI_BOUNDARY_LESSONS,

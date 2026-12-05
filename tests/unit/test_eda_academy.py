@@ -758,3 +758,27 @@ def test_ranking_and_recommender_lessons_use_their_worked_cases(capsys) -> None:
     assert expected.keys() == RANKER_WORKFLOW_LESSONS.keys() | RANKING_LESSONS.keys() | RECOMMENDER_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_graph_and_knowledge_graph_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.graph_guides import GRAPH_LESSONS
+    from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "graph-data-model": ("Unknown endpoints: ['D']", "Isolated nodes: ['C']"),
+        "graph-inductive-transductive": ("Fit edges: [('A', 'B')]", "Scoring edges: [('A', 'B'), ('B', 'C')]"),
+        "graph-classical-features": ("Train: degree(A) 1", "Full: degree(A) 2"),
+        "graph-gcn": ("Middle aggregate: 1.633",),
+        "graph-pyg": ("Mean: 5.0", "Weighted: 3.5"),
+        "graph-bundle-boundary": ("Same sorted labels: True", "Changed nodes: ['A', 'B']"),
+        "kg-triples": ("Authors of Book A: ['Author X']", "Direct book-city edge: False"),
+        "kg-transe-distmult": ("1 -> 3: TransE 0, DistMult 6", "3 -> 1: TransE -4, DistMult 6"),
+        "kg-link-prediction": ("Raw: rank 3, reciprocal 0.333", "Filtered: rank 2, reciprocal 0.500"),
+        "kg-symbolic-query": ("Path: Book A -> Author X -> City Y", "Hop count: 2"),
+        "kg-bundle-boundary": ("Path restored: True",),
+    }
+    assert expected.keys() == GRAPH_LESSONS.keys() | KNOWLEDGE_GRAPH_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

@@ -135,8 +135,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "the true answer ranks near the top among train catalog entities."
             ),
             formal_idea=(
-                "For each holdout (h,r,t): rank t among entities for (h,r,?) "
-                "and h among entities for (?,r,t); average MRR / Hits@K."
+                "For each scorable holdout triple, rank the true head, tail and relation under their respective candidate sets. Aggregate all three sets of filtered ranks."
             ),
             why_it_matters=(
                 "Standard KG protocol; comparable across TransE/DistMult.",
@@ -167,16 +166,14 @@ KG_NOTES: dict[str, ConceptNote] = {
             key="kg-symbolic-query",
             title="Symbolic neighborhood / path / typed query",
             summary=(
-                "session.kg.query walks the train adjacency: neighbors, typed "
-                "(entity, relation, ?), or shortest path: not an LLM."
+                "Find neighbours, select typed relationships or trace bounded outgoing paths through recorded training edges."
             ),
             definition=(
                 "Symbolic queries operate on the materialised train triple "
                 "store (out/in adjacency). Paths use BFS capped by max_hops."
             ),
             intuition=(
-                "Ask 'who does Alice work with?' or 'is there a path from A to B?' "
-                "using stored edges: not generated text."
+                "Choose a stored relationship to look up known facts, or follow several links when you need a path between two entities."
             ),
             formal_idea=(
                 "neighbors(v); typed(v,r); path(s,t) via BFS on directed out-edges."

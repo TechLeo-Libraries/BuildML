@@ -785,6 +785,64 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "graph-gcn": {
+        "text": "After adding self-loops, normalize each edge weight using the product of the endpoint degrees. These normalized edges determine the contribution of each neighbouring feature.",
+        "equations": (
+            equation(
+                "Symmetric adjacency normalization",
+                "The normalized entry for nodes i and j is the adjacency entry with self-loops divided by the square root of their degree product.",
+                sub(hat("A"), row("i", ",", "j")),
+                "=",
+                fraction(
+                    sub(("over", "A", "∼"), row("i", ",", "j")),
+                    root(row(sub("d", "i"), sub("d", "j"))),
+                ),
+            ),
+        ),
+    },
+    "kg-transe-distmult": {
+        "text": "TransE scores a triple using the negative norm of its translation residual. DistMult adds coordinatewise products of the head, relation and tail embeddings.",
+        "equations": (
+            equation(
+                "TransE score",
+                "Negate the norm of the head embedding plus the relation embedding minus the tail embedding.",
+                "s",
+                parens("h", ",", "r", ",", "t"),
+                "=",
+                "−",
+                "‖",
+                "h",
+                "+",
+                "r",
+                "−",
+                "t",
+                "‖",
+            ),
+            equation(
+                "DistMult score",
+                "Sum products of the head, relation and tail coordinates over the embedding dimensions.",
+                "s",
+                parens("h", ",", "r", ",", "t"),
+                "=",
+                sub("∑", "j"),
+                sub("h", "j"),
+                sub("r", "j"),
+                sub("t", "j"),
+            ),
+        ),
+    },
+    "kg-link-prediction": {
+        "text": "Filtered ranking removes other known true completions before locating the target. The reciprocal of that position measures how early the target appears.",
+        "equations": (
+            equation(
+                "Reciprocal rank for one filtered completion",
+                "Take one divided by the rank of the target after filtering other true completions.",
+                "RR",
+                "=",
+                fraction("1", word("filtered rank")),
+            ),
+        ),
+    },
     "ltr-ranking-metrics": {
         "text": "Graded nDCG discounts each item's gain by position and divides the result by the gain of the best possible order at the same cutoff.",
         "equations": (
