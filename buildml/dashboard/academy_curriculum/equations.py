@@ -635,6 +635,36 @@ _NOTE_EQUATIONS = {
 
 # Notation for full notes whose explanations combine several mathematical ideas.
 _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
+    "federated-fedavg": {
+        "text": "Average matched coefficients from the participating clients. Each client's weight is its number of eligible fitting rows.",
+        "equations": (
+            equation(
+                "Row-weighted model parameter",
+                "Sum each participating client's count times its local parameter, then divide by the total participating row count.",
+                sub("w", word("global")),
+                "=",
+                fraction(
+                    row("∑", sub("n", "k"), sub("w", "k")),
+                    row("∑", sub("n", "k")),
+                ),
+            ),
+        ),
+    },
+    "federated-fedprox": {
+        "text": "After each local epoch, subtract a multiple of the difference between the local and reference coefficients. Compare the effect on held-out cases by client.",
+        "equations": (
+            equation(
+                "Local coefficient after the proximal pull",
+                "Subtract mu times the difference between the local and global coefficients from the local coefficient.",
+                sub("w", word("adjusted")),
+                "=",
+                sub("w", word("local")),
+                "−",
+                "μ",
+                parens(sub("w", word("local")), "−", sub("w", word("global"))),
+            ),
+        ),
+    },
     "categorical-encoding": {
         "text": "One-hot encoding uses the vocabulary learned from training. Dropping one level is a modelling choice. Ordinal encoding assigns integers in a declared order. Decide how to handle values absent from the training vocabulary.",
         "equations": (

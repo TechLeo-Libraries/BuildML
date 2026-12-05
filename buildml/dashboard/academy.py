@@ -28,6 +28,7 @@ from buildml.dashboard.academy_curriculum.cbr_guides import CBR_LESSONS
 from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
 from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
+from buildml.dashboard.academy_curriculum.federated_guides import FEDERATED_LESSONS
 from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSONS
 from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
@@ -35,6 +36,7 @@ from buildml.dashboard.academy_curriculum.graph_guides import GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
+from buildml.dashboard.academy_curriculum.metalearning_guides import METALEARNING_LESSONS
 from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
 from buildml.dashboard.academy_curriculum.nlp_corpus_guides import NLP_CORPUS_LESSONS
 from buildml.dashboard.academy_curriculum.nlp_representation_guides import (
@@ -88,6 +90,8 @@ REVIEWED_LESSONS = {
     **ACTIVE_LEARNING_LESSONS,
     **ONLINE_LESSONS,
     **MULTITASK_LESSONS,
+    **FEDERATED_LESSONS,
+    **METALEARNING_LESSONS,
     **RAG_LESSONS,
     **RECOMMENDER_LESSONS,
     **RANKING_LESSONS,
@@ -236,7 +240,8 @@ def _build_curriculum_entry(
     linked_note = CONCEPT_NOTES.get(concept_key) if concept_key else None
     concept_link = (
         {"key": concept_key, "title": linked_note.title, "related": concept_key != lesson.slug}
-        if linked_note else None
+        if linked_note
+        else None
     )
     if concept_key != lesson.slug:
         note["worked_example_pattern"] = list(READINESS_CASES.get(lesson.slug, ()))
@@ -254,15 +259,20 @@ def _build_curriculum_entry(
     what_to_change = _safe_list(lesson.what_to_change, ctx)
     why = list(lesson.why) or list(note["why_it_matters"][:4])
     reviewed = REVIEWED_LESSONS.get(lesson.slug)
-    quick_intro, quick_code = reviewed.quick_example if reviewed else QUICK_EXAMPLES.get(lesson.slug, ("", ""))
+    quick_intro, quick_code = (
+        reviewed.quick_example if reviewed else QUICK_EXAMPLES.get(lesson.slug, ("", ""))
+    )
     guide = reviewed.guide if reviewed else LESSON_GUIDES.get(lesson.slug)
     equations = (reviewed.equations if reviewed else ()) or LESSON_EQUATIONS.get(lesson.slug, ())
-    worked_equations = reviewed.worked_equations if reviewed else WORKED_EQUATIONS.get(lesson.slug, ())
+    worked_equations = (
+        reviewed.worked_equations if reviewed else WORKED_EQUATIONS.get(lesson.slug, ())
+    )
 
     if not session_line and cite_count:
         session_line = (
             "One finding links to this lesson."
-            if cite_count == 1 else f"{cite_count} findings link to this lesson."
+            if cite_count == 1
+            else f"{cite_count} findings link to this lesson."
         )
 
     is_readiness = lesson.slug in readiness

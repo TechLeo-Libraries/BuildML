@@ -45,9 +45,7 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Exactly one target; a client/group column; numeric non-null features; "
                 "estimators expose coef_/intercept_.",
             ),
-            failure_modes=(
-                "Fewer than two eligible clients; clients with too few train rows.",
-            ),
+            failure_modes=("Fewer than two eligible clients; clients with too few train rows.",),
             anti_patterns=(
                 "Claiming production FL networking or cryptographic privacy from this simulation.",
             ),
@@ -111,7 +109,11 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "real client connectivity and data boundaries separately if you deploy the "
                 "runtime.",
             ),
-            related_concepts=("federated-simulation", "federated-fedavg", "federated-bundle-boundary"),
+            related_concepts=(
+                "federated-simulation",
+                "federated-fedavg",
+                "federated-bundle-boundary",
+            ),
         ),
         _note(
             key="federated-fedavg",
@@ -158,23 +160,27 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
             summary="After each local epoch, pull client coefficients toward the round's global weights by mu.",
             definition=(
                 "method='fedprox' requires mu > 0. After each local epoch, "
-                "coef ← coef − mu·(coef − global). This is a practical proximal "
-                "regularization toward the server model for heterogeneous clients."
+                "the local coefficient is adjusted by subtracting its difference from the global "
+                "coefficient multiplied by mu."
             ),
             intuition=(
                 "Practice on your own data, but don't wander too far from the "
                 "shared starting point."
             ),
             formal_idea=(
-                "Approx. Li et al. FedProx: local objective + (μ/2)||w − w_global||²."
+                "BuildML adjusts each supported local coefficient after a local epoch, using the coefficient's distance from the round reference."
             ),
-            why_it_matters=("Stabilizes aggregation under client heterogeneity.",),
+            why_it_matters=(
+                "Changes how far eligible local coefficients move from the shared state. Compare the actual holdout scores and client outcomes.",
+            ),
             how_buildml_uses=("session.federated.fit(method='fedprox', mu=0.1, ...).",),
             interpretation_rules=(
                 "Compare fedprox vs fedavg holdout metrics; read mu in disclosures.",
             ),
             assumptions=("mu > 0; same linear/SGD coefficient path as FedAvg.",),
-            failure_modes=("mu too large freezes local learning; mu=0 is refused.",),
+            failure_modes=(
+                "A pull of one replaces the adjusted coefficient with the round reference. A larger pull can overshoot.",
+            ),
             anti_patterns=("Claiming full FedProx paper suite beyond proximal pull.",),
             worked_example_pattern=(
                 "At the end of a local epoch, one coefficient is 3 and the corresponding global "
@@ -203,14 +209,14 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ federated model; "
                 "session.federated.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("The fitted global model is needed to reproduce predictions from the federation rounds.",),
+            why_it_matters=(
+                "The fitted global model is needed to reproduce predictions from the federation rounds.",
+            ),
             how_buildml_uses=("session.federated.save_bundle / session.federated.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.federated_bundle.v1.",),
             assumptions=("Feature/client/target columns still match at load time.",),
             failure_modes=("Expecting checkpoint_load to restore FederatedPlan.",),
-            anti_patterns=(
-                "Treating online or meta-learning bundles as federated plans.",
-            ),
+            anti_patterns=("Treating online or meta-learning bundles as federated plans.",),
             worked_example_pattern=(
                 "Save a global classifier after eight simulated rounds, then load it in a Session "
                 "with the matching feature roles.",
