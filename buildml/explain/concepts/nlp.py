@@ -173,8 +173,8 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "w_c rank vocabulary independent of occurrence."
             ),
             why_it_matters=(
-                "Exact decomposition means you can audit a decision rather than narrate a plausible story about it.",
-                "Refusing attribution for hashing, embedding, and encoder representations is the honest answer, because those positions have no token name.",
+                "Reconstruct the decision score from the intercept and feature contributions to check the explanation.",
+                "Hashing buckets and dense coordinates do not map to unique token names, so this token attribution method requires a fitted vocabulary.",
                 "Distinguishing per-document contributions from global weights prevents the common error of reading a global list as an explanation of one prediction.",
             ),
             how_buildml_uses=(
@@ -217,7 +217,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
         ),
         _note(
             key="nlp-topic-models",
-            title="Topic models are ranked term lists, not named categories",
+            title="Interpreting topic models from terms and documents",
             summary="NMF and LDA decompose a document-term matrix into components; the components are term rankings you must interpret, and coherence is the honest quality signal.",
             definition=(
                 "A topic model factors the document-term matrix into a "
@@ -376,7 +376,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "with linear decay over token distance."
             ),
             why_it_matters=(
-                "It works on day one with no labels, which makes it the right baseline before any supervised sentiment model.",
+                "A lexicon provides a baseline without fitting labels. Review its coverage on your domain before comparing it with a supervised model.",
                 "The matched-term rate distinguishes 'genuinely balanced' from 'the lexicon recognised nothing', which a bare neutral share hides.",
                 "A supervised classifier fitted on your own labels usually beats it: and the comparison is only meaningful if the baseline is stated.",
             ),
@@ -421,7 +421,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
         ),
         _note(
             key="nlp-rule-vs-statistical-ner",
-            title="Rule entities favour precision; statistical NER favours recall",
+            title="Comparing rules and statistical models for entity extraction",
             summary="Rules find configured text patterns; trained NER can recognize varied contexts but may misclassify spans.",
             definition=(
                 "Entity extraction locates typed spans in text. BuildML's rule "
@@ -576,7 +576,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
             ),
             why_it_matters=(
                 "Sentiment lexicons, stopword lists, and stemmers are language-specific; applying an English pipeline to a mixed corpus quietly degrades everything.",
-                "Refusing to guess on ten characters is more useful than a confident wrong label.",
+                "Use the undetermined label when there is too little language evidence for a reliable routing decision.",
                 "A dominant-language check is one of the cheapest data-quality screens available for text.",
             ),
             how_buildml_uses=(
@@ -686,7 +686,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
         ),
         _note(
             key="nlp-vs-rag",
-            title="NLP is not RAG, not text_features, and not Torch fine-tuning",
+            title="Text analysis, retrieval and backbone workflows",
             summary="Four BuildML surfaces touch text for different reasons; sharing a column does not make them the same product.",
             definition=(
                 "buildml.nlp models and analyses a text column on the Session "

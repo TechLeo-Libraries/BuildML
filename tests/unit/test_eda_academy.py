@@ -806,3 +806,30 @@ def test_synthetic_and_automl_lessons_use_their_worked_cases(capsys) -> None:
     assert expected.keys() == AUTOML_LESSONS.keys() | SYNTHETIC_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_text_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.nlp_corpus_guides import NLP_CORPUS_LESSONS
+    from buildml.dashboard.academy_curriculum.nlp_representation_guides import (
+        NLP_REPRESENTATION_LESSONS,
+    )
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "nlp-text-normalization": ("Keep ['not', 'helpful']", "Remove ['helpful']"),
+        "nlp-document-representation": ("Same unigram counts: True", "Same bigrams: False"),
+        "nlp-token-attribution": ("Unused refund contribution: 0", "Decision score: 0.20"),
+        "nlp-corpus-contamination": ("Repeated groups: {'payment posted twice': 2}",),
+        "nlp-vs-rag": ("Routing: intent label", "Policy lookup: cited passage"),
+        "nlp-bundle-boundary": ("Same decoded predictions: True", "Predictions: ['billing', 'delivery']"),
+        "nlp-topic-models": ("Review order: ['A', 'B', 'C']", "Documents above .7: ['A']"),
+        "nlp-keyphrases-vs-topics": ("delivery: 3 documents", "postcode validation: 1 document"),
+        "nlp-lexicon-sentiment": ("good: positive, 1 matched", "not good: negative, 1 matched", "brindle sprocket offset: neutral, 0 matched"),
+        "nlp-rule-vs-statistical-ner": ("Names: ['North Ridge Pump']", "Names: []"),
+        "nlp-extractive-summarization": ("Summary: The pump is ready.", "Selected indices: (0,)", "Source sentences: 3"),
+        "nlp-language-identification": ("Short: und", "Long: en"),
+    }
+    assert expected.keys() == NLP_CORPUS_LESSONS.keys() | NLP_REPRESENTATION_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

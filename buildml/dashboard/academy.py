@@ -36,6 +36,10 @@ from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRET
 from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
 from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
+from buildml.dashboard.academy_curriculum.nlp_corpus_guides import NLP_CORPUS_LESSONS
+from buildml.dashboard.academy_curriculum.nlp_representation_guides import (
+    NLP_REPRESENTATION_LESSONS,
+)
 from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
 from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
@@ -89,6 +93,8 @@ REVIEWED_LESSONS = {
     **RANKING_LESSONS,
     **KNOWLEDGE_GRAPH_LESSONS,
     **GRAPH_LESSONS,
+    **NLP_CORPUS_LESSONS,
+    **NLP_REPRESENTATION_LESSONS,
     **SYNTHETIC_LESSONS,
     **AUTOML_LESSONS,
     **RANKER_WORKFLOW_LESSONS,

@@ -785,6 +785,36 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "nlp-token-attribution": {
+        "text": "The score uses the feature vector observed for this document. To explain one class, add that class's weighted feature values and intercept.",
+        "equations": (
+            equation(
+                "Linear decision function",
+                "The class score is its bias plus the sum across features of each coefficient times its value for the document.",
+                sub("s", "c"),
+                parens("d"),
+                "=",
+                sub("b", "c"),
+                "+",
+                sub("∑", "j"),
+                sub("w", row("c", ",", "j")),
+                sub("x", "j"),
+                parens("d"),
+            ),
+        ),
+    },
+    "nlp-extractive-summarization": {
+        "text": "The retained sentence fraction describes compression. It does not establish that the selected text covers the necessary information.",
+        "equations": (
+            equation(
+                "Fraction of sentences retained",
+                "Divide the number of retained sentences by the number of original sentences.",
+                word("Retained fraction"),
+                "=",
+                fraction(word("retained sentences"), word("source sentences")),
+            ),
+        ),
+    },
     "synthetic-merge-provenance": {
         "text": "Track where each input row came from. If you append accepted generated records to training, the augmented size is the sum of the original and appended training counts.",
         "equations": (
