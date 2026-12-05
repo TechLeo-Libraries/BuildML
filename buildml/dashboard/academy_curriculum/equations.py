@@ -811,6 +811,86 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "anomaly-train-fit-holdout-score": {
+        "text": "Score a new observation using the frozen detector. BuildML selects the row when its score reaches the stored cutoff.",
+        "equations": (
+            equation(
+                "Inclusive flag rule",
+                "Select observation i when its anomaly score is at least tau.",
+                sub("s", "i"),
+                "≥",
+                "τ",
+            ),
+        ),
+    },
+    "anomaly-isolation-forest": {
+        "text": "Shorter average paths imply stronger evidence of isolation. The denominator is the reference path length for the tree sample size.",
+        "equations": (
+            equation(
+                "Isolation score",
+                "Two raised to the negative ratio of mean isolation path length to the reference length.",
+                "s",
+                parens("x"),
+                "=",
+                sup(
+                    "2",
+                    row(
+                        "−",
+                        fraction(
+                            row(word("mean"), parens("h", parens("x"))), parens("c", parens("n"))
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    },
+    "anomaly-lof": {
+        "text": "Divide the mean density of the neighbours by the density of the point. This comparison uses local reachability density.",
+        "equations": (
+            equation(
+                "Local outlier factor",
+                "Mean neighbour reachability density divided by reachability density of x.",
+                "LOF",
+                parens("x"),
+                "=",
+                fraction(word("mean neighbour density"), word("density of x")),
+            ),
+        ),
+    },
+    "anomaly-one-class-svm": {
+        "text": "BuildML reverses the native decision value. The decision-zero policy flags values on the boundary or outside it.",
+        "equations": (
+            equation(
+                "BuildML score from the estimator",
+                "The anomaly score of x equals minus the estimator decision value of x.",
+                "s",
+                parens("x"),
+                "=",
+                "−",
+                "f",
+                parens("x"),
+            ),
+        ),
+    },
+    "anomaly-imbalance-metrics": {
+        "text": "Precision uses the alert count. Recall uses the number of confirmed faults. Keep the inspection population visible when reporting both.",
+        "equations": (PRECISION, RECALL),
+    },
+    "anomaly-autoencoder": {
+        "text": "For one row, subtract the reconstructed value of each feature from its input value. Square the residuals and divide their sum by the number of features.",
+        "equations": (
+            equation(
+                "Mean squared reconstruction error",
+                "Sum the squared feature residuals and divide by the feature count d.",
+                "s",
+                parens("x"),
+                "=",
+                fraction("1", "d"),
+                sub("∑", "j"),
+                sup(parens(sub("x", "j"), "−", sub(hat("x"), "j")), "2"),
+            ),
+        ),
+    },
     "anomaly-threshold-alert-rate": {
         "text": "For a contamination setting, use an upper quantile of training anomaly scores. A larger score means a more unusual observation. Score ties can change how many rows cross the threshold. Other policies can use a fixed score or the fitted detector's decision boundary.",
         "equations": (

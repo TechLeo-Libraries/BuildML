@@ -68,9 +68,9 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             title="Thresholds and alert rates",
             summary="Anomaly flags require an explicit threshold; alert rate is the fraction flagged and must be reported with every operational claim.",
             definition=(
-                "A threshold τ converts continuous anomaly scores into binary alerts. "
-                "Alert rate is |{i : s_i ≥ τ}| / n on a named partition. Contamination "
-                "and quantile policies disclose how τ was chosen from train scores."
+                "The threshold turns scores into binary alerts. The alert rate is the "
+                "fraction of scored rows at or above that cutoff. Contamination and "
+                "quantile policies record how the threshold was chosen from train scores."
             ),
             intuition=(
                 "Without a disclosed cut, 'anomaly' is just a ranking. Operations need "
@@ -336,7 +336,7 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "train-only fit and disclosed threshold policies."
             ),
             intuition="Weird points get separated from the crowd in fewer random cuts.",
-            formal_idea="Anomaly score ∝ average path length to isolation in an ensemble of random trees.",
+            formal_idea="Anomaly score decreases as the normalized average isolation path length increases.",
             why_it_matters=("Strong default for tabular multivariate anomaly without labels.",),
             how_buildml_uses=(
                 "session.anomaly.fit(method='isolation_forest', backend='sklearn').",
@@ -363,10 +363,10 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
             definition=(
                 "LOF compares local reachability density of a point to that of its "
                 "k-nearest neighbours. method='lof' on backend='sklearn' fits on train "
-                "only and inverts sklearn's negative_outlier_factor_ so higher = more anomalous."
+                "only. BuildML negates sklearn's score_samples output so larger values mean more unusual."
             ),
             intuition="A point in a sparse neighbourhood among dense neighbours looks suspicious.",
-            formal_idea="LOF_k(x) ≈ mean local density of neighbours / local density of x.",
+            formal_idea="LOF divides the mean local reachability density of the neighbours by the point’s local reachability density.",
             why_it_matters=("Captures local density deviations that global methods miss.",),
             how_buildml_uses=("session.anomaly.fit(method='lof', n_neighbors=20).",),
             interpretation_rules=("Tune n_neighbors with feature scale and expected cluster size.",),
@@ -394,7 +394,7 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "decision function is zero or below."
             ),
             intuition="Draw the smallest fence around normal examples; outsiders are anomalies.",
-            formal_idea="Minimize volume of envelope subject to most train points inside (ν fraction may be outliers).",
+            formal_idea="Fit a boundary in the kernel feature space. Under standard conditions, nu bounds the fraction of training errors from above and the fraction of support vectors from below.",
             why_it_matters=("Useful when normal class is compact and anomalies are far in feature space.",),
             how_buildml_uses=(
                 "session.anomaly.fit(method='one_class_svm', kernel='rbf').",
@@ -424,7 +424,7 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
                 "distribution tails. All route through backend='pyod' with train-only fit."
             ),
             intuition="Each method asks how extreme this point is along one or many marginal or copula views.",
-            formal_idea="Per-feature tail probabilities or copula-based P-values aggregated into a decision score.",
+            formal_idea="Combine feature histogram or empirical tail evidence into an outlier score. The score does not measure the probability of a fault.",
             why_it_matters=("Cheap strong baselines beyond sklearn trio when PyOD extra is present.",),
             how_buildml_uses=(
                 "session.anomaly.fit(backend='pyod', method='hbos'|'copod'|'ecod').",
@@ -446,14 +446,14 @@ ANOMALY_NOTES: dict[str, ConceptNote] = {
         _note(
             key="anomaly-autoencoder",
             title="Tabular autoencoder reconstruction error (torch backend)",
-            summary="Train-only MSE reconstruction on normal train rows; high error flags anomalies when buildml[torch] is available.",
+            summary="An autoencoder fits on training rows and scores new rows by their mean squared reconstruction error.",
             definition=(
-                "A small feedforward autoencoder learns to reconstruct train-normal "
-                "patterns. method='autoencoder' on backend='torch' uses reconstruction "
-                "MSE as the anomaly score (higher = more anomalous)."
+                "The Torch autoencoder learns to reconstruct training inputs. Use novelty "
+                "mode to fit on verified normal rows. A larger mean squared error "
+                "across the features of a row gives a higher anomaly score."
             ),
             intuition="If the model cannot reconstruct a row well, that row did not look like training normals.",
-            formal_idea="score(x) = ||x − decode(encode(x))||² with train-only encoder fit.",
+            formal_idea="Square each feature residual and average the squared residuals within the row.",
             why_it_matters=("Nonlinear alternative to distance-based sklearn/PyOD paths.",),
             how_buildml_uses=("session.anomaly.fit(backend='torch', method='autoencoder', ae_epochs=...).",),
             interpretation_rules=("Read torch_present and epochs/disclosures in AnomalyPlan.",),

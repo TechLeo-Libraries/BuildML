@@ -19,6 +19,8 @@ from buildml.dashboard.academy_curriculum import (
     curriculum_by_slug,
     readiness_slugs,
 )
+from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
+from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
 from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
@@ -49,6 +51,8 @@ REVIEWED_LESSONS = {
     **RELATIONSHIP_LESSONS,
     **VALIDATION_LESSONS,
     **EVALUATION_LESSONS,
+    **ANOMALY_LESSONS,
+    **ANOMALY_METHOD_LESSONS,
     **INTERPRETATION_LESSONS,
 }
 

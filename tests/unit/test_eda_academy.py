@@ -585,3 +585,26 @@ def test_evaluation_lessons_use_their_worked_cases(capsys) -> None:
     }
     assert expected.keys() == EVALUATION_LESSONS.keys()
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_anomaly_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
+    from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "anomaly-train-fit-holdout-score": ("Frozen scores: [1, 8]", "Refit scores: [3.5, 3.5]"),
+        "anomaly-threshold-alert-rate": ("Reference: 2 alerts (40%)", "Next: 3 alerts (60%)"),
+        "anomaly-novelty-vs-unsupervised": ("Unsupervised: 100", "Novelty: 60"),
+        "anomaly-imbalance-metrics": ("Accuracy: 98.2%", "Precision: 30%", "Recall: 60%"),
+        "anomaly-bundle-boundary": ("Same threshold: True", "Same scores: True", "Same flags: True"),
+        "anomaly-isolation-forest": ("Farther reading scores higher: True",),
+        "anomaly-lof": ("Quiet: 1.10", "Edge: 3.00"),
+        "anomaly-one-class-svm": ("A: alert False", "B: alert True", "C: alert True"),
+        "anomaly-pyod-hbos-copod-ecod": ("Both individual values seen: True", "Pair seen: False", "New gap: 6"),
+        "anomaly-autoencoder": ("A: score 0.010", "B: score 0.505"),
+    }
+    assert expected.keys() == ANOMALY_LESSONS.keys() | ANOMALY_METHOD_LESSONS.keys()
+    assert all(items[key]["stage"] == 4 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)
