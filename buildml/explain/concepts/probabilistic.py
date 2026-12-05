@@ -88,15 +88,15 @@ PROBABILISTIC_NOTES: dict[str, ConceptNote] = {
                 "precision; predictive variance from the posterior."
             ),
             why_it_matters=(
-                "A complete, honest regression uncertainty path without heavy deps.",
+                "The predictive spread can distinguish cases with the same predicted mean. Its usefulness depends on how well the model describes the prediction errors.",
             ),
             how_buildml_uses=(
                 "session.probabilistic.fit(estimator='bayesian_ridge'); "
                 "interval_method may combine posterior_std with split_conformal.",
             ),
             interpretation_rules=(
-                "Gaussian NLL and posterior-std intervals assume approximate normality; "
-                "prefer conformal coverage for distribution-free claims.",
+                "Gaussian log likelihood and model-based intervals depend on the fitted Normal model. "
+                "Check coverage and width on holdout. Conformal coverage uses different assumptions, including exchangeability.",
             ),
             assumptions=("Linear-ish relationships; numeric target.",),
             failure_modes=("Strong nonlinearity; heteroscedasticity extremes.",),

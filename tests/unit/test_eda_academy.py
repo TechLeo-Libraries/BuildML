@@ -582,6 +582,7 @@ def test_evaluation_lessons_use_their_worked_cases(capsys) -> None:
         "decision-operating-point": ("A: net -2, alerts 10", "B: net -14, alerts 16"),
         "decision-allocation": ("Chosen: ['B', 'C']", "Benefit: 11"),
         "probabilistic-split-conformal": ("Rank: 8, cutoff: 1.1", "Interval: 8.9 to 11.1"),
+        "decision-bundle-boundary": ("0.70: ['B', 'C']", "0.72: ['C']"),
     }
     assert expected.keys() == EVALUATION_LESSONS.keys()
     _assert_worked_case_examples(items, expected, capsys)
@@ -607,4 +608,27 @@ def test_anomaly_lessons_use_their_worked_cases(capsys) -> None:
     }
     assert expected.keys() == ANOMALY_LESSONS.keys() | ANOMALY_METHOD_LESSONS.keys()
     assert all(items[key]["stage"] == 4 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_ensemble_and_probabilistic_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
+    from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(item["sections"]["guide"] for item in items.values() if item["stage"] == 4)
+    expected = {
+        "ensemble-voting-vs-single-tree": ("Hard vote for fault: True", "Soft fault score: 0.377", "Soft vote for fault: False"),
+        "ensemble-stacking-oof": ("Rows scored once: [1, 2, 3, 4, 5, 6]",),
+        "ensemble-blending-holdout": ("Initial base fit: 80", "Blender fit: 20", "Final evaluation: 20"),
+        "ensemble-bundle-boundary": ("Same predictions: True", "Held-out rows: 10"),
+        "probabilistic-uncertainty": ("A: 2.3%", "B: 30.9%"),
+        "probabilistic-bayesian-ridge": ("Common: 8.04 to 11.96", "Rare: 2.16 to 17.84"),
+        "probabilistic-gaussian-process": ("Distance 1: correlation 0.607, std 0.795", "Distance 3: correlation 0.011, std 1.000"),
+        "probabilistic-mapie": ("Split: 2/3 covered, mean width 4.00", "Fold: 2/3 covered, mean width 1.67"),
+        "probabilistic-ngboost": ("Scale 0.5: NLL 8.23", "Scale 3: NLL 2.24"),
+        "probabilistic-bundle-boundary": ("Same point: True", "Same interval: False", "Widths: 4 2"),
+    }
+    assert expected.keys() == ENSEMBLE_LESSONS.keys() | PROBABILISTIC_LESSONS.keys()
     _assert_worked_case_examples(items, expected, capsys)

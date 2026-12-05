@@ -168,7 +168,7 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
                 "Ship the operating policy separately from the raw Session "
                 "history: like a recommender bundle vs a checkpoint."
             ),
-            formal_idea=("DecisionPlan ⊄ SessionCheckpoint."),
+            formal_idea="A decision bundle saves the policy parameters separately from the Session checkpoint and the fitted predictor.",
             why_it_matters=(
                 "Prevents silent loss of tuned thresholds across restarts.",
             ),

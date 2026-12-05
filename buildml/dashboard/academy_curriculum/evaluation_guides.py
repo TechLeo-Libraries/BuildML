@@ -1,6 +1,6 @@
 """Worked cases on choosing and reporting evaluation metrics."""
 
-from buildml.dashboard.academy_curriculum.equations import equation, fraction, row
+from buildml.dashboard.academy_curriculum.equations import equation, fraction, row, word
 from buildml.dashboard.academy_curriculum.teaching import WorkedCase, reviewed_lesson
 
 EVALUATION_LESSONS = {
@@ -1248,7 +1248,7 @@ print(f"Overall observed: {sum(e for _, e, _ in groups) / sum(n for _, _, n in g
             ),
         ),
         technical=(
-            "Expected cost assumes probability-weighted additive costs for each action. Portfolio constraints or interactions between simultaneous actions require a separate optimization.",
+            "Expected cost uses outcome probabilities to weight costs for each action. The table here has distinct actions and outcomes. The Session cost-matrix interface uses class labels to index rows for outcomes and columns for actions.",
             "A minimum predicted cost need not reflect realised average cost when probabilities are miscalibrated or downstream actions do not have the assumed effects.",
         ),
         adapt=(
@@ -1604,6 +1604,103 @@ print(f"Interval: {10-cutoff:.1f} to {10+cutoff:.1f}")""",
                     ",",
                     "11.1",
                     "]",
+                ),
+            ),
+        ),
+    ),
+    "decision-bundle-boundary": reviewed_lesson(
+        question="How can you tell whether the restored decision rule is the same rule?",
+        meaning=(
+            "A decision bundle stores a fitted choice rule, such as a threshold, cost table or allocation configuration. It does not replace the fitted model that supplies probabilities for a model-based rule.",
+            "Replay the saved policy against a matching score source. Test cases near the boundary, because the same ranking and similar aggregate counts can still give different actions.",
+        ),
+        case=WorkedCase(
+            "A score equal to the original cutoff changes after a threshold update",
+            "A team has a frozen review rule that alerts at or above 0.70. After a handoff it sees a proposed threshold of 0.72. Compare the actions on three unchanged scores.",
+            ("Record", "Score", "Action with 0.70 cutoff", "Action with 0.72 cutoff"),
+            (
+                ("A", "0.69", "Clear", "Clear"),
+                ("B", "0.70", "Review", "Clear"),
+                ("C", "0.75", "Review", "Review"),
+            ),
+            "B changes action despite having the same score and ranking. If the aim was to restore the same policy, resolve the discrepancy before using it.",
+        ),
+        walkthrough=(
+            (
+                "Fix the score source",
+                "Compare the same cases under the same predictor and label orientation.",
+            ),
+            (
+                "Apply each policy with the same equality convention",
+                "A falls below both cutoffs. B meets the first cutoff exactly and falls below the second. C clears both thresholds.",
+            ),
+            (
+                "Check the saved rule and replay",
+                "Version the policy independently from the predictor. Compare the selected cases and the disclosed settings on a fixed scoring batch.",
+            ),
+        ),
+        why=(
+            "A policy change can affect customers or workload without any model changes. Reproducing the model therefore does not reproduce the workflow by itself.",
+            "Boundary cases make a good acceptance test because a small numerical or convention change can flip the action.",
+        ),
+        read=(
+            (
+                "Read how scores are supplied",
+                "Check which positive label, probability column or input score column the plan uses.",
+            ),
+            (
+                "Read the policy alongside the actions",
+                "Inspect the method, costs, threshold, constraints and the case identities selected under the saved version.",
+            ),
+        ),
+        technical=(
+            "A model-probability threshold uses a compatible fitted classifier. A column-based allocation uses the identified input columns and constraints. Restore the inputs implied by the saved method.",
+            "Threshold, cost matrix and allocation bundles record different parameters. A fit checkpoint and a decision-policy file are complementary artifacts.",
+        ),
+        adapt=(
+            (
+                "Version the score source and policy together",
+                "Record the fitted estimator or score-column schema, the policy type and any class labels and costs.",
+            ),
+            (
+                "Quantify the impact of any intended change",
+                "Compare transitions in actions, missed outcomes and workload on current evidence before retiring the original rule.",
+            ),
+        ),
+        pitfalls=(
+            (
+                "Inspecting only the number selected",
+                "Compare row-wise decisions to see which cases changed.",
+            ),
+            (
+                "Treating a policy restored with incompatible scores as equivalent",
+                "Align input units, class orientation and feature representation before applying the saved rule.",
+            ),
+        ),
+        exercise=(
+            "If the same predictor generates scores for both runs and only B's action changes, should you refit the predictor first?",
+            "Start with the policy settings and equality convention. The observed difference is fully explained here by the changed threshold.",
+        ),
+        python=(
+            "Compare the decisions produced by the reference and proposed cutoffs.",
+            """scores = {"A": .69, "B": .70, "C": .75}
+for cutoff in (.70, .72):
+    selected = [key for key, score in scores.items() if score >= cutoff]
+    print(f"{cutoff:.2f}: {selected}")""",
+        ),
+        worked_equations=(
+            (),
+            (
+                equation(
+                    "Record B under the two cutoffs",
+                    "Zero point seven zero meets the original cutoff and is below the proposed cutoff.",
+                    "0.70",
+                    "≥",
+                    "0.70",
+                    word("and"),
+                    "0.70",
+                    "<",
+                    "0.72",
                 ),
             ),
         ),

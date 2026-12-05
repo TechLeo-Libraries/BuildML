@@ -21,11 +21,13 @@ from buildml.dashboard.academy_curriculum import (
 )
 from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
 from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
+from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
 from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
+from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
     EXAMPLE_ADAPTATIONS,
@@ -53,6 +55,8 @@ REVIEWED_LESSONS = {
     **EVALUATION_LESSONS,
     **ANOMALY_LESSONS,
     **ANOMALY_METHOD_LESSONS,
+    **ENSEMBLE_LESSONS,
+    **PROBABILISTIC_LESSONS,
     **INTERPRETATION_LESSONS,
 }
 

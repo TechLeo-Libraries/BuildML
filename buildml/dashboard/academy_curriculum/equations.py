@@ -811,6 +811,51 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "probabilistic-bayesian-ridge": {
+        "text": "Multiply the predictive standard deviation by the Gaussian critical value to obtain the half-width. This is a central model-based prediction interval.",
+        "equations": (
+            equation(
+                "Gaussian prediction bounds",
+                "Take the predictive mean plus or minus the chosen Gaussian multiplier times the predictive standard deviation.",
+                "μ",
+                "±",
+                "z",
+                "⋅",
+                "σ",
+            ),
+        ),
+    },
+    "probabilistic-gaussian-process": {
+        "text": "For this RBF similarity, distance is measured in units of the length scale. The exponent uses the squared distance.",
+        "equations": (
+            equation(
+                "Unit-amplitude RBF kernel",
+                "The kernel equals e raised to minus the squared distance divided by twice the squared length scale.",
+                "k",
+                parens("x", ",", "x′"),
+                "=",
+                sup(
+                    "e",
+                    row(
+                        "−",
+                        fraction(sup(absolute(row("x", "−", "x′")), "2"), row("2", sup("ℓ", "2"))),
+                    ),
+                ),
+            ),
+        ),
+    },
+    "ensemble-voting-vs-single-tree": {
+        "text": "With equal soft voting, average probabilities for the same class across component models. Choose the class with the highest average.",
+        "equations": (
+            equation(
+                "Equally weighted probability for one class",
+                "Sum the probabilities for the same class across the models and divide by the number of models.",
+                word("Mean class probability"),
+                "=",
+                fraction(row(sub("∑", "m"), sub("p", "m")), "M"),
+            ),
+        ),
+    },
     "anomaly-train-fit-holdout-score": {
         "text": "Score a new observation using the frozen detector. BuildML selects the row when its score reaches the stored cutoff.",
         "equations": (
