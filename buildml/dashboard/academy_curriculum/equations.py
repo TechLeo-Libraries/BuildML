@@ -635,6 +635,608 @@ _NOTE_EQUATIONS = {
 
 # Notation for full notes whose explanations combine several mathematical ideas.
 _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
+    "anomaly-novelty-vs-unsupervised": {
+        "text": "Fit the unsupervised detector on eligible training rows. With known-normal novelty detection, fit it on the normal training rows only. Use the resulting detector unchanged when scoring holdout.",
+        "equations": (),
+    },
+    "automl-beyond-hpo": {
+        "text": "A candidate can include a model family, a preprocessing recipe and hyperparameters. Compare candidates on the same selection data. Fit the chosen recipe and model on the full training partition before final evaluation.",
+        "equations": (),
+    },
+    "automl-industry-backends": {
+        "text": "The search backend proposes configurations during development. Select using the agreed development protocol and keep final test rows out of search.",
+        "equations": (),
+    },
+    "automl-recipe-strategy-search": {
+        "text": "In each fold, fit the recipe on the fitting rows, use it to transform both populations, fit the model on transformed fitting rows, and score the transformed fold. Use a separate test partition for final evaluation.",
+        "equations": (),
+    },
+    "batch-leakage": {
+        "text": "Keep source partitions disjoint before forming batches. Fit transforms on training rows and apply the fixed parameters to validation and test batches.",
+        "equations": (),
+    },
+    "causal-assumptions": {
+        "text": "If the measured covariates block the relevant backdoor paths, both treatments have support, and the observed outcome agrees with the corresponding potential outcome, compare conditional expected outcomes and average over the target covariate distribution.",
+        "equations": (
+            equation(
+                "Backdoor-adjusted mean difference",
+                "Average the difference between the conditional outcome means with treatment one and treatment zero, at the same covariates W.",
+                word("ATE"),
+                "=",
+                "𝔼",
+                "[",
+                "𝔼",
+                "[",
+                "Y",
+                "|",
+                "T",
+                "=",
+                "1",
+                ",",
+                "W",
+                "]",
+                "−",
+                "𝔼",
+                "[",
+                "Y",
+                "|",
+                "T",
+                "=",
+                "0",
+                ",",
+                "W",
+                "]",
+                "]",
+            ),
+        ),
+    },
+    "causal-t-learner": {
+        "text": "Fit an outcome model for each treatment group. Score each target row under both models and average the paired differences.",
+        "equations": (
+            equation(
+                "T-learner mean effect estimate",
+                "Average the two fitted conditional mean predictions' difference over n target rows.",
+                hat(word("ATE")),
+                "=",
+                fraction("1", "n"),
+                sub("∑", "i"),
+                parens(
+                    sub(hat("μ"), "1"),
+                    parens(sub("W", "i")),
+                    "−",
+                    sub(hat("μ"), "0"),
+                    parens(sub("W", "i")),
+                ),
+            ),
+        ),
+    },
+    "cbr-case-memory": {
+        "text": "Build the case library from permitted training examples and their outcomes. For each query, use the configured distance to find its neighbours in that library.",
+        "equations": (),
+    },
+    "decision-allocation": {
+        "text": "Choose allocations with the greatest total estimated benefit subject to the budget. Use a binary variable for an indivisible choice, or a bounded share when the action can be divided.",
+        "equations": (
+            equation(
+                "Total allocation benefit",
+                "Sum the estimated benefit per item multiplied by the selected allocation.",
+                sub("∑", "i"),
+                sub("v", "i"),
+                sub("x", "i"),
+            ),
+            equation(
+                "Budget constraint",
+                "The sum of per-item cost times the allocation must be at most budget B.",
+                sub("∑", "i"),
+                sub("c", "i"),
+                sub("x", "i"),
+                "≤",
+                "B",
+            ),
+        ),
+    },
+    "early-stopping-partition": {
+        "text": "For a loss, pick the epoch with the lowest validation loss. Then evaluate the saved checkpoint on test. For a score to maximize, use the highest validation result.",
+        "equations": (
+            equation(
+                "Best epoch under a validation loss",
+                "Choose the epoch t that minimizes validation loss.",
+                sup("t", "∗"),
+                "=",
+                ("under", "argmin", "t"),
+                sub("L", word("validation")),
+                parens("t"),
+            ),
+        ),
+    },
+    "encoding-imputation-scaling": {
+        "text": "Fit the imputation values, category vocabulary and scaling parameters on training rows. Apply the fitted steps in the same order for evaluation and serving.",
+        "equations": (),
+    },
+    "engine-choice": {
+        "text": "The engine and memory mode affect how the Session produces a design matrix. Check which operations stay in the backend and which materialize data before fitting.",
+        "equations": (),
+    },
+    "ensemble-blending-holdout": {
+        "text": "Fit base estimators on the base-training rows. Use their predictions on a separate blending holdout to fit the combiner. Use a further holdout to score the finished ensemble.",
+        "equations": (
+            equation(
+                "Combiner prediction from two base predictions",
+                "Apply the fitted combiner g to the two fitted base predictors' outputs for the same input x.",
+                "ŷ",
+                "=",
+                "g",
+                parens(sub("f", "1"), parens("x"), ",", sub("f", "2"), parens("x")),
+            ),
+        ),
+    },
+    "ensemble-stacking-oof": {
+        "text": "For each fold, train the bases without that fold and predict its rows. Stack those out-of-fold predictions to train the meta-model. At inference, the refitted bases supply the same columns.",
+        "equations": (),
+    },
+    "evaluation-partitions": {
+        "text": "Use validation to choose among models or policies. Once the choice is fixed, score it on untouched test rows. Choices based on test outcomes break that separation.",
+        "equations": (),
+    },
+    "feature-selection": {
+        "text": "Estimate feature scores on training data. Choose a retained column set using the selection policy and apply it to every evaluated row in a fixed order.",
+        "equations": (),
+    },
+    "federated-simulation": {
+        "text": "Selected clients start from the round's global model and fit on their eligible training rows. The aggregate comes from the participating clients and their row counts.",
+        "equations": (
+            equation(
+                "New shared model parameter",
+                "Sum each client's local parameter times its eligible row count and divide by the participating count.",
+                sub("w", row("t", "+", "1")),
+                "=",
+                fraction(
+                    row(sub("∑", "k"), sub("n", "k"), sub("w", "k")),
+                    row(sub("∑", "k"), sub("n", "k")),
+                ),
+            ),
+        ),
+    },
+    "forecast-classical-ets-arima": {
+        "text": "Exponential smoothing represents the series through a level and, where chosen, a trend and seasonality. ARIMA uses a differenced series and relates it to past observations and residuals. Read the selected order and validate on future time blocks.",
+        "equations": (
+            equation(
+                "Example ARIMA with one difference and one lag",
+                "The first difference equals phi times the previous difference plus a new residual, in an ARIMA one, one, zero model without drift.",
+                "Δ",
+                sub("y", "t"),
+                "=",
+                "φ",
+                "Δ",
+                sub("y", row("t", "−", "1")),
+                "+",
+                sub("ε", "t"),
+            ),
+        ),
+    },
+    "forecast-eval-protocols": {
+        "text": "A rolling evaluation can refit or update after new actuals are known. For a fixed-origin forecast, generate all requested horizons from the same history and align the resulting values to their future timestamps.",
+        "equations": (),
+    },
+    "graph-data-model": {
+        "text": "The graph has a node set and an edge set. Attributes and labels can belong to nodes or edges. Preserve IDs and a common node order when joining features or reading model outputs.",
+        "equations": (
+            equation(
+                "Graph components",
+                "Graph G consists of node set V and edge set E.",
+                "G",
+                "=",
+                parens("V", ",", "E"),
+            ),
+        ),
+    },
+    "ltr-pointwise": {
+        "text": "Fit the scorer to one relevance judgment at a time. During evaluation, sort each query's candidates by its scores and measure the resulting order at the requested cutoff.",
+        "equations": (
+            equation(
+                "Sum of pointwise training losses",
+                "For each judgment i, compare the score of its features with the corresponding relevance label, then sum the losses.",
+                sub("∑", "i"),
+                "ℓ",
+                parens("f", parens(sub("x", "i")), ",", sub("y", "i")),
+            ),
+        ),
+    },
+    "ltr-tabular-ranking": {
+        "text": "One row describes one candidate within one query. Pointwise training predicts a judgment per row. Pairwise training learns which candidate should rank higher within a query.",
+        "equations": (),
+    },
+    "metalearning-episodic": {
+        "text": "Give the model labelled support from one task, then score it on disjoint query rows from that task. Hold out entire tasks if the result is intended to measure transfer to unfamiliar tasks.",
+        "equations": (),
+    },
+    "metalearning-maml": {
+        "text": "Make a task-specific copy with one or more support updates. MAML uses a query objective to update the shared initialization. Reptile instead moves the shared parameters toward the adapted copy.",
+        "equations": (
+            equation(
+                "One support update",
+                "Subtract the inner rate times the support-loss gradient from the shared parameters.",
+                "θ′",
+                "=",
+                "θ",
+                "−",
+                "α",
+                sub("∇", "θ"),
+                sub("L", word("support")),
+                parens("θ"),
+            ),
+        ),
+    },
+    "metalearning-prototypical": {
+        "text": "Average the support feature vectors for each label. Assign a query to the class with the nearest centre in that fitted feature space.",
+        "equations": (
+            equation(
+                "Nearest prototype prediction",
+                "Choose the class k whose prototype c k minimizes Euclidean distance to the query x.",
+                "ŷ",
+                "=",
+                ("under", "argmin", "k"),
+                sub(parens("‖", "x", "−", sub("c", "k"), "‖"), "2"),
+            ),
+        ),
+    },
+    "metalearning-torch-prototypical": {
+        "text": "Project all rows through the same encoder. Use support embeddings to form class means, then compare a query embedding with those means.",
+        "equations": (
+            equation(
+                "Nearest embedded prototype",
+                "Choose the class k whose support centre minimizes Euclidean distance to the encoded query.",
+                "ŷ",
+                "=",
+                ("under", "argmin", "k"),
+                sub(row("‖", sub("φ", "θ"), parens("x"), "−", sub("c", "k"), "‖"), "2"),
+            ),
+        ),
+    },
+    "multitask-multi-output": {
+        "text": "A feature row can produce one prediction for each declared target. Keep training targets out of the feature inputs and compare holdout scores target by target.",
+        "equations": (
+            equation(
+                "Multi-output prediction",
+                "The fitted multi-output model returns a row of predictions for every input row.",
+                hat("Y"),
+                "=",
+                sub("f", "θ"),
+                parens("X"),
+            ),
+        ),
+    },
+    "multitask-target-roles": {
+        "text": "Declare at least two targets for the multitask path. One target uses the ordinary supervised workflow. Check which columns remain available as features after assigning roles.",
+        "equations": (),
+    },
+    "neuro-symbolic-hybrid": {
+        "text": "A rule overlay acts on the prediction. A rules-as-features model uses indicators among its inputs. A repair step resolves supported constraints according to the chosen backend.",
+        "equations": (),
+    },
+    "nlp-document-representation": {
+        "text": "In sklearn's default smoothed mode, the inverse document frequency uses document counts from the fitting corpus. Multiply the document's term frequency by this weight before row normalization. If sublinear term frequency is enabled, use the logarithmic frequency for observed terms. Hashing instead maps tokens to fixed buckets and can collide.",
+        "equations": (
+            equation(
+                "Smoothed inverse document frequency",
+                "The natural log of one plus the fitting document count divided by one plus the term's document frequency, then add one.",
+                word("idf"),
+                parens("t"),
+                "=",
+                word("ln"),
+                parens(fraction(row("1", "+", "N"), row("1", "+", word("df"), parens("t")))),
+                "+",
+                "1",
+            ),
+            equation(
+                "Unnormalized term weight",
+                "Multiply the frequency of term t in document d by the fitted inverse document frequency of t.",
+                "w",
+                parens("t", ",", "d"),
+                "=",
+                word("tf"),
+                parens("t", ",", "d"),
+                "×",
+                word("idf"),
+                parens("t"),
+            ),
+        ),
+    },
+    "nlp-keyphrases-vs-topics": {
+        "text": "A keyphrase extractor ranks phrases that help summarize the text. RAKE uses how often words occur and how often they co-occur with other words in candidate phrases. TextRank spreads scores over a term graph.",
+        "equations": (
+            equation(
+                "RAKE word score",
+                "Divide the sum of co-occurrence degree and frequency by frequency.",
+                fraction(
+                    row(word("degree"), parens("w"), "+", word("frequency"), parens("w")),
+                    row(word("frequency"), parens("w")),
+                ),
+            ),
+        ),
+    },
+    "nlp-topic-models": {
+        "text": "Non-negative matrix factorization approximates a document-term matrix with non-negative document-topic and topic-term weights. LDA models each document as a mixture of topic distributions. Coherence describes relationships among a topic's top terms. Read examples and term support alongside it.",
+        "equations": (
+            equation(
+                "Document word probability in a topic mixture",
+                "Sum the probability of word w within each topic k weighted by that topic's probability in document d.",
+                "p",
+                parens("w", "|", "d"),
+                "=",
+                sub("∑", "k"),
+                "p",
+                parens("w", "|", "k"),
+                "p",
+                parens("k", "|", "d"),
+            ),
+        ),
+    },
+    "online-class-discovery": {
+        "text": "Declare the possible labels or infer them from the eligible training partition before the first incremental classification update. Keep that class order for later chunks and prediction.",
+        "equations": (),
+    },
+    "online-partial-fit": {
+        "text": "Each update continues from the fitted model state and uses the next eligible chunk. Separate the training stream from the data used to assess later performance.",
+        "equations": (),
+    },
+    "probabilistic-uncertainty": {
+        "text": "A Bayesian predictive distribution provides a model-based uncertainty estimate. A split conformal interval uses an order statistic of absolute calibration residuals from the development data. Evaluate the resulting coverage on independent data.",
+        "equations": (
+            equation(
+                "Symmetric split conformal interval",
+                "Use the point prediction minus the calibration radius and the point prediction plus that same radius.",
+                "[",
+                "ŷ",
+                "−",
+                "q",
+                ",",
+                "ŷ",
+                "+",
+                "q",
+                "]",
+            ),
+        ),
+    },
+    "recommender-collaborative-filtering": {
+        "text": "Organize eligible training interactions by user and item. Neighbour approaches compare interaction patterns. Factorization approximates the interaction matrix with user factors and item factors.",
+        "equations": (
+            equation(
+                "User by item factorization",
+                "Approximate the interaction matrix R by user factors U times the transpose of item factors V.",
+                "R",
+                "≈",
+                "U",
+                sup("V", "ᵀ"),
+            ),
+        ),
+    },
+    "recommender-content-based": {
+        "text": "Use eligible item attributes to represent the user's history and compare that profile with candidate item vectors. Keep held-out interactions out of the profile fit.",
+        "equations": (
+            equation(
+                "Weighted user profile",
+                "Sum each item vector weighted by its interaction value, then divide by the sum of absolute interaction values.",
+                "u",
+                "=",
+                fraction(
+                    row(sub("∑", "i"), sub("r", "i"), sub("x", "i")),
+                    row(sub("∑", "i"), absolute(sub("r", "i"))),
+                ),
+            ),
+        ),
+    },
+    "rl-sb3-industry": {
+        "text": "Train the selected policy through environment interactions, then compare frozen policies on a separate set of rollouts. Record the wrappers, action space, observation preparation and episode cap.",
+        "equations": (),
+    },
+    "semisupervised-label-missingness": {
+        "text": "Use a separate internal marker for missing training labels. Fit the label encoder on the observed classes and preserve their decoded meaning when predicting.",
+        "equations": (),
+    },
+    "semisupervised-ssl-pipeline": {
+        "text": "Fit the encoder with a pretext task on eligible training inputs. Use embeddings from the fitted encoder as features for the partially labelled training data.",
+        "equations": (),
+    },
+    "semisupervised-train-only-fit": {
+        "text": "Use partial labels in the training partition to fit the model. Predict for the requested partition and use its observed labels to calculate supervised metrics.",
+        "equations": (),
+    },
+    "semisupervised-vs-novelty": {
+        "text": "Semi-supervised classification uses observed labels and unlabelled training examples. Known-normal novelty detection fits a detector with eligible normal training examples and scores unusualness.",
+        "equations": (),
+    },
+    "ssl-pretext-then-head": {
+        "text": "Learn the encoder on the training pretext task, then freeze it to fit and compare a supervised head. Keep the downstream label budget and scoring data fixed when comparing representations.",
+        "equations": (),
+    },
+    "symbolic-traces": {
+        "text": "Declared rules are sorted from highest to lowest priority, with rule ID breaking ties. The trace records every match and identifies the first match in that order. If none match, the fallback supplies the prediction.",
+        "equations": (),
+    },
+    "synthetic-fidelity-vs-tstr": {
+        "text": "Fidelity compares the distributions of synthetic and real data. Train on synthetic, test on real (TSTR) instead measures how a model learned from synthetic training data scores on an independent real population.",
+        "equations": (),
+    },
+    "synthetic-train-only-generator": {
+        "text": "Fit the generator on eligible training data. Draw synthetic examples from that fitted generator and reserve original holdout rows for evaluation.",
+        "equations": (),
+    },
+    "synthetic-vs-resample": {
+        "text": "Resampling changes which existing rows are represented, often to adjust class balance. A generator estimates relationships among data values to produce rows from its fitted distribution.",
+        "equations": (),
+    },
+    "training-curves": {
+        "text": "Track the chosen metric after each epoch on the defined partitions. Select any early stopping point using validation, then use an independent test partition to estimate generalization.",
+        "equations": (),
+    },
+    "unsupervised-train-fit-holdout-assign": {
+        "text": "Learn the cluster representation and assignment rule from training data. Apply the fitted assignment to holdout and compute the reported internal metrics on those holdout assignments.",
+        "equations": (),
+    },
+    "imitation-behavioral-cloning": {
+        "text": "Fit the policy on demonstrated observations and actions. Compare it with separate demonstrations and use rollouts to check outcomes under its own actions.",
+        "equations": (
+            equation(
+                "Example loss for a demonstrated action",
+                "Compare the policy prediction at observation s with the demonstrated action a using the supervised loss.",
+                "ℓ",
+                parens("π", parens("s"), ",", "a"),
+            ),
+        ),
+    },
+    "rl-contextual-bandit": {
+        "text": "The log contains the outcome of the chosen action. LinUCB ranks each action by its fitted reward estimate plus an uncertainty bonus.",
+        "equations": (
+            equation(
+                "LinUCB action score",
+                "The action's fitted reward plus alpha times the square root of its estimated uncertainty.",
+                hat(sub("r", "a")),
+                parens("x"),
+                "+",
+                "α",
+                root(row(sup("x", "ᵀ"), sup(sub("A", "a"), "−1"), "x")),
+            ),
+        ),
+    },
+    "rl-offline-metrics": {
+        "text": "The direct method predicts each candidate action's reward. Ordinary IPS weights matching logged rewards by logging probabilities and divides by the full evaluation count.",
+        "equations": (
+            equation(
+                "Direct method",
+                "Average the predicted reward of the candidate action for every evaluation row.",
+                fraction("1", "n"),
+                "∑",
+                hat("r"),
+                parens(sub("x", "i"), ",", "π", parens(sub("x", "i"))),
+            ),
+            equation(
+                "Inverse propensity score",
+                "Divide the sum of reward times the match indicator over the logging probability by the number of evaluation rows.",
+                fraction("1", "n"),
+                "∑",
+                fraction(
+                    row(
+                        sub("r", "i"), "𝟙", "[", "π", parens(sub("x", "i")), "=", sub("a", "i"), "]"
+                    ),
+                    row(sub("π", "b"), parens(sub("a", "i"), "|", sub("x", "i"))),
+                ),
+            ),
+        ),
+    },
+    "rl-gym-reinforce": {
+        "text": "BuildML multiplies each sampled action's log-probability gradient by its discounted return after subtracting the episode mean.",
+        "equations": (
+            equation(
+                "Centred weight for a sampled action",
+                "The return from step t minus the mean return across the episode.",
+                sub("G", "t"),
+                "−",
+                ("over", "G", "¯"),
+            ),
+        ),
+    },
+    "rl-tabular-q-learning": {
+        "text": "Use the observed reward plus the discounted best next-state action value for a continuing transition. A terminal transition uses the reward alone.",
+        "equations": (
+            equation(
+                "Continuing Q-learning target",
+                "Reward plus gamma times the maximum Q value at the next state.",
+                "r",
+                "+",
+                "γ",
+                ("under", "max", "a′"),
+                "Q",
+                parens("s′", ",", "a′"),
+            ),
+        ),
+    },
+    "rl-sarsa-on-policy": {
+        "text": "SARSA uses the next action sampled by the behaviour policy. Expected SARSA averages over the probabilities of the available next actions.",
+        "equations": (
+            equation(
+                "SARSA target",
+                "Reward plus gamma times the Q value for the selected next action.",
+                "r",
+                "+",
+                "γ",
+                "Q",
+                parens("s′", ",", "a′"),
+            ),
+            equation(
+                "Expected SARSA target",
+                "Reward plus gamma times the sum of next action probabilities times their Q values.",
+                "r",
+                "+",
+                "γ",
+                ("under", "∑", "a′"),
+                "π",
+                parens("a′", "|", "s′"),
+                "Q",
+                parens("s′", ",", "a′"),
+            ),
+        ),
+    },
+    "rl-state-discretization": {
+        "text": "Uniform binning uses the fitted edges on every later observation. BuildML's tabular route sets the same number of bins per Box dimension.",
+        "equations": (
+            equation(
+                "Number of tabular states with equal bins",
+                "With b bins and d dimensions there are b to the power of d state cells.",
+                word("states"),
+                "=",
+                sup("b", "d"),
+            ),
+        ),
+    },
+    "rl-monte-carlo-returns": {
+        "text": "Work backwards from the end of the episode. Add this step's reward and the discounted return from the following step.",
+        "equations": (
+            equation(
+                "Return from step t",
+                "G at t equals reward at t plus gamma times G at t plus one.",
+                sub("G", "t"),
+                "=",
+                sub("r", "t"),
+                "+",
+                "γ",
+                sub("G", row("t", "+", "1")),
+            ),
+        ),
+    },
+    "rl-n-step-td": {
+        "text": "Add the observed rewards and then a discounted estimate of continuation if the trajectory has not ended. The displayed target uses a state value for continuation.",
+        "equations": (
+            equation(
+                "General n-step target",
+                "Sum the observed discounted rewards, then add gamma to the power n times the estimated state value after n transitions.",
+                ("over", ("under", "∑", row("i", "=", "0")), row("n", "−", "1")),
+                sup("γ", "i"),
+                sub("r", row("t", "+", "i")),
+                "+",
+                sup("γ", "n"),
+                "V",
+                parens(sub("s", row("t", "+", "n"))),
+            ),
+        ),
+    },
+    "rl-actor-critic": {
+        "text": "Compare an observed update target with the critic's estimate of the current state. An actor can use that estimate to weight a sampled action's update.",
+        "equations": (
+            equation(
+                "One-step advantage estimate",
+                "Reward plus gamma times the next state value minus the current state value.",
+                "r",
+                "+",
+                "γ",
+                "V",
+                parens("s′"),
+                "−",
+                "V",
+                parens("s"),
+            ),
+        ),
+    },
     "tda-persistent-homology": {
         "text": "The filtration scale determines when a topological feature appears and disappears. Report the distance and scaling behind the diagram.",
         "equations": (

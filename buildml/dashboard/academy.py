@@ -33,6 +33,7 @@ from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSON
 from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
 from buildml.dashboard.academy_curriculum.graph_guides import GRAPH_LESSONS
+from buildml.dashboard.academy_curriculum.imitation_guides import IMITATION_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
@@ -56,6 +57,8 @@ from buildml.dashboard.academy_curriculum.readiness_cases import (
 )
 from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_LESSONS
 from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
+from buildml.dashboard.academy_curriculum.rl_policy_guides import RL_POLICY_LESSONS
+from buildml.dashboard.academy_curriculum.rl_value_guides import RL_VALUE_LESSONS
 from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
 from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
 from buildml.dashboard.academy_curriculum.symbolic_guides import SYMBOLIC_LESSONS
@@ -94,6 +97,9 @@ REVIEWED_LESSONS = {
     **MULTITASK_LESSONS,
     **FEDERATED_LESSONS,
     **METALEARNING_LESSONS,
+    **IMITATION_LESSONS,
+    **RL_POLICY_LESSONS,
+    **RL_VALUE_LESSONS,
     **RAG_LESSONS,
     **RECOMMENDER_LESSONS,
     **RANKING_LESSONS,

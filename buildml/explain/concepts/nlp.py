@@ -98,11 +98,10 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "unreadable position by position."
             ),
             formal_idea=(
-                "TF-IDF: x_j = tf(t_j, d) * log((1 + N) / (1 + df(t_j))) + 1, "
-                "then L2-normalized, with tf and df estimated on train alone. "
-                "Hashing: x_h(t) with h a fixed hash, so no vocabulary is stored "
-                "and collisions are possible. Embedding: x = pool(f_theta(d)) for "
-                "frozen theta."
+                "TF-IDF weights each document's term frequency with inverse document frequency "
+                "fitted on training documents, then normalizes the row. Hashing uses fixed buckets "
+                "and can map multiple tokens to the same bucket. A frozen encoder can pool token "
+                "representations into a single document embedding."
             ),
             why_it_matters=(
                 "Interpretability is a property of the representation, not of the classifier: nothing can name a hashed or pooled feature.",
@@ -319,7 +318,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Scores are comparable within one call, never across methods or corpora.",
-                "document_frequency shows how many documents contain the phrase; a high corpus score with df=1 is a single-document quirk.",
+                "Read document_frequency alongside the corpus score. A frequency of one means that the phrase is supported by a single document.",
                 "TextRank rewards words that co-occur widely; RAKE rewards long distinctive phrases.",
             ),
             assumptions=(
@@ -781,7 +780,7 @@ NLP_NOTES: dict[str, ConceptNote] = {
                 "Loading clears stale fit, eval, predict, and interpret results so nothing misattributes to the new plan.",
             ),
             interpretation_rules=(
-                "Confirm meta.json format == buildml.nlp_bundle.v1 before trusting a directory.",
+                "Check the format field in meta.json and verify the artifact's origin before loading it.",
                 "After load, evaluate on holdout rather than assuming the recorded metrics still apply to this dataset.",
             ),
             assumptions=(

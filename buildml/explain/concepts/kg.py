@@ -75,7 +75,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Both use margin ranking with disclosed negative sampling."
             ),
             definition=(
-                "Native TransE scores −‖h+r−t‖; DistMult scores ⟨h,r,t⟩. "
+                "Native TransE scores how closely the translated head matches the tail. DistMult uses a sum of componentwise products. "
                 "PyKEEN adds RotatE (complex rotation) and ComplEx "
                 "(complex trilinear). Negatives corrupt head/tail on train triples."
             ),
@@ -110,8 +110,8 @@ KG_NOTES: dict[str, ConceptNote] = {
             ),
             worked_example_pattern=(
                 "Compare model scores for pairs linked by an asymmetric relation such as "
-                "parent_of. In a one-dimensional TransE example, let head = 2, relation = 3, and "
-                "tail = 5.",
+                "parent_of. In a one-dimensional TransE example, use head 2, relation 3 and "
+                "tail 5.",
                 "The TransE distance is zero in that direction. DistMult's product is unchanged "
                 "when head and tail are swapped for the same relation.",
                 "Inspect performance by relation type and compare a model that can express "

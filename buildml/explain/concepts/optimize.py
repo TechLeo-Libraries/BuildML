@@ -65,12 +65,11 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
             key="decision-cost-matrix",
             title="Multiclass Bayes decisions under a cost matrix",
             summary=(
-                "method='cost_matrix' chooses action a minimizing "
-                "Σ_y P(y|x) C[y,a] from predict_proba."
+                "Choose the action with the lowest expected cost using the model's class probabilities."
             ),
             definition=(
-                "Given a square cost matrix C indexed by true class and action, "
-                "the Bayes action for x is argmin_a Σ_y P(y|x) C[y,a]."
+                "For each action, multiply every class-specific cost by its predicted class probability "
+                "and sum the results. Select the action with the smallest expected cost."
             ),
             intuition=(
                 "If confusing class A for B is cheap but B for A is costly, "
@@ -84,7 +83,7 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
                 "session.decision.fit(method='cost_matrix', cost_matrix=...).",
             ),
             interpretation_rules=(
-                "Rows = true class, columns = action; align class_labels with estimator.classes_.",
+                "Use one row per true class and one column per action. Check that class_labels follow the estimator's class order.",
             ),
             assumptions=("Classification with predict_proba; square cost_matrix.",),
             failure_modes=("Mismatched label order; estimating C from the test set.",),
@@ -92,7 +91,7 @@ OPTIMIZE_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "A classifier assigns a 0.30 chance of failure. You can inspect the item for a "
                 "cost of 2 or skip inspection and pay 10 if it fails.",
-                "The expected costs are 2 and 0.30 × 10 = 3. The lower-cost action is inspection "
+                "Inspection costs 2. Without inspection, 30% of 10 gives an expected cost of 3. Inspection has the lower cost "
                 "under this simplified matrix.",
                 "Check probability calibration and make sure cost rows and action columns match "
                 "the class order. Test sensitivity to plausible costs.",

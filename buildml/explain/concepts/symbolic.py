@@ -21,9 +21,8 @@ SYMBOLIC_NOTES: dict[str, ConceptNote] = {
                 "else default_consequent."
             ),
             intuition=(
-                "Readable rules like 'if age > 60 and risk == high then deny' "
-                "that you can audit: not a black-box neural net and not a "
-                "full Prolog theorem prover."
+                "If stock falls below the reorder point and a shipment is already confirmed, wait for receiving. "
+                "An operator can check both conditions against the input and audit the resulting action."
             ),
             formal_idea=(
                 "Decision list: for rules r1..rk, predict consequent of the "
@@ -124,7 +123,7 @@ SYMBOLIC_NOTES: dict[str, ConceptNote] = {
                 "For each row you can answer: which rules matched, and which "
                 "one decided the output?"
             ),
-            formal_idea=("Trace τ(x) = ({r : r(x)}, argmin priority among firings)."),
+            formal_idea="Collect every matching rule. Among declared rules, select the highest priority, using rule ID to break a tie.",
             why_it_matters=("Auditability is the point of shipping rules.",),
             how_buildml_uses=(
                 "session.symbolic.predict(..., return_traces=True); evaluate reports rule_coverage.",

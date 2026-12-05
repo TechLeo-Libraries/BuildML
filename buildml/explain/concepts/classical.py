@@ -1445,7 +1445,7 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "Predict one numeric feature from the other model features and obtain an "
                 "auxiliary R² of 0.90.",
-                "Its VIF is 1/(1 − 0.90) = 10. In the linear-model calculation, this feature's "
+                "With one tenth of this feature's variance unexplained, its variance inflation factor is 10. Under the linear model, this feature's "
                 "coefficient variance is inflated relative to the orthogonal case.",
                 "Review correlated inputs before interpreting coefficients. Compare "
                 "regularization or removing redundant measurements on validation data.",

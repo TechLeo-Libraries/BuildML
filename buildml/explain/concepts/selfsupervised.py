@@ -14,9 +14,8 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
             title="SSL pretext then supervised head",
             summary="Pretrain a representation on train features (labels ignored), freeze it, then attach a head on labeled train rows only.",
             definition=(
-                "Self-supervised hooks learn f_pretext on X_train, export "
-                "representations z = enc(X), then fit a supervised head g on labeled "
-                "(z_train, y_train) without updating the encoder during head fit."
+                "Fit an encoder on a training pretext task and use it to produce embeddings. "
+                "Train a supervised head from labelled embeddings while keeping the encoder fixed."
             ),
             intuition=(
                 "First practice describing the worksheets without looking at answers; "

@@ -936,22 +936,19 @@ print("Missing:", sorted(required - new_record.keys()))""",
         case=WorkedCase(
             "Choose a tool before running cross-validation",
             "A reader has never evaluated a model in folds and has not prepared a Session yet. They want to learn the method, identify how to call BuildML and see what their workflow still needs.",
-            ("Reader's question", "Call", "Useful result"),
+            ("Method", "When to use it"),
             (
                 (
-                    "What does cross-validation mean?",
-                    'session.learn("cross-validation", level="beginner")',
-                    "Concept note and suggested reading",
+                    "learn",
+                    "Study how cross-validation works and which assumptions matter for your data.",
                 ),
                 (
-                    "Which arguments does the method accept?",
-                    'Session.describe_method("cv_score")',
-                    "Signature and reference details",
+                    "describe_method",
+                    "Look up the arguments, defaults and return type before writing the call.",
                 ),
                 (
-                    "What do I need to run it here?",
-                    'session.explain("cv_score", moment="before")',
-                    "Current prerequisites and workflow context",
+                    "explain",
+                    "Check what this Session needs before it can run cross-validation.",
                 ),
             ),
             "Use the concept lesson to decide what must be held out. Check the API signature and then read the Session-specific explanation before running the method.",
@@ -1021,10 +1018,12 @@ print("Missing:", sorted(required - new_record.keys()))""",
             """from buildml import Session
 
 session = Session()
-brief = session.learn("cross-validation", level="beginner")
-print(brief.concept.title)
-print(brief.concept.definition)
-print(Session.describe_method("cv_score")["signature"])""",
+lesson = session.learn("cross-validation", level="beginner")
+method = Session.describe_method("cv_score")
+readiness = session.explain("cv_score", moment="before")
+print("Concept:", lesson.concept.definition)
+print("Signature:", method["signature"])
+print("Prerequisites:", readiness.prerequisite_status)""",
         ),
     ),
 }

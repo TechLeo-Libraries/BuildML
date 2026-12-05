@@ -147,7 +147,7 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "Two clients send a coefficient of 1 and 3 after local training. The first used "
                 "100 rows and the second used 300.",
-                "The sample-weighted aggregate is (100 × 1 + 300 × 3)/400 = 2.5. The larger "
+                "The row-weighted average is 2.5. With three quarters of the fitting rows, the larger "
                 "client has more influence.",
                 "Compare the aggregate with each local result and check performance on both "
                 "clients' holdouts before increasing the local training budget.",
@@ -184,8 +184,8 @@ FEDERATED_NOTES: dict[str, ConceptNote] = {
             anti_patterns=("Claiming full FedProx paper suite beyond proximal pull.",),
             worked_example_pattern=(
                 "At the end of a local epoch, one coefficient is 3 and the corresponding global "
-                "coefficient is 1. Consider a pull with mu = 0.1.",
-                "The local coefficient changes by −0.1 × (3 − 1), giving 2.8 before aggregation. "
+                "coefficient is 1. Use a proximal strength of 0.1.",
+                "The initial difference is 2. The pull subtracts one tenth of that difference from the local coefficient, giving 2.8 before aggregation. "
                 "The pull limits which local shifts reach the server.",
                 "Compare this setting with FedAvg under the same client mix and budget. Check "
                 "whether smaller clients improve without losing overall performance.",

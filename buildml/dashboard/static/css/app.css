@@ -991,6 +991,7 @@ h1, h2, h3, h4, h5, h6 {
 .academy-disclose-stack {
   margin-top: var(--space-4);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 .academy-disclose {
@@ -1682,6 +1683,7 @@ h1, h2, h3, h4, h5, h6 {
 .drawer-section .lesson-equations { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 600px) {
   .lesson-case table { font-size: 13px; }
+  .lesson-case :is(td, th) { overflow-wrap: anywhere; }
   .lesson-case table[data-wide-table] {
     display: block;
   }

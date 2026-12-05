@@ -140,7 +140,7 @@ RL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="rl-offline-metrics",
             title="Offline bandit evaluation (DM / IPS)",
-            summary="Holdout bandit scores are offline estimators with explicit disclosures: not live A/B.",
+            summary="Estimate a candidate policy's rewards from held-out logs and check the evidence for its actions.",
             definition=(
                 "Direct method uses predicted rewards under the learned policy. "
                 "IPS reweights logged rewards by inverse propensity when the "
@@ -154,7 +154,7 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "DM = (1/n)Σ r_hat(x_i, π(x_i)); "
                 "IPS = (1/n)Σ r_i 1[π(x_i)=a_i] / π_b(a_i|x_i)."
             ),
-            why_it_matters=("Prevents overclaiming online gains from log replay.",),
+            why_it_matters=("Checks whether a policy has enough logged evidence to justify a direct evaluation.",),
             how_buildml_uses=("session.rl.evaluate for contextual_bandit sets offline=True.",),
             interpretation_rules=(
                 "Prefer reporting both DM and IPS with caveats.",
@@ -168,7 +168,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "Your policy matches the logged action on one of two rows. The matching action "
                 "had reward 1 and a logged probability of 0.25.",
-                "That row contributes 1/0.25 = 4 to the unnormalized IPS sum. Dividing by both "
+                "Dividing its reward by the logging probability gives a contribution of 4. Averaging across both "
                 "logged rows gives an estimate of 2, illustrating how one weighted row can "
                 "dominate a small sample.",
                 "Check overlap, propensity quality, and the weight distribution. Report why a "
@@ -189,10 +189,10 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Play episodes in a small env, reinforce actions that led to "
                 "higher returns."
             ),
-            formal_idea="π(a|s)=softmax(Ws); ∇J ≈ Σ_t G_t ∇log π(a_t|s_t).",
+            formal_idea="The update uses each action's discounted return minus the episode's mean return as its policy-gradient weight.",
             why_it_matters=(
                 "Optional depth without weighing the core install.",
-                "Honest small-env teaching path: not MuJoCo/robotics.",
+                "Lets you inspect the policy update and compare it with a simple baseline on the same environment.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(mode='gym_reinforce', env_id='CartPole-v1') → "
@@ -232,7 +232,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             definition=(
                 "Q-learning is off-policy temporal-difference control. It stores "
                 "one action-value per (state, action) pair and moves each entry "
-                "toward the Bellman optimality target r + γ max_a' Q(s', a'), "
+                "toward the observed reward plus the discounted value of the best available next action, "
                 "regardless of which action the exploring behaviour policy took. "
                 "session.rl.fit(mode='tabular_q', algorithm='q_learning') runs this loop "
                 "on a discrete-action Gymnasium env behind buildml[rl]."
@@ -254,8 +254,7 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "with a neural network, a replay buffer, and a target network.",
                 "The Q-table is fully inspectable: greedy_policy_table() and "
                 "state_value_table() show exactly what was learned.",
-                "Converges to the optimal policy under standard conditions "
-                "(every state-action visited infinitely often, decaying α).",
+                "Compare the observed exploration and learning-rate schedules before drawing conclusions about convergence.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(mode='tabular_q', algorithm='q_learning') → "
@@ -288,7 +287,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "From one grid state an action gives reward 2. The next state's best estimated "
                 "action value is 5 and gamma is 0.9.",
-                "The one-step target is 2 + 0.9 × 5 = 6.5. The update moves the current estimate "
+                "Adding the immediate reward and the discounted next value gives a target of 6.5. The update moves the current estimate "
                 "toward that target by the learning rate.",
                 "Check whether the next state is terminal. Evaluate the learned policy separately "
                 "from the exploratory training runs.",
@@ -304,10 +303,10 @@ RL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="rl-sarsa-on-policy",
             title="SARSA and Expected SARSA (on-policy TD control)",
-            summary="On-policy TD control bootstraps from the action the behaviour policy will actually take, so it learns a safer exploring policy.",
+            summary="SARSA uses the sampled next action. Expected SARSA uses the average value under the behaviour policy.",
             definition=(
-                "SARSA updates Q(s,a) toward r + γ Q(s', a') where a' is the "
-                "action the epsilon-greedy behaviour policy actually selects. "
+                "SARSA uses the observed reward and the discounted value of the next action selected "
+                "by the behaviour policy. "
                 "Expected SARSA replaces that sample with its expectation under "
                 "the behaviour policy, removing the variance of the a' draw."
             ),
@@ -321,11 +320,7 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Expected SARSA: Q(s,a) ← Q(s,a) + α[r + γ Σ_a' π(a'|s') Q(s',a') − Q(s,a)]."
             ),
             why_it_matters=(
-                "On-policy control avoids the classic CliffWalking failure where "
-                "the Q-learning optimal path runs along a cliff the exploring "
-                "agent keeps falling off.",
-                "The on-policy vs off-policy distinction is the single most "
-                "load-bearing idea when reading RL papers.",
+                "Exploration affects the value learned by an on-policy update. If a wrong turn is costly, measure returns under the action probabilities you intend to use.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(mode='tabular_q', algorithm='sarsa') or "
@@ -334,7 +329,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             interpretation_rules=(
                 "Compare mean_return against algorithm='q_learning' on the same "
                 "env and seed; differences are about the exploration policy.",
-                "Expected SARSA usually shows lower mean_abs_td_error than SARSA.",
+                "Expected SARSA removes variation from sampling the next action. Compare both update errors and independent returns.",
             ),
             assumptions=(
                 "Same discrete-action / discretizable-state assumptions as Q-learning.",
@@ -435,8 +430,7 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "buildml[rl-industry] (SB3 + imitation + gymnasium + torch)."
             ),
             intuition=(
-                "Use industry-grade policy-gradient / value-based RL on CartPole-class "
-                "teaching envs without claiming a robotics product."
+                "Train a policy or an action-value network on a compatible Gymnasium environment and compare the results under the same interaction budget."
             ),
             formal_idea=(
                 "π_θ learned by PPO/DQN/A2C env interaction; evaluate via mean_return. "
@@ -444,8 +438,8 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "plus a replay buffer and a target network for stability."
             ),
             why_it_matters=(
-                "Industry depth without Ray RLlib complexity or MuJoCo scope creep.",
-                "Offline RL (batch RL) remains explicitly out of scope.",
+                "Compare actor-critic and value-based policies with a shared rollout and evaluation interface.",
+                "Use rollouts of the fitted policy to measure returns in this mode.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(backend='industry', mode='gym_sb3', algorithm='ppo') → "
@@ -486,7 +480,7 @@ RL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="rl-monte-carlo-returns",
             title="Monte Carlo returns (full-episode credit assignment)",
-            summary="Update from complete episode returns: the baseline REINFORCE uses; contrasts with bootstrapped TD and actor-critic.",
+            summary="Calculate each action's return from the rewards observed between that action and the episode end.",
             definition=(
                 "Monte Carlo methods wait until an episode ends, then assign each "
                 "step the actual return G_t from that step forward. BuildML's "
@@ -497,11 +491,9 @@ RL_NOTES: dict[str, ConceptNote] = {
                 "Only after seeing how the episode actually ended do you judge "
                 "each action: no guessing about the future from a value table."
             ),
-            formal_idea="G_t = Σ_{k=t}^{T} γ^{k−t} r_k; REINFORCE uses ∇ log π(a_t|s_t) · G_t.",
+            formal_idea="Discount each observed reward by how far it lies after the current step. BuildML centres those returns by their episode mean for REINFORCE.",
             why_it_matters=(
-                "Unbiased gradient estimates but high variance: why baselines and "
-                "bootstrapping (TD, actor-critic) exist.",
-                "Bridge concept linking REINFORCE to SB3 policy-gradient methods.",
+                "Observed returns include delayed rewards and can vary between runs. Compare the variability of a complete-episode estimate with the error in a bootstrapped estimate.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(mode='gym_reinforce'): see rl-gym-reinforce concept.",
@@ -519,7 +511,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "An episode ends after rewards 1, 2 and 3. Use a discount factor of 0.5 to "
                 "calculate the return from the first step.",
-                "The return is 1 + 0.5 × 2 + 0.25 × 3 = 2.75. The target uses rewards observed "
+                "The first reward counts in full, the second at one half and the third at one quarter. The return is 2.75 using rewards observed "
                 "before the episode ended.",
                 "Check how terminal and time-limited episodes are handled, and compare "
                 "variability across episodes before adjusting the training budget.",
@@ -529,12 +521,11 @@ RL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="rl-n-step-td",
             title="n-step TD bootstrapping (between MC and one-step TD)",
-            summary="Blend k steps of real rewards with a bootstrap value: SARSA/Q-learning use n=1; longer n approaches Monte Carlo.",
+            summary="Combine several observed rewards with an estimate of the return after the last observed transition.",
             definition=(
-                "n-step TD targets sum n immediate rewards plus γⁿ times an "
-                "estimated value at step t+n. One-step Q-learning and SARSA in "
-                "session.rl.fit(mode='tabular_q') are the n=1 special case; increasing n "
-                "trades bias for variance toward full Monte Carlo returns."
+                "An n-step target discounts the rewards observed over several transitions, then adds a "
+                "discounted estimate of what remains. The BuildML tabular Q-learning and SARSA "
+                "paths use one transition per target."
             ),
             intuition=(
                 "Look a few steps ahead with real rewards, then guess the rest "
@@ -547,11 +538,11 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             why_it_matters=(
                 "Explains why tabular_q, SARSA, and REINFORCE sit on a spectrum.",
-                "SB3 DQN uses replay + target nets: scaled n-step/bootstrapping in function approximation.",
+                "Use a multiple-step calculation to check the discount on any continuation estimate.",
             ),
             how_buildml_uses=(
                 "algorithm='q_learning' | 'sarsa' | 'expected_sarsa' on mode='tabular_q'.",
-                "For n>1 explicitly, use industry SB3 stacks (rl-sb3-industry).",
+                "The BuildML tabular call uses a one-step update. Its settings do not expose a general n-step horizon.",
             ),
             interpretation_rules=(
                 "On-policy SARSA targets include the exploring action; Q-learning targets max over next actions.",
@@ -563,8 +554,8 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             worked_example_pattern=(
                 "For a two-step target, observe rewards 1 and 2, then estimate the following "
-                "state's value at 4. Use gamma = 0.5.",
-                "The target is 1 + 0.5 × 2 + 0.25 × 4 = 3. A terminal end after those rewards "
+                "state's value at 4. Use a discount of 0.5.",
+                "The two rewards contribute 2 and the discounted value contributes 1, so the target is 3. A terminal end after those rewards "
                 "removes the bootstrapped value.",
                 "Check which returns the selected algorithm actually implements. Treat this "
                 "calculation as a way to understand the one-step case as well.",
@@ -581,9 +572,9 @@ RL_NOTES: dict[str, ConceptNote] = {
             title="Actor-critic (policy + value together)",
             summary="Learn a policy (actor) and a value baseline (critic) jointly: SB3 PPO/A2C path; contrasts with REINFORCE and pure Q-learning.",
             definition=(
-                "Actor-critic methods update a policy π_θ and a value function "
-                "V_φ or Q_φ together: the critic reduces variance for the actor's "
-                "gradient. BuildML exposes this via session.rl.fit(mode='gym_sb3', "
+                "Actor-critic methods update a policy and a value function together. The critic "
+                "provides a reference for the actor's update. BuildML exposes this via "
+                "session.rl.fit(mode='gym_sb3', "
                 "algorithm='ppo'|'a2c') when buildml[rl-industry] is installed."
             ),
             intuition=(
@@ -596,7 +587,7 @@ RL_NOTES: dict[str, ConceptNote] = {
             ),
             why_it_matters=(
                 "Bridges Monte Carlo REINFORCE and value-based DQN in one framework.",
-                "Industry default for continuous-control teaching without claiming robotics scope.",
+                "BuildML exposes actor-critic through PPO and A2C for supported discrete-action environments.",
             ),
             how_buildml_uses=(
                 "session.rl.fit(backend='industry', mode='gym_sb3', algorithm='ppo').",

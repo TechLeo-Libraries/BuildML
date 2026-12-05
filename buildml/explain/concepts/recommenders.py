@@ -118,9 +118,9 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
                 "known-item positives for warm users."
             ),
             definition=(
-                "Precision@K = |hit∩topK|/K; Recall@K = |hit∩topK|/|relevant|; "
-                "nDCG@K discounts hits by log rank; MAP@K averages precision at "
-                "each hit rank."
+                "Precision measures how many positions are relevant. Recall measures how many relevant items "
+                "were retrieved. nDCG discounts lower ranks and scales by the ideal ranking. Mean average precision "
+                "averages per-user average precision, which uses precision at the ranks of the hits."
             ),
             intuition=(
                 "Did the right items appear near the top of the list for each user?"

@@ -436,7 +436,7 @@ def test_framing_and_quality_lessons_use_their_worked_cases(capsys) -> None:
         "dry-run-plans": ("Available: False", "Has a blocked reason: True"),
         "engine-choice": ("127 columns: 152.4 MB", "7 columns: 8.4 MB"),
         "feature-schema": ("Pressure in kPa: 110.0", "Missing: ['recent_faults']"),
-        "explain-learning-levels": ("Cross-validation fits a fresh model", "cv_strategy"),
+        "explain-learning-levels": ("Cross-validation fits a fresh model", "cv_strategy", "Prerequisites:"),
         "column-roles": ("Inputs: ['vibration']",),
         "cross-field-consistency": ("Failed: 1/2", "Unresolved: 1"),
         "datetime-parsing": ("Elapsed: 60 minutes",),
@@ -885,3 +885,39 @@ def test_symbolic_and_topology_worked_cases(capsys) -> None:
     assert set(expected) == SYMBOLIC_LESSONS.keys() | TDA_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+def test_reinforcement_and_imitation_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.imitation_guides import IMITATION_LESSONS
+    from buildml.dashboard.academy_curriculum.rl_policy_guides import RL_POLICY_LESSONS
+    from buildml.dashboard.academy_curriculum.rl_value_guides import RL_VALUE_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "rl-tabular-q-learning": ("target 6.4, updated 3.1", "target 1, updated 1.75"),
+        "rl-sarsa-on-policy": ("Q-learning: 6.5", "SARSA: 2.9", "Expected SARSA: 5.78"),
+        "rl-state-discretization": ("20 (2, 1)", "State cells: 8"),
+        "rl-monte-carlo-returns": ("Returns: [2.0, 2.0, 4.0]",),
+        "rl-n-step-td": ("Future value 8: target 5.5", "Future value 0: target 3.5"),
+        "rl-actor-critic": ("Value target: 3.8", "Advantage: -1.2"),
+        "rl-contextual-bandit": ("choice: A", "choice: B"),
+        "rl-offline-metrics": ("Matched rows: 2", "IPS: 1.5"),
+        "rl-gym-reinforce": ("Update weights: [-0.5, 0.5]",),
+        "rl-sb3-industry": ("Baseline mean: 80 min: 20", "Candidate mean: 80 min: 75"),
+        "rl-bundle-boundary": ("Matched actions: True", "Matched offline score: True"),
+        "imitation-behavioral-cloning": ("10 steps: all match 59.9%",),
+        "imitation-bundle-boundary": ("Actions: ['Reorder', 'Keep']", "Matched labels: True"),
+    }
+    assert set(expected) == IMITATION_LESSONS.keys() | RL_POLICY_LESSONS.keys() | RL_VALUE_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)
+
+
+def test_every_academy_card_has_a_worked_guide() -> None:
+    lessons = build_academy_payload({})["concepts"]
+    assert len({lesson["slug"] for lesson in lessons}) == len(lessons)
+    for lesson in lessons:
+        sections = lesson["sections"]
+        assert sections["guide"] and sections["guide"]["rows"], lesson["slug"]
+        assert sections["worked_example"]["quick_code"], lesson["slug"]
+        assert lesson["concept_link"], lesson["slug"]

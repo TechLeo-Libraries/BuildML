@@ -72,9 +72,9 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             title="Average treatment effect under backdoor adjustment",
             summary="This surface identifies ATE under a declared backdoor adjustment set: not IV, not front-door, not causal discovery.",
             definition=(
-                "ATE = E[Y(1) − Y(0)]. Under backdoor, conditioning on declared "
-                "confounders identifies the ATE when unconfoundedness and "
-                "positivity hold."
+                "The average treatment effect is the mean difference between each case's two potential "
+                "outcomes. Backdoor adjustment can identify it when the chosen covariates block "
+                "confounding, both treatments have support and outcomes are measured consistently."
             ),
             intuition=(
                 "Compare outcomes as if everyone were treated vs untreated, "
@@ -111,8 +111,8 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             title="T-learner outcome regression ATE",
             summary="Fit separate outcome models in treated and control arms; ATE is the mean predicted difference.",
             definition=(
-                "T-learner fits μ1(w)=E[Y|T=1,W] and μ0(w)=E[Y|T=0,W] on train "
-                "arms, then estimates ATE as the mean of μ1(w)−μ0(w)."
+                "A T-learner fits separate models to the treated and untreated training groups. "
+                "It predicts an outcome under each model for each row and averages the paired differences."
             ),
             intuition=(
                 "Two outcome regressions: one per treatment arm: then average "
@@ -140,8 +140,9 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             title="Inverse propensity weighting ATE",
             summary="Weight outcomes by inverse propensity of observed treatment; clip propensities for stability.",
             definition=(
-                "IPW estimates ATE with scores T Y / e(W) − (1−T) Y / (1−e(W)), "
-                "where e(W)=P(T=1|W) is fitted on train and clipped."
+                "Inverse probability weighting divides each observed outcome by the estimated chance of "
+                "receiving its observed treatment. BuildML fits and clips those probabilities and takes "
+                "the mean signed contribution from both groups."
             ),
             intuition=(
                 "Up-weight rare treatment/confounder combinations so the "
@@ -189,8 +190,8 @@ CAUSAL_NOTES: dict[str, ConceptNote] = {
             worked_example_pattern=(
                 "For a treated row, suppose the outcome is 1, predicted treated outcome is 0.8, "
                 "predicted untreated outcome is 0.6, and propensity is 0.5.",
-                "The model difference is 0.2 and the treated residual correction is (1 − 0.8)/0.5 "
-                "= 0.4, giving a score of 0.6 for this row.",
+                "The model difference is 0.2. The treated observation is 0.2 above its fitted mean. "
+                "Dividing that residual by the propensity gives a correction of 0.4 and a row score of 0.6.",
                 "Average scores over the target rows. Inspect both nuisance models and overlap "
                 "since extreme propensities can magnify residual errors.",
             ),
