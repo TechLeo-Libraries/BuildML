@@ -528,3 +528,60 @@ def _assert_worked_case_examples(items, expected, capsys) -> None:
         exec(compile(code, key, "exec"), {})
         actual = capsys.readouterr().out
         assert all(value in actual for value in output), (key, actual)
+
+
+def test_interpretation_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(item["sections"]["guide"] for item in items.values() if item["stage"] == 5)
+    expected = {
+        "causal-caution": ("Observed gap: 25 percentage points",),
+        "effect-shapes": ("Average curve: 35 37.5", "Profile changes: [20, -15]"),
+        "feature-importance-methods": ("Shuffle: 0.16", "Refit: 0.01"),
+        "handoff-and-monitoring": ("Reference: 1%, review False", "Current: 8%, review True"),
+        "learning-curves-and-capacity": ("100: 28", "500: 15", "2000: 7"),
+        "train-serve-parity": ("Saved transform: -1", "Serving fallback: 0"),
+        "causal-aipw": ("Score: 0.90", "Score: 0.70"),
+        "causal-ate-backdoor": ("Standardized: 16%", "Pooled: 30%"),
+        "causal-bundle-boundary": ("['causal_plan.joblib', 'meta.json']",),
+        "causal-dowhy": ("Declared common causes: ['baseline_load']",),
+        "causal-econml": ("Weighted effect: 3.2 minutes",),
+        "causal-ipw": ("['4.00', '1.33', '0.00', '-4.00']", "Mean score: 0.333"),
+        "causal-t-learner": ("Contrasts: ['0.25', '0.04']", "Average: 0.124"),
+    }
+    assert expected.keys() == INTERPRETATION_LESSONS.keys()
+    _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_evaluation_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    assert all(items[key]["stage"] == 4 for key in EVALUATION_LESSONS)
+    expected = {
+        "baselines": ("Baseline: 1.00", "Model: 2.33"),
+        "early-stopping-partition": ("Best epoch: 3", "Stop epoch: 5"),
+        "metric-selection": ("80.0%, queue 21, fits False", "66.7%, queue 15, fits True"),
+        "model-selection": ("Best feasible: B", "Score gap: 0.006"),
+        "multiclass-and-averaging": ("Macro recall: 56.7%", "Micro recall: 82%"),
+        "overfitting": ("Depth 3: 3 percentage points", "Unrestricted: 27 percentage points"),
+        "ranking-curves": ("Precision: 66.7%", "Recall: 66.7%", "AP: 0.756"),
+        "slice-evaluation": ("A: 97.8%", "B: 70.0%", "All: 95.0%"),
+        "target-distribution": ("Median: MAE 18.0, MSE 1620", "Mean: MAE 28.8, MSE 1296"),
+        "uncertainty-intervals": ("Coverage: 80%", "Mean width: 4"),
+        "thresholds": ("0.60: 2 faults, 2 false alerts", "0.50: 3 faults, 2 false alerts"),
+        "training-curves": ("Earlier: accuracy 75%, log loss 0.46", "Later: accuracy 75%, log loss 1.29"),
+        "probability-calibration": (
+            "Predicted 20%, observed 40%",
+            "Predicted 80%, observed 60%",
+            "Overall observed: 50%",
+        ),
+        "decision-cost-matrix": ("Inspect: 2.70", "Choose: Inspect"),
+        "decision-operating-point": ("A: net -2, alerts 10", "B: net -14, alerts 16"),
+        "decision-allocation": ("Chosen: ['B', 'C']", "Benefit: 11"),
+        "probabilistic-split-conformal": ("Rank: 8, cutoff: 1.1", "Interval: 8.9 to 11.1"),
+    }
+    assert expected.keys() == EVALUATION_LESSONS.keys()
+    _assert_worked_case_examples(items, expected, capsys)

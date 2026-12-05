@@ -20,7 +20,9 @@ from buildml.dashboard.academy_curriculum import (
     readiness_slugs,
 )
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
+from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
+from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
@@ -46,6 +48,8 @@ REVIEWED_LESSONS = {
     **QUALITY_LESSONS,
     **RELATIONSHIP_LESSONS,
     **VALIDATION_LESSONS,
+    **EVALUATION_LESSONS,
+    **INTERPRETATION_LESSONS,
 }
 
 
