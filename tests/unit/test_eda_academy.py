@@ -921,3 +921,16 @@ def test_every_academy_card_has_a_worked_guide() -> None:
         assert sections["guide"] and sections["guide"]["rows"], lesson["slug"]
         assert sections["worked_example"]["quick_code"], lesson["slug"]
         assert lesson["concept_link"], lesson["slug"]
+
+
+def test_plain_words_sections_cover_the_academy_catalogue() -> None:
+    from buildml.dashboard.academy_curriculum.plain_explanations import PLAIN_EXPLANATIONS
+
+    lessons = build_academy_payload({})["concepts"]
+    assert PLAIN_EXPLANATIONS.keys() == {item["slug"] for item in lessons}
+    assert len(set(PLAIN_EXPLANATIONS.values())) == len(lessons)
+    for lesson in lessons:
+        simple = lesson["sections"]["plain_words"]
+        assert simple == list(PLAIN_EXPLANATIONS[lesson["slug"]])
+        assert len(simple) == 2 and all(8 <= len(line.split()) <= 45 for line in simple)
+        assert simple[0] != simple[1]

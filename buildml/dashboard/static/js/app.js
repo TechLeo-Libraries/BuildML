@@ -830,10 +830,10 @@ async function renderGates() {
   const toggleMark = (id) => {
     if (state.gateSessionMarks[id]) {
       delete state.gateSessionMarks[id];
-      toast("Session mark cleared (still not saved anywhere)");
+      toast("Reminder removed");
     } else {
       state.gateSessionMarks[id] = true;
-      toast("Marked for this browser tab only — refresh clears it");
+      toast("Reminder added for this tab");
     }
     void renderGates();
   };
@@ -847,21 +847,20 @@ async function renderGates() {
       void renderGates();
     },
     onToggleMark: toggleMark,
-    onOpenConcept: (key) => {
+    onOpenConcept: (key, opener) => {
       closeGateDrawer();
       state.activeGateIdRef.current = null;
-      void openConcept(key);
+      void openConcept(key, opener);
     },
     onToast: toast,
     onChrome: ({ outstanding, total }) => {
       updateChrome({
-        kicker: `${engine} ${version} · second pass · ${outstanding} of ${total} gates outstanding`,
+        kicker: `${engine} ${version} · ${outstanding} of ${total} checks need attention`,
         title: "Readiness gates",
         actionsHtml: primaryNavActions("gates"),
       });
     },
   });
-  wireConceptChips(main());
 }
 
 /* ── Academy (EDA Sheet - Academy) ─────────────────────────────── */

@@ -43,16 +43,6 @@ function gatePillClass(status) {
   return "om-p-na";
 }
 
-function effectiveStatus(row, sessionMarks) {
-  if (sessionMarks?.[row.id]) return "session";
-  return row.status;
-}
-
-function statusLabel(row, sessionMarks) {
-  if (sessionMarks?.[row.id]) return "marked for this session";
-  return row.status_label || row.status;
-}
-
 function detailsSection(title, bodyHtml, open = false) {
   if (!bodyHtml) return "";
   return `
@@ -64,16 +54,25 @@ function detailsSection(title, bodyHtml, open = false) {
 
 function calculationHtml(calc) {
   if (!calc) return "";
+  const labels = {
+    gappy_columns: "Columns with missing values",
+    missing_cells: "Missing cells in report",
+    missing_rate: "Missing rate",
+    tests: "Statistics shown",
+  };
   const lines = [
-    { label: "formula", value: calc.formula || "" },
+    calc.formula || "",
     ...Object.entries(calc.inputs || {}).map(([key, value]) => ({
-      label: key,
-      value: typeof value === "object" ? JSON.stringify(value) : String(value),
+      label: labels[key] ?? key.replaceAll("_", " "),
+      value: value == null ? "Unavailable"
+        : key === "missing_rate" ? new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 }).format(value)
+        : typeof value === "number" ? new Intl.NumberFormat("en", { maximumSignificantDigits: 6 }).format(value)
+        : typeof value === "object" ? JSON.stringify(value) : String(value),
     })),
-    { label: "result", value: calc.result || "" },
+    { label: "Result", value: calc.result || "" },
     calc.reading || "",
   ];
-  return calcBlock(calc.label || "Calculation (this session)", lines);
+  return calcBlock(calc.label || "Calculation for this report", lines);
 }
 
 function changeItems(worked) {
@@ -81,10 +80,7 @@ function changeItems(worked) {
 }
 
 function flexibleItems(worked) {
-  return (worked.flexible || []).map((change) => ({
-    change,
-    why: "Optional — adapt to your protocol or install extras.",
-  }));
+  return (worked.flexible || []).map((change) => ({ change }));
 }
 
 function renderGateDrawerBody(row, sessionMarks) {
@@ -92,91 +88,84 @@ function renderGateDrawerBody(row, sessionMarks) {
   const levels = teaching.levels || {};
   const worked = teaching.worked_example || {};
   const meanings = teaching.status_meanings || {};
-  const eff = effectiveStatus(row, sessionMarks);
   const marked = Boolean(sessionMarks?.[row.id]);
 
   return `
     <div class="gate-drawer__sticky">
       <div class="gate-drawer__sticky-top">
         <div>
-          <div class="om-mono om-kick">Gate ${escapeHtml(row.id)} · ${escapeHtml(row.concept || "")}</div>
+          <div class="om-mono om-kick">Check ${escapeHtml(row.id)}</div>
           <h2 class="gate-drawer__title">${escapeHtml(row.question)}</h2>
         </div>
         <button type="button" class="btn btn-ghost" data-gate-drawer-close aria-label="Close gate panel">Close</button>
       </div>
       <div class="chip-row">
-        <span class="om-pill ${gatePillClass(eff)}">${escapeHtml(statusLabel(row, sessionMarks))}</span>
+        <span class="om-pill ${gatePillClass(row.status)}">${escapeHtml(row.status_label || row.status)}</span>
         ${
           row.concept_key
-            ? `<button type="button" class="om-chip" data-concept="${escapeHtml(row.concept_key)}">Academy · ${escapeHtml(row.concept)}</button>`
+            ? `<button type="button" class="om-chip" data-concept="${escapeHtml(row.concept_key)}">Open concept note</button>`
             : `<span class="om-mono" style="font-size:10.5px">${escapeHtml(row.concept || "")}</span>`
         }
         ${
           row.session_mark_eligible
             ? `<button type="button" class="om-chip ${marked ? "om-chip-on" : ""}" data-gate-mark="${escapeHtml(row.id)}">${
-                marked ? "Clear session mark" : "Mark for this session"
+                marked ? "Remove reminder" : "Add reminder"
               }</button>`
             : ""
         }
       </div>
-      ${callout(
-        "warning",
-        teaching.session_mark_note ||
-          "Marks stay in this browser tab only and are discarded on refresh. BuildML never saves gate judgments.",
-        { title: "Session-local only" },
-      )}
+      ${marked ? paragraphsHtml(teaching.session_mark_note) : ""}
     </div>
 
     <div class="gate-drawer__scroll">
       <section class="gate-learn__section">
-        <h3>What this gate asks</h3>
+        <h3>What this check asks</h3>
         ${paragraphsHtml(teaching.beginner || row.question)}
-        ${callout("tip", levels.beginner || teaching.beginner || "", { title: "Beginner" })}
       </section>
 
       <section class="gate-learn__section">
-        <h3>Why it matters before modeling</h3>
+        <h3>Why it matters</h3>
         ${paragraphsHtml(teaching.why_before_modeling || "")}
       </section>
 
       <section class="gate-learn__section">
-        <h3>How this status was derived</h3>
+        <h3>What the report found</h3>
         ${callout("evidence", teaching.how_derived || row.evidence || "", {
           title: "From this report",
         })}
-        <div class="gate-closes"><span class="om-kick" style="display:block;margin-bottom:2px">Closes when</span>${escapeHtml(
+        <div class="gate-closes"><span class="om-kick" style="display:block;margin-bottom:2px">What would settle it</span>${escapeHtml(
           teaching.closes_when || row.closes || "",
         )}</div>
       </section>
 
       ${
         teaching.calculation
-          ? `<section class="gate-learn__section"><h3>Calculation (this session)</h3>${calculationHtml(
+          ? `<section class="gate-learn__section"><h3>Calculation for this report</h3>${calculationHtml(
               teaching.calculation,
             )}</section>`
           : ""
       }
 
       ${detailsSection(
-        "Beginner → advanced",
+        "More ways to check",
         `
-          ${callout("tip", levels.beginner || "", { title: "Beginner" })}
-          ${callout("evidence", levels.intermediate || "", { title: "Intermediate" })}
-          ${callout("advanced", levels.advanced || "", { title: "Advanced" })}
+          ${callout("tip", levels.beginner || "", { title: "First check" })}
+          ${callout("evidence", levels.intermediate || "", { title: "Further check" })}
+          ${callout("advanced", levels.advanced || "", { title: "Technical detail" })}
         `,
         false,
       )}
 
       <section class="gate-learn__section">
-        <h3>Worked BuildML example</h3>
+        <h3>Try it with your data</h3>
         <p>${escapeHtml(worked.summary || "")}</p>
         ${codeBlock(worked.code || "", {
           label: "BuildML Session example",
           lang: "python",
           copyable: true,
         })}
-        ${whatToChange(changeItems(worked), { title: "Change these" })}
-        ${whatToChange(flexibleItems(worked), { title: "Flexible areas" })}
+        ${whatToChange(changeItems(worked), { title: "What to change" })}
+        ${whatToChange(flexibleItems(worked), { title: "Options to consider" })}
         ${
           worked.reading
             ? callout("advanced", worked.reading, { title: "Reading the example" })
@@ -185,17 +174,17 @@ function renderGateDrawerBody(row, sessionMarks) {
       </section>
 
       ${detailsSection(
-        "What open / clear / human / N/A mean",
+        "What the status means",
         `
           <dl class="gate-status-dl">
             <dt>Clear</dt><dd>${escapeHtml(meanings.clear || "")}</dd>
-            <dt>Open</dt><dd>${escapeHtml(meanings.open || "")}</dd>
-            <dt>Needs human judgment</dt><dd>${escapeHtml(meanings.human || "")}</dd>
-            <dt>N/A</dt><dd>${escapeHtml(meanings.na || "")}</dd>
-            <dt>Session mark</dt><dd>${escapeHtml(meanings.session_mark || teaching.session_mark_note || "")}</dd>
+            <dt>Needs a check</dt><dd>${escapeHtml(meanings.open || "")}</dd>
+            <dt>Needs your judgment</dt><dd>${escapeHtml(meanings.human || "")}</dd>
+            <dt>Not applicable</dt><dd>${escapeHtml(meanings.na || "")}</dd>
+            <dt>Reminder</dt><dd>${escapeHtml(meanings.session_mark || teaching.session_mark_note || "")}</dd>
           </dl>
-          <p class="gate-learn__reading">Current meaning for this gate: ${escapeHtml(
-            teaching.status_meaning || statusLabel(row, sessionMarks),
+          <p class="gate-learn__reading">For this check ${escapeHtml(
+            teaching.status_meaning || (row.status_label || row.status),
           )}</p>
         `,
         false,
@@ -208,7 +197,7 @@ function renderGateDrawerBody(row, sessionMarks) {
 
       ${
         (row.findings || []).length
-          ? `<section class="gate-learn__section"><h3>Cited findings</h3>${listHtml(
+          ? `<section class="gate-learn__section"><h3>Related report findings</h3>${listHtml(
               (row.findings || []).map((f) => f.label || f.key),
             )}</section>`
           : ""
@@ -265,7 +254,7 @@ export function openGateDrawer(row, opts = {}, opener = null) {
   drawer.querySelectorAll("[data-concept]").forEach((node) => {
     node.addEventListener("click", () => {
       const key = node.getAttribute("data-concept");
-      if (key) opts.onOpenConcept?.(key);
+      if (key) opts.onOpenConcept?.(key, gateOpener);
     });
   });
 }
@@ -278,6 +267,8 @@ export function renderGatesView(root, data, opts = {}) {
   const filter = opts.filter || "all";
   const counts = data.counts || {};
   const outstanding = (counts.open || 0) + (counts.human || 0);
+  const reminders = Object.keys(sessionMarks).length;
+  const focused = document.activeElement;
   const rowsById = new Map();
 
   for (const row of data.rows || []) {
@@ -297,37 +288,35 @@ export function renderGatesView(root, data, opts = {}) {
     .filter((group) => group.rows.length);
 
   const chip = (key, label, on) =>
-    `<button type="button" class="om-chip ${on ? "om-chip-on" : ""}" data-gate-filter="${escapeHtml(key)}">${escapeHtml(label)}</button>`;
+    `<button type="button" class="om-chip ${on ? "om-chip-on" : ""}" data-gate-filter="${escapeHtml(key)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
 
   const showing =
     filter === "all"
-      ? `all ${counts.total ?? 0} gates`
+      ? `all ${counts.total ?? 0} checks`
       : `${groups.reduce((n, g) => n + g.rows.length, 0)} of ${counts.total ?? 0} gates`;
 
   root.innerHTML = `
-    <p class="lead">Open a check to see what the report found and what to do next. Some checks need your judgment about the data or how you plan to use the model.</p>
-    <div class="gate-notice">${escapeHtml(
-      data.ephemeral_notice ||
-        "Marks stay in this browser tab until you refresh. Record any decisions you want to keep.",
-    )}</div>
+    <p class="lead">Use these checks to decide what to investigate before fitting or evaluating a model. Open a check to see the evidence and what would settle it.</p>
+    <div class="gate-notice">${escapeHtml(data.report_scope || "")}</div>
+    <p class="gate-reminder-note">${escapeHtml(data.ephemeral_notice || "")}</p>
 
     <section class="tally-strip blueprint">
       ${corners()}
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.clear)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">cleared by the report</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">clear on this report</div>
         <div class="kpi__note" style="margin-top:4px">${escapeHtml(data.settled_pct)} of ${escapeHtml(
           counts.answerable,
-        )} applicable checks.</div>
+        )} applicable checks are clear.</div>
       </div>
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.open)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">open checks</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">need a check</div>
         <div class="kpi__note" style="margin-top:4px">More evidence or a change to the data is needed.</div>
       </div>
       <div class="kpi">
         <div class="kpi__value">${escapeHtml(counts.human)}</div>
-        <div class="om-kick" style="margin-top:var(--space-2)">needs your review</div>
+        <div class="om-kick" style="margin-top:var(--space-2)">needs your judgment</div>
         <div class="kpi__note" style="margin-top:4px">Use what you know about the data and the project.</div>
       </div>
       <div class="kpi">
@@ -341,11 +330,11 @@ export function renderGatesView(root, data, opts = {}) {
       <div class="gate-filters__chips">
         <span class="om-kick">Show</span>
         ${chip("all", `All ${counts.total ?? 0}`, filter === "all")}
-        ${chip("open", `Open ${counts.open ?? 0}`, filter === "open")}
-        ${chip("human", `Needs a judgment ${counts.human ?? 0}`, filter === "human")}
-        ${chip("clear", `Settled ${counts.clear ?? 0}`, filter === "clear")}
+        ${chip("open", `Needs a check ${counts.open ?? 0}`, filter === "open")}
+        ${chip("human", `Needs your judgment ${counts.human ?? 0}`, filter === "human")}
+        ${chip("clear", `Clear ${counts.clear ?? 0}`, filter === "clear")}
         ${chip("na", `Not applicable ${counts.na ?? 0}`, filter === "na")}
-        ${chip("session", "This session", filter === "session")}
+        ${chip("session", `Reminders ${reminders}`, filter === "session")}
       </div>
       <span class="om-mono" style="font-size:11px;color:var(--color-neutral-700)">${escapeHtml(showing)}</span>
     </div>
@@ -366,30 +355,27 @@ export function renderGatesView(root, data, opts = {}) {
           </div>
           ${group.rows
             .map((row) => {
-              const eff = effectiveStatus(row, sessionMarks);
-              const conceptKey = row.concept_key || row.concept;
+              const conceptKey = row.concept_key;
               const marked = Boolean(sessionMarks[row.id]);
               return `
-              <article class="gate-card" data-gate-open="${escapeHtml(row.id)}" tabindex="0" role="button" aria-label="Open gate ${escapeHtml(
-                row.id,
-              )} learning panel">
-                <div class="gate-rail ${escapeHtml(eff)}"></div>
+              <article class="gate-card">
+                <div class="gate-rail ${escapeHtml(row.status)}"></div>
                 <div class="gate-id">${escapeHtml(row.id)}</div>
                 <div>
                   <div class="gate-card__question">${escapeHtml(row.question)}</div>
                   <div class="chip-row">
-                    <span class="om-pill ${gatePillClass(eff)}">${escapeHtml(statusLabel(row, sessionMarks))}</span>
+                    <span class="om-pill ${gatePillClass(row.status)}">${escapeHtml(row.status_label || row.status)}</span>
                     ${
                       conceptKey
                         ? `<button type="button" class="om-chip" data-concept="${escapeHtml(conceptKey)}">${escapeHtml(
-                            row.concept,
+                            row.concept_title || "Concept note",
                           )} →</button>`
                         : ""
                     }
                     ${(row.findings || [])
                       .map(
                         (f) =>
-                          `<span class="om-mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-700)">finding ${escapeHtml(
+                          `<span class="om-mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-700)">${escapeHtml(
                             f.label || f.key,
                           )}</span>`,
                       )
@@ -401,16 +387,16 @@ export function renderGatesView(root, data, opts = {}) {
                           <button type="button" class="om-chip ${marked ? "om-chip-on" : ""}" data-gate-mark="${escapeHtml(
                             row.id,
                           )}">
-                            ${marked ? "Clear session mark" : "Mark for this session"}
+                            ${marked ? "Remove reminder" : "Add reminder"}
                           </button>
                         </div>`
                       : ""
                   }
-                  <button type="button" class="gate-card__learn" data-gate-open="${escapeHtml(row.id)}">Learn in sidebar →</button>
+                  <button type="button" class="gate-card__learn" data-gate-open="${escapeHtml(row.id)}" aria-label="Open check ${escapeHtml(row.id)}. ${escapeHtml(row.question)}">Open check</button>
                 </div>
                 <div>
                   <div class="gate-card__evidence">${escapeHtml(row.evidence)}</div>
-                  <div class="gate-closes"><span class="om-kick" style="display:block;margin-bottom:2px">Closes when</span>${escapeHtml(
+                  <div class="gate-closes"><span class="om-kick" style="display:block;margin-bottom:2px">What would settle it</span>${escapeHtml(
                     row.closes,
                   )}</div>
                 </div>
@@ -421,7 +407,7 @@ export function renderGatesView(root, data, opts = {}) {
       </div>`,
             )
             .join("")
-        : `<div class="empty">No gate has that status in this session.</div>`
+        : `<div class="empty">${filter === "session" ? "Add a reminder on a check to find it here." : "No checks match this filter."}</div>`
     }
   `;
 
@@ -453,22 +439,13 @@ export function renderGatesView(root, data, opts = {}) {
       const id = node.getAttribute("data-gate-open");
       if (id) openFrom(id, node);
     });
-    if (node.matches("article.gate-card")) {
-      node.addEventListener("keydown", (event) => {
-        if (event.target === node && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          const id = node.getAttribute("data-gate-open");
-          if (id) openFrom(id, node);
-        }
-      });
-    }
   });
 
   root.querySelectorAll("[data-concept]").forEach((node) => {
     node.addEventListener("click", (event) => {
       event.stopPropagation();
       const key = node.getAttribute("data-concept");
-      if (key) opts.onOpenConcept?.(key);
+      if (key) opts.onOpenConcept?.(key, node);
     });
   });
 
@@ -476,9 +453,17 @@ export function renderGatesView(root, data, opts = {}) {
   const activeId = opts.activeGateIdRef?.current;
   if (drawer?.classList.contains("open") && activeId) {
     const row = rowsById.get(activeId);
-    const opener = [...root.querySelectorAll("article[data-gate-open]")]
+    const opener = [...root.querySelectorAll("[data-gate-open]")]
       .find((node) => node.dataset.gateOpen === activeId);
+    const refocusReminder = focused?.hasAttribute("data-gate-mark");
     if (row) openGateDrawer(row, opts, opener);
+    if (refocusReminder) drawer.querySelector("[data-gate-mark]")?.focus();
+  } else if (focused?.hasAttribute("data-gate-filter")) {
+    root.querySelector('[data-gate-filter][aria-pressed="true"]')?.focus();
+  } else if (focused?.hasAttribute("data-gate-mark")) {
+    const reminder = [...root.querySelectorAll("[data-gate-mark]")]
+      .find((node) => node.dataset.gateMark === focused.dataset.gateMark);
+    (reminder || root.querySelector('[data-gate-filter][aria-pressed="true"]'))?.focus();
   }
 
   return { rowsById, outstanding };

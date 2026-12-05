@@ -1,4 +1,4 @@
-"""In-memory store for a single local EDA app process."""
+"""Report state for the EDA app and its legacy factory configuration."""
 
 from __future__ import annotations
 
@@ -26,9 +26,8 @@ _STATE: DashboardState | None = None
 def set_state(state: DashboardState) -> None:
     """Install the report the dashboard serves, replacing any previous one.
 
-    Called once before the server starts. The lock guards against a request
-    arriving mid-assignment, which is possible because the web server runs on
-    its own threads.
+    Used by apps created without an explicit report. The lock guards reads and
+    writes while the web server handles requests on its own threads.
 
     Parameters
     ----------
@@ -41,9 +40,8 @@ def set_state(state: DashboardState) -> None:
 
     Notes
     -----
-    **There is one slot.** A second dashboard in the same process replaces the
-    first, and the first one's routes then serve the second one's data. One
-    dashboard per process is the supported arrangement.
+    This slot is shared by apps that use it. The public dashboard launcher
+    binds each app to its own report.
 
     See Also
     --------
@@ -58,10 +56,7 @@ def set_state(state: DashboardState) -> None:
 def get_state() -> DashboardState:
     """Return the installed report, or refuse if there is none.
 
-    Every request handler starts here. Raising rather than returning ``None``
-    means a route cannot accidentally serve an empty page when the state was
-    never installed: the failure is loud and points at the setup, not at the
-    route.
+    Used by routes without an explicitly bound report.
 
     Returns
     -------
@@ -71,9 +66,7 @@ def get_state() -> DashboardState:
     Raises
     ------
     RuntimeError
-        If no state has been installed, or it was cleared. Usually means the
-        app was created without going through
-        :func:`~buildml.dashboard.launch.launch_eda_app`.
+        If no state has been installed, or it was cleared.
 
     See Also
     --------

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gate_teaching import enrich_gate_row
 from buildml.dashboard.serialize import flagged_column_names
 from buildml.explain.concepts import CONCEPT_NOTES
@@ -22,9 +23,9 @@ HUMAN = "human"
 NA = "na"
 
 GATE_STATUS_LABELS: dict[str, str] = {
-    CLEAR: "settled by the frame",
-    OPEN: "open - measurable",
-    HUMAN: "needs a human judgment",
+    CLEAR: "Clear on this report",
+    OPEN: "Needs a check",
+    HUMAN: "Needs your judgment",
     NA: "not applicable",
 }
 
@@ -177,13 +178,21 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
     human decision marks - those stay in the browser for the open App session.
     """
     ctx = build_gate_context(report)
-    partial_detail = (ctx["nativeProfile"] or ctx["stratifiedDetail"]) and (
-        ctx["sampled"] or ctx["analysisColumns"] < ctx["colCount"]
-    )
+    partial_detail = ctx["sampled"] or ctx["analysisColumns"] < ctx["colCount"]
     findings = list(report.get("findings") or [])
+    target = ctx["target"]
     rows: list[dict[str, Any]] = []
     for gate in _GATE_DEFS:
-        resolved = gate.resolve(ctx)
+        if target and target.get("labeledRows") == 0 and gate.gate_id in {
+            "00.4", "03.2", "04.1", "04.2", "04.3", "04.4", "04.7",
+        }:
+            resolved = {
+                "status": OPEN,
+                "evidence": f"“{target['name']}” is marked as the target. No usable target values were found in the measured scope.",
+                "closes": "Confirm how the outcome is recorded and obtain usable labels before choosing or evaluating a supervised model.",
+            }
+        else:
+            resolved = gate.resolve(ctx)
         status = str(resolved["status"])
         evidence = resolved["evidence"]
         if status == CLEAR and partial_detail and gate.gate_id in {"02.1", "02.2", "02.3", "02.4", "03.12"}:
@@ -195,7 +204,7 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
             )
         concept_key = resolve_concept_key(gate.concept)
         cited = [
-            {"key": item.get("key"), "label": item.get("key")}
+            {"key": item.get("key"), "label": item.get("title") or item.get("summary") or item.get("key")}
             for item in findings
             if FINDING_CONCEPT_SLUG.get(str(item.get("key", ""))) == gate.concept
         ]
@@ -206,6 +215,7 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
             "question": gate.question,
             "concept": gate.concept,
             "concept_key": concept_key,
+            "concept_title": CONCEPT_NOTES[concept_key].title if concept_key else None,
             "status": status,
             "status_label": GATE_STATUS_LABELS.get(status, status),
             "evidence": evidence,
@@ -252,14 +262,18 @@ def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
                 ),
             }
         )
+    scope = f"Detailed analysis used {scope_phrase(report)}."
+    if partial_detail:
+        scope += f" Missing-value and exact duplicate counts, where available, describe all {_fmt_n(ctx['rowsTotal'])} report rows."
     return {
         "rows": rows,
+        "report_scope": scope,
         "counts": counts,
         "settled_pct": settled_pct,
         "stages": list(GATE_STAGES),
         "groups": groups,
         "ephemeral_notice": (
-            "Marks stay in this browser tab until you refresh. Record any decisions you want to keep."
+            "Reminders last in this tab until you refresh. Record decisions you want to keep in your project notes."
         ),
         "persistence": {
             "human_decisions": False,
@@ -335,7 +349,7 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
             "max": stats.get("max"),
         }
         numeric.append(row)
-        if stats.get("min") is not None and stats.get("max") is not None:
+        if all(stats.get(key) is not None for key in ("min", "q25", "q75", "max")):
             profiled_numeric.append(row)
         else:
             unprofiled.append(str(name))
@@ -350,7 +364,6 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
                 "name": str(name),
                 "dtype": str(dtypes.get(name, "unknown")),
                 "mixedType": str(name) in mixed,
-                "caseVariants": False,
             }
         )
 
@@ -435,7 +448,12 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
             "task": task,
             "classes": classes,
             "stats": stats,
-            "labeledRows": sum(item["count"] for item in classes) if classes else int(target.get("non_missing_target_rows") or 0),
+            "scopeRows": target.get("n_rows"),
+            "labeledRows": (
+                target.get("non_missing_target_rows")
+                if target.get("non_missing_target_rows") is not None
+                else sum(item["count"] for item in classes) if classes else None
+            ),
         }
 
     mv = outliers.get("multivariate") or {}
@@ -473,14 +491,14 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         span = (overview.get("datetime_ranges") or {}).get(name) or {}
         time_col = {"name": name, "min": span.get("min"), "max": span.get("max"), "gaps": None}
 
+    eligible_columns = overview.get("eligible_feature_columns")
+    numeric_names = set(overview.get("numeric_columns") or (item["name"] for item in numeric))
     return {
         "rows": analysis_rows,
         "rowsTotal": n_rows,
         "colCount": len(columns) or int(overview.get("n_columns") or 0),
         "analysisColumns": _coalesce(overview.get("analysis_column_count"), overview.get("n_columns"), len(columns)),
         "sampled": analysis_rows < n_rows,
-        "nativeProfile": bool(overview.get("analysis_coverage")),
-        "stratifiedDetail": bool(overview.get("detail_stratification")),
         "idLike": [str(x) for x in (quality.get("id_like_columns") or [])],
         "missingCells": int(quality["missing_cell_count"]) if quality.get("missing_cell_count") is not None else None,
         "missing": missing_list,
@@ -488,6 +506,8 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "nearConstant": [str(x) for x in quality["quasi_constant_columns"]] if quality.get("quasi_constant_columns") is not None else None,
         "highCard": high_card if quality.get("high_cardinality_columns") is not None else None,
         "numeric": numeric,
+        "numericCount": len(numeric_names),
+        "skewCount": sum(per_column[item["name"]].get("skew") is not None for item in numeric),
         "profiledNumeric": profiled_numeric,
         "unprofiled": unprofiled,
         "skewed": skewed,
@@ -501,13 +521,17 @@ def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
         "mi": mi_rows,
         "vif": vif_rows,
         "vifThreshold": 5.0,
-        "eligible": len(overview.get("eligible_feature_columns") or []),
+        "eligible": len(eligible_columns or []),
+        "eligibleNumeric": len(numeric_names.intersection(eligible_columns or [])),
+        "eligibleColumns": eligible_columns,
+        "roles": roles,
         "completeRows": int(_coalesce(multivariate.get("complete_case_rows"), analysis_rows)),
         "categorical": [str(x) for x in (overview.get("categorical_columns") or [])],
         "target": target_payload,
         "leakage": [],
         "drifted": flagged_column_names(drift.get("flagged_columns")),
         "driftAvailable": drift.get("available") is True,
+        "driftSkipped": len(drift.get("skipped_columns") or {}),
         "textScreenScope": quality.get("text_screen_scope"),
         "anomalies": anomalies,
         "ds": {
@@ -565,9 +589,9 @@ def _r00_1(c: dict[str, Any]) -> dict[str, str]:
         "status": HUMAN,
         "evidence": (
             f"Detailed analysis used {_fmt_n(c['rows'])} rows and "
-            f"{_fmt_n(c['analysisColumns'])} columns. This session has no decision statement."
+            f"{_fmt_n(c['analysisColumns'])} columns. The report has no written decision for the model."
         ),
-        "closes": "One sentence: who acts, on what output, at what moment.",
+        "closes": "Write who will use the prediction, what they will do and when they will act.",
     }
 
 
@@ -611,12 +635,12 @@ def _r00_4(c: dict[str, Any]) -> dict[str, str]:
                 f"{target['name']} is used as a {target['task']} target; "
                 "how it was constructed is not recorded."
             ),
-            "closes": "The label rule with its anchor, horizon and censoring policy.",
+            "closes": "Write down when prediction begins, how far ahead it looks and how you handle outcomes you cannot observe.",
         }
     return {
-        "status": OPEN,
-        "evidence": "No target is declared, so this is not yet a supervised problem.",
-        "closes": "A declared target column.",
+        "status": NA,
+        "evidence": "This report has no target. If the task needs predictions of an outcome, name the column that records it.",
+        "closes": "Choose an outcome column if the task requires one.",
     }
 
 
@@ -658,20 +682,20 @@ def _r01_2(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": "Missing-cell count unavailable; completeness has not been established by this report.",
-            "closes": "Run the quality screen before choosing an in-fold missing-value strategy.",
+            "closes": "Count missing values first. If you fill a value, learn the fill value from training rows.",
         }
     if c["missingCells"] == 0:
         return {
             "status": CLEAR,
             "evidence": f"No missing cells across {c['colCount']} columns.",
-            "closes": "One in-fold strategy per gappy column, plus indicators where the gap may be informative.",
+            "closes": "Choose how to handle each missing input using training data. Check why any target values are missing.",
         }
     missing = c.get("missing") or []
     if not missing:
         return {
             "status": OPEN,
             "evidence": f"{_fmt_n(c['missingCells'])} cells missing; per-column missing rates are unavailable.",
-            "closes": "Measure per-column missingness and choose an in-fold strategy per gappy column.",
+            "closes": "Count missing values in each column. Decide how to handle the affected inputs using training data.",
         }
     worst = missing[0]
     return {
@@ -681,7 +705,7 @@ def _r01_2(c: dict[str, Any]) -> dict[str, str]:
             f"{_plural(len(missing), 'column')}; worst is {worst['name']} at "
             f"{_fmt_pct(float(worst['missingRate']), 1)}."
         ),
-        "closes": "One in-fold strategy per gappy column, plus indicators where the gap may be informative.",
+        "closes": "Choose how to handle each missing input using training data. Check why any target values are missing.",
     }
 
 
@@ -694,18 +718,18 @@ def _r01_3(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(missing)} {_plural(len(missing), 'column')} carry gaps; "
                 "no mechanism was inferred for any of them."
             ),
-            "closes": "MCAR / MAR / MNAR recorded per column, on evidence.",
+            "closes": "Write what you know about why the values are missing and which rows may be affected.",
         }
     if c.get("missingCells") is None or c["missingCells"] > 0:
         return {
             "status": OPEN,
-            "evidence": "Per-column missingness unavailable; the report does not establish that nothing is missing.",
-            "closes": "Measure missingness before considering possible MCAR / MAR / MNAR mechanisms.",
+            "evidence": "Column-level missing counts are unavailable in this report.",
+            "closes": "Count missing values first. Check whether the gaps follow a pattern you can explain.",
         }
     return {
         "status": NA,
         "evidence": "Nothing is missing in this extract.",
-        "closes": "MCAR / MAR / MNAR recorded per column, on evidence.",
+        "closes": "Write what you know about why the values are missing and which rows may be affected.",
     }
 
 
@@ -723,19 +747,19 @@ def _r01_4(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": evidence,
-            "closes": "A stated grain, deduplication before the split, and near-duplicate checks after string cleaning.",
+            "closes": "Decide what one row represents. Fix confirmed copies before splitting and keep genuine repeat events.",
         }
     ok = not d["rows"]
     if ok:
         return {
             "status": CLEAR,
             "evidence": f"No exact duplicate rows across {_fmt_n(c['rowsTotal'])} rows. Key uniqueness was not assessed.",
-            "closes": "A stated grain, deduplication before the split, and near-duplicate checks after string cleaning.",
+            "closes": "Decide what one row represents. Fix confirmed copies before splitting and keep genuine repeat events.",
         }
     return {
         "status": OPEN,
         "evidence": f"{_fmt_n(d['rows'])} exact duplicate {_plural(int(d['rows']), 'row')} across {_fmt_n(c['rowsTotal'])} rows. Key uniqueness was not assessed.",
-        "closes": "A stated grain, deduplication before the split, and near-duplicate checks after string cleaning.",
+        "closes": "Decide what one row represents. Fix confirmed copies before splitting and keep genuine repeat events.",
     }
 
 
@@ -757,7 +781,7 @@ def _r01_5(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(constants)} constant and {len(near)} near-constant "
                 f"{_plural(n, 'column')}{const_bit}."
             ),
-            "closes": "Constants ignored, near-constants coarsened or knowingly kept.",
+            "closes": "Review the rare values and record which fields you will keep, group or remove.",
         }
     return {
         "status": CLEAR,
@@ -771,7 +795,7 @@ def _r01_6(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": "Categorical cardinality screen unavailable; level counts have not been established by this report.",
-            "closes": "Measure categorical levels before choosing an in-fold encoding and unseen-level policy.",
+            "closes": "Count the distinct values before choosing how to represent them and how to handle new values.",
         }
     high = c.get("highCard") or []
     if high:
@@ -788,7 +812,7 @@ def _r01_6(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(high)} categorical {_plural(len(high), 'column')} flagged by the quality screen; "
                 f"one-hot would add about {_fmt_n(added)} columns."
             ),
-            "closes": "Group-rare, in-fold target encoding or attribute replacement - plus an unseen-level policy.",
+            "closes": "Choose how to represent common, rare and new values. Learn mappings from training rows in each split.",
         }
     return {
         "status": CLEAR,
@@ -806,7 +830,7 @@ def _r01_7(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(negs)} numeric {_plural(len(negs), 'column')} contain negatives "
                 f"({_list_names(negs, 3)}); legitimacy is a domain question."
             ),
-            "closes": "A min/max assertion per numeric column and sentinels converted to missing.",
+            "closes": "Check the expected units and range. Convert special codes to blanks only after confirming their meaning.",
         }
     return {
         "status": HUMAN,
@@ -817,16 +841,14 @@ def _r01_7(c: dict[str, Any]) -> dict[str, str]:
 
 def _r01_8(c: dict[str, Any]) -> dict[str, str]:
     mixed = sum(1 for x in (c.get("cols") or []) if x.get("mixedType"))
-    varia = sum(1 for x in (c.get("cols") or []) if x.get("caseVariants"))
-    total = mixed + varia
-    if total:
+    if mixed:
         return {
             "status": OPEN,
             "evidence": (
-                f"{mixed} mixed-type and {varia} case-variant {_plural(total, 'column')}; "
-                "level counts on this sheet use raw strings."
+                f"The screen flagged mixed text formats in {mixed} {_plural(mixed, 'column')}. "
+                "Check the values before grouping labels."
             ),
-            "closes": "Strip, normalise, case-fold, recount - and the same transform at prediction time.",
+            "closes": "Check which text values mean the same thing, then apply the same cleaning rules to future inputs.",
         }
     if c.get("textScreenScope"):
         return {
@@ -836,8 +858,8 @@ def _r01_8(c: dict[str, Any]) -> dict[str, str]:
         }
     return {
         "status": HUMAN,
-        "evidence": "No mixed-type or case-variant columns were observed; no normalisation was applied either.",
-        "closes": "Strip, normalise, case-fold, recount - and the same transform at prediction time.",
+        "evidence": "The report has no mixed-format flags. Inspect examples for differences in spelling, spacing and case.",
+        "closes": "Check which text values mean the same thing, then apply the same cleaning rules to future inputs.",
     }
 
 
@@ -866,12 +888,12 @@ def _r01_11(c: dict[str, Any]) -> dict[str, str]:
                 f"{time_col['name']} spans {time_col.get('min')} to {time_col.get('max')}; "
                 "format and timezone are not recorded."
             ),
-            "closes": "An explicit parse with format and tz, and a span checked against reality.",
+            "closes": "Verify the date format, time zone and expected first and last dates.",
         }
     return {
         "status": HUMAN,
         "evidence": "No column is typed as a date, which is not the same as the rows being order-free.",
-        "closes": "An explicit parse with format and tz, and a span checked against reality.",
+        "closes": "Verify the date format, time zone and expected first and last dates.",
     }
 
 
@@ -891,9 +913,12 @@ def _r02_1(c: dict[str, Any]) -> dict[str, str]:
     numeric = c.get("numeric") or []
     if not numeric:
         return {
-            "status": NA,
-            "evidence": "This frame has no numeric columns.",
-            "closes": "Quartiles plus a histogram per column, with the shape named.",
+            "status": OPEN if c["numericCount"] else NA,
+            "evidence": (
+                "The report lists numeric columns outside the detailed analysis."
+                if c["numericCount"] else "The report has no numeric columns."
+            ),
+            "closes": "Use a histogram and quartiles to describe each relevant numeric column.",
         }
     unprofiled = c.get("unprofiled") or []
     if unprofiled:
@@ -901,30 +926,42 @@ def _r02_1(c: dict[str, Any]) -> dict[str, str]:
             "status": OPEN,
             "evidence": (
                 f"{len(numeric)} numeric {_plural(len(numeric), 'column')} present, but "
-                f"{len(unprofiled)} of them carry no quartiles or range in this profile."
+                f"{len(unprofiled)} have missing quartiles or range values in this profile."
             ),
-            "closes": "Quartiles plus a histogram per column, with the shape named.",
+            "closes": "Use a histogram and quartiles to describe each relevant numeric column.",
         }
     return {
         "status": CLEAR,
         "evidence": f"{len(numeric)} numeric {_plural(len(numeric), 'column')} summarised with quartiles and ranges.",
-        "closes": "Quartiles plus a histogram per column, with the shape named.",
+        "closes": "Use a histogram and quartiles to describe each relevant numeric column.",
     }
 
 
 def _r02_2(c: dict[str, Any]) -> dict[str, str]:
     skewed = c.get("skewed") or []
+    if not c["numericCount"]:
+        return {
+            "status": NA,
+            "evidence": "This report has no numeric distributions to check for skew.",
+            "closes": "Review this if numeric measurements are added.",
+        }
     if skewed:
         sample = ", ".join(f"{x['name']} ({x['skew']:.2f})" for x in skewed[:3])
         return {
             "status": OPEN,
-            "evidence": f"{len(skewed)} {_plural(len(skewed), 'column')} exceed |skew| 1: {sample}.",
-            "closes": "Transform or not, per column, decided against the model family and fitted in-fold.",
+            "evidence": f"Absolute skew was greater than 1 in {len(skewed)} {_plural(len(skewed), 'column')}. Examples are {sample}.",
+            "closes": "Compare scales with your chosen model. Learn any transformation from the training rows in each split.",
+        }
+    if c["skewCount"] < len(c["numeric"]) or not c["skewCount"]:
+        return {
+            "status": OPEN,
+            "evidence": "Skew was unavailable for one or more numeric columns. A column needs enough usable values to estimate it.",
+            "closes": "Inspect the affected columns before deciding whether to change their scale.",
         }
     return {
         "status": CLEAR,
-        "evidence": "No numeric column exceeds |skew| 1.",
-        "closes": "Transform or not, per column, decided against the model family and fitted in-fold.",
+        "evidence": "None of the checked numeric distributions had an absolute skew greater than 1.",
+        "closes": "Compare scales with your chosen model. Learn any transformation from the training rows in each split.",
     }
 
 
@@ -934,7 +971,7 @@ def _r02_3(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": "No pairwise correlations were supplied in this profile, so redundancy has not been screened.",
-            "closes": "The derived member removed, the measured one kept.",
+            "closes": "Confirm which fields repeat the same information before removing any of them.",
         }
     near = [p for p in pairs if abs(float(p.get("r") or 0)) >= 0.95]
     if near:
@@ -942,13 +979,19 @@ def _r02_3(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": f"{len(near)} {_plural(len(near), 'pair')} correlate above |0.95| ({sample}).",
-            "closes": "The derived member removed, the measured one kept.",
+            "closes": "Confirm which fields repeat the same information before removing any of them.",
         }
-    strongest = pairs[0]["r"] if pairs else 0
+    if not pairs:
+        return {
+            "status": OPEN,
+            "evidence": "This report does not list any measured pair values for the redundancy screen.",
+            "closes": "Inspect measured feature pairs and verify any suspected duplicate information.",
+        }
+    strongest = max(pairs, key=lambda pair: abs(pair["r"]))["r"]
     return {
         "status": CLEAR,
-        "evidence": f"No pair correlates above |0.95|; strongest is {float(strongest):.3f}.",
-        "closes": "The derived member removed, the measured one kept.",
+        "evidence": f"No reported pair reached an absolute correlation of 0.95. The strongest reported value was {float(strongest):.3f}.",
+        "closes": "Confirm which fields repeat the same information before removing any of them.",
     }
 
 
@@ -956,10 +999,16 @@ def _r02_4(c: dict[str, Any]) -> dict[str, str]:
     vif = c.get("vif") or []
     threshold = float(c.get("vifThreshold") or 5)
     if not vif:
+        if c.get("eligibleNumeric", 0) >= 2:
+            return {
+                "status": OPEN,
+                "evidence": "This report lists eligible numeric features but supplies no variance inflation scores.",
+                "closes": "Check whether enough complete rows are available and run the score before interpreting coefficients.",
+            }
         return {
             "status": NA,
-            "evidence": "No eligible numeric feature set to compute VIF against.",
-            "closes": "One member removed at a time, recomputed, until coefficients can be read.",
+            "evidence": "Variance inflation needs at least two numeric features in the checked scope.",
+            "closes": "Review this when the set of features changes.",
         }
     over = [v for v in vif if float(v.get("vif") or 0) >= threshold]
     if over:
@@ -969,7 +1018,7 @@ def _r02_4(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(over)} {_plural(len(over), 'feature')} above the {threshold:.1f} threshold, "
                 f"led by {over[0]['name']} at {float(over[0]['vif']):.2f}."
             ),
-            "closes": "One member removed at a time, recomputed, until coefficients can be read.",
+            "closes": "Check which features make coefficients unstable. If you change the inputs, recompute the scores.",
         }
     return {
         "status": CLEAR,
@@ -977,27 +1026,26 @@ def _r02_4(c: dict[str, Any]) -> dict[str, str]:
             f"All features below the {threshold:.1f} threshold; "
             f"highest is {float(vif[0]['vif']):.2f}."
         ),
-        "closes": "One member removed at a time, recomputed, until coefficients can be read.",
+        "closes": "Record the features scored and which coefficients you plan to interpret.",
     }
 
 
 def _r02_5(c: dict[str, Any]) -> dict[str, str]:
     pairs = c.get("corrPairs") or []
     mi = c.get("mi") or []
-    if c.get("hasCorr"):
+    if c.get("hasCorr") or mi:
         return {
             "status": OPEN,
             "evidence": (
-                f"Every relationship figure here is linear or monotone ({len(pairs)} pairs, "
-                f"{len(mi)} MI estimates); a saturating or reversing shape would not appear."
+                f"The report lists {len(pairs)} correlation pairs and {len(mi)} mutual information scores. "
+                "Neither summary describes where a relationship bends or reverses."
             ),
-            "closes": "Target mean per decile for each candidate feature, with the shape named.",
+            "closes": "Inspect plots by feature. Where useful, compare outcomes and counts across bins.",
         }
-    mi_bit = f", only {len(mi)} MI estimates" if mi else ""
     return {
         "status": OPEN,
-        "evidence": f"No pairwise correlations were supplied in this profile{mi_bit}; shape has not been examined at all.",
-        "closes": "Target mean per decile for each candidate feature, with the shape named.",
+        "evidence": "The report has no measured relationship scores for this check.",
+        "closes": "Inspect plots by feature. Where useful, compare outcomes and counts across bins.",
     }
 
 
@@ -1010,7 +1058,7 @@ def _r02_6(c: dict[str, Any]) -> dict[str, str]:
                 f"All figures are pooled across {_fmt_n(c['rows'])} rows; {len(cats)} categorical "
                 f"{_plural(len(cats), 'column')} were available as stratifiers and none was used."
             ),
-            "closes": "Each headline relationship recomputed within at least one plausible confounder.",
+            "closes": "Compare the relationship within relevant groups and show how many observations support each result.",
         }
     return {
         "status": NA,
@@ -1020,15 +1068,21 @@ def _r02_6(c: dict[str, Any]) -> dict[str, str]:
 
 
 def _r02_7(c: dict[str, Any]) -> dict[str, str]:
-    eligible = max(1, int(c.get("eligible") or 1))
-    ratio = float(c["rows"]) / eligible
+    eligible = int(c.get("eligible") or 0)
+    if not eligible:
+        return {
+            "status": OPEN,
+            "evidence": "The report lists no eligible model inputs for this calculation.",
+            "closes": "Choose eligible inputs, then count the fitting rows and final encoded columns.",
+        }
+    ratio = c["rows"] / eligible
     return {
-        "status": CLEAR if ratio >= 10 else OPEN,
+        "status": OPEN if ratio < 10 else HUMAN,
         "evidence": (
-            f"{_fmt_n(c['rows'])} rows over {c['eligible']} eligible features - about "
-            f"{round(ratio)} rows per feature before encoding."
+            f"{_fmt_n(c['rows'])} analysed rows and {eligible} eligible inputs give about "
+            f"{ratio:.1f} rows per input before encoding."
         ),
-        "closes": "Above about ten after encoding, reached by removing redundancy and coarsening categories first.",
+        "closes": "Count training rows and encoded inputs, then check validation performance and the number of independent observations.",
     }
 
 
@@ -1072,8 +1126,12 @@ def _r03_1(c: dict[str, Any]) -> dict[str, str]:
     if c.get("timeCol"):
         return {
             "status": OPEN,
-            "evidence": f"{c['timeCol']['name']} orders the rows, so a random split would train on the future.",
-            "closes": "A split drawn on the structure the data has, with the test set touched once.",
+            "evidence": (
+                f"“{c['timeCol']['name']}” is a date column. If you will predict later records, "
+                "train on earlier records."
+                + (" This report also has a group role. Check whether groups must stay together." if c.get("groupCol") else "")
+            ),
+            "closes": "Verify that the split matches how new cases arrive. Keep the final test set separate.",
         }
     group = c.get("groupCol")
     if group:
@@ -1087,12 +1145,12 @@ def _r03_1(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": evidence,
-            "closes": "A split drawn on the structure the data has, with the test set touched once.",
+            "closes": "Verify that the split matches how new cases arrive. Keep the final test set separate.",
         }
     return {
         "status": HUMAN,
         "evidence": "No time or group structure is declared; row independence is assumed rather than verified.",
-        "closes": "A split drawn on the structure the data has, with the test set touched once.",
+        "closes": "Verify that the split matches how new cases arrive. Keep the final test set separate.",
     }
 
 
@@ -1108,7 +1166,7 @@ def _r03_2(c: dict[str, Any]) -> dict[str, str]:
                 f"Smallest class holds {_fmt_n(small)} rows; a 20% unstratified test set "
                 f"would carry about {_fmt_n(round(small * 0.2))}."
             ),
-            "closes": "Stratified split with the resulting shares verified per membership.",
+            "closes": "Check class counts in each partition. Respect group and time boundaries when choosing the split.",
         }
     return {
         "status": OPEN,
@@ -1138,7 +1196,7 @@ def _r03_4(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(leakage)} {_plural(len(leakage), 'suspect')} flagged by heuristic: "
                 f"{_list_names(leakage, 3)}."
             ),
-            "closes": "A known-at time per column and every fitted step below the split.",
+            "closes": "Record when each field becomes available. Fit preparation steps using training rows only.",
         }
     id_bit = (
         f", though {_list_names(c.get('idLike') or [], 2)} must stay out of the matrix"
@@ -1207,12 +1265,11 @@ def _r03_6(c: dict[str, Any]) -> dict[str, str]:
 
 
 def _r03_7(c: dict[str, Any]) -> dict[str, str]:
-    thin = ", thin enough to prefer nested cross-validation" if c["rows"] < 3000 else ""
     return {
         "status": HUMAN,
         "evidence": (
             f"{_fmt_n(c['rows'])} rows would leave about {_fmt_n(round(c['rows'] * 0.2))} "
-            f"per 20% slice{thin}."
+            f"rows in an illustrative 20% holdout."
         ),
         "closes": "Nested CV or a three-way split, with the reported number from rows that influenced nothing.",
     }
@@ -1235,12 +1292,9 @@ def _r03_8(c: dict[str, Any]) -> dict[str, str]:
 def _r03_9(c: dict[str, Any]) -> dict[str, str]:
     tests = len(c.get("corrPairs") or []) + len(c.get("mi") or [])
     return {
-        "status": OPEN if tests > 20 else CLEAR,
-        "evidence": (
-            f"{tests} screening {_plural(tests, 'statistic')} were computed across "
-            f"{c['colCount']} columns with no multiplicity correction."
-        ),
-        "closes": "A false-discovery correction on reported p-values, and survivors re-checked out of sample.",
+        "status": HUMAN,
+        "evidence": f"The report shows {tests} correlation pairs and mutual information scores in these lists. Their count does not measure how many hypothesis tests were run.",
+        "closes": "For any reported significance tests, check the tested family and how p-values were adjusted. Confirm important findings on independent rows.",
     }
 
 
@@ -1266,18 +1320,25 @@ def _r03_11(c: dict[str, Any]) -> dict[str, str]:
                 f"{len(drifted)} {_plural(len(drifted), 'column')} met the configured thresholds: "
                 f"{_list_names(drifted, 5)}."
             ),
-            "closes": "The split, the ingestion and the population ruled out in that order, and the shift named.",
+            "closes": "Check the split, data preparation and population before interpreting the shift.",
         }
-    if c.get("nativeProfile") and not c.get("driftAvailable"):
+    if not c.get("driftAvailable"):
         return {
             "status": OPEN,
             "evidence": "This report has no train/test distribution comparison.",
             "closes": "Compare distributions across the training and test partitions.",
         }
+    if c.get("driftSkipped"):
+        n = int(c["driftSkipped"])
+        return {
+            "status": OPEN,
+            "evidence": f"No drift flags in the compared columns. {n} {_plural(n, 'column')} could not be checked.",
+            "closes": "Review the skipped columns before relying on the comparison.",
+        }
     return {
         "status": CLEAR,
-        "evidence": "No column met the configured thresholds - an absence of flags at your threshold.",
-        "closes": "The split, the ingestion and the population ruled out in that order, and the shift named.",
+        "evidence": "None of the compared columns crossed the train/test drift thresholds.",
+        "closes": "Review flagged or untested columns after checking the split and how the data was prepared.",
     }
 
 
@@ -1295,13 +1356,13 @@ def _r03_12(c: dict[str, Any]) -> dict[str, str]:
                 f"marked at a {_fmt_pct(float(anomalies['contamination']), 0)} configured "
                 f"contamination{uni_bit}."
             ),
-            "closes": "Each flag classified as error, rare event, subpopulation or sentinel.",
+            "closes": "Check whether a flag is an error, a real rare event, a different group or a special code.",
         }
     if uni:
         return {
             "status": OPEN,
             "evidence": f"{uni} numeric {_plural(uni, 'column')} carry values beyond the IQR fences.",
-            "closes": "Each flag classified as error, rare event, subpopulation or sentinel.",
+            "closes": "Check whether a flag is an error, a real rare event, a different group or a special code.",
         }
     return {
         "status": CLEAR,
@@ -1333,7 +1394,7 @@ def _r04_2(c: dict[str, Any]) -> dict[str, str]:
                 f"Observed target median ({_fmt_compact(float(median))}); select and fit a train-only baseline for the chosen metric."
                 if median is not None else "Target median is unavailable in this report; compute a train-only baseline for the chosen metric."
             ),
-            "closes": "Trivial and incumbent baselines scored on the same rows and the same metric.",
+            "closes": "Compare a simple rule and the current process on the same held-out rows using the same score.",
         }
     if target.get("classes"):
         labeled = sum(int(k["count"]) for k in target["classes"])
@@ -1341,7 +1402,7 @@ def _r04_2(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": OPEN,
             "evidence": f"Observed majority share {_fmt_pct(maj, 1)} among {_fmt_n(labeled)} labeled rows; score a train-fitted constant baseline on held-out rows.",
-            "closes": "Trivial and incumbent baselines scored on the same rows and the same metric.",
+            "closes": "Compare a simple rule and the current process on the same held-out rows using the same score.",
         }
     return {
         "status": OPEN,
@@ -1377,7 +1438,7 @@ def _r04_4(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": NA,
             "evidence": "No binary target, so no single cut arises.",
-            "closes": "A cut derived from C_FP/(C_FP+C_FN), tuned on validation and frozen.",
+            "closes": "Choose a threshold on validation data using the costs you agreed on. Keep it fixed for the final test.",
         }
     return {
         "status": OPEN,
@@ -1396,7 +1457,7 @@ def _r04_5(c: dict[str, Any]) -> dict[str, str]:
     )
     return {
         "status": OPEN,
-        "evidence": f"Every figure on the sheet is a point estimate from {_fmt_n(c['rows'])} rows{complete_bit}.",
+        "evidence": f"The detail analysis uses {_fmt_n(c['rows'])} rows{complete_bit}.",
         "closes": "Bootstrap intervals at the level of independence, and rounding that matches them.",
     }
 
@@ -1426,7 +1487,7 @@ def _r04_7(c: dict[str, Any]) -> dict[str, str]:
         return {
             "status": NA,
             "evidence": "No probabilistic classification target here.",
-            "closes": "Either a mark for this session that ranking suffices, or a reliability curve on held-out data.",
+            "closes": "If you use the scores as probabilities, compare them with observed rates on held-out rows.",
         }
     return {
         "status": HUMAN,
@@ -1434,7 +1495,7 @@ def _r04_7(c: dict[str, Any]) -> dict[str, str]:
             f"{target['name']} would produce scores; whether they are used as probabilities "
             "is a product decision, not a data one."
         ),
-        "closes": "Either a mark for this session that ranking suffices, or a reliability curve on held-out data.",
+        "closes": "Write down whether the scores will be used as probabilities. If so, compare them with observed rates on held-out rows.",
     }
 
 
@@ -1518,54 +1579,54 @@ def _r05_5(c: dict[str, Any]) -> dict[str, str]:
 
 
 _GATE_DEFS: tuple[_GateDef, ...] = (
-    _gate("00.1", 0, "Is there one written sentence saying who acts on this model’s output, and when?", "problem-framing", _r00_1),
-    _gate("00.2", 0, "Is it written down what one row represents, and does a key prove it is unique?", "unit-of-analysis", _r00_2),
-    _gate("00.3", 0, "Do we know which rows the extract filtered out before we saw it?", "population-and-sampling-frame", _r00_3),
-    _gate("00.4", 0, "Is the label’s exact rule recorded - what counts as positive, measured from when, over how long?", "target-definition", _r00_4),
-    _gate("00.5", 0, "For each column, do we know its source system and whether its value exists at prediction time?", "provenance-and-lineage", _r00_5),
-    _gate("00.6", 0, "Has someone listed which columns are personal or legally protected?", "sensitive-attributes", _r00_6),
-    _gate("01.1", 1, "Was each column’s type set deliberately, rather than guessed by the CSV loader?", "dtypes-and-storage", _r01_1),
-    _gate("01.2", 1, "Does each column with gaps have a chosen fill strategy, fitted on training rows only?", "missing-data", _r01_2),
-    _gate("01.3", 1, "For each gappy column, do we know whether the gaps are random or systematic?", "missingness-mechanisms", _r01_3),
-    _gate("01.4", 1, "Have exact duplicate rows and repeated keys been counted and resolved?", "duplicate-records", _r01_4),
-    _gate("01.5", 1, "Have columns with one dominant value been dropped, coarsened, or knowingly kept?", "constant-and-near-constant", _r01_5),
-    _gate("01.6", 1, "Does each category column with many levels have an encoding plan and an unseen-level policy?", "high-cardinality", _r01_6),
-    _gate("01.7", 1, "Does each numeric column have an allowed min/max, with codes like -999 turned into missing?", "measurement-units-and-ranges", _r01_7),
-    _gate("01.8", 1, "Were text columns trimmed and case-folded before their category levels were counted?", "text-hygiene", _r01_8),
-    _gate("01.9", 1, "For every join that built this table, do we know it added or dropped no rows unexpectedly?", "join-integrity", _r01_9),
-    _gate("01.10", 1, "Are contradictions between columns tested - end before start, parts not summing to total?", "cross-field-consistency", _r01_10),
-    _gate("01.11", 1, "Were date columns parsed with an explicit format and timezone, and does the span look right?", "datetime-parsing", _r01_11),
-    _gate("01.12", 1, "Do we know how coarsely each number was recorded, and whether values pile up at a cap?", "precision-and-heaping", _r01_12),
-    _gate("02.1", 2, "Has each numeric column been read as a distribution - quartiles and histogram - not just a mean?", "univariate-distributions", _r02_1),
-    _gate("02.2", 2, "For each skewed column, is there a decision to transform it or not, and why?", "skew-and-transforms", _r02_2),
-    _gate("02.3", 2, "Have columns that are just re-expressions of other columns been removed?", "derived-and-redundant-columns", _r02_3),
-    _gate("02.4", 2, "Are features independent enough that a model’s coefficients can be trusted?", "variance-inflation", _r02_4),
-    _gate("02.5", 2, "Has each feature’s relationship to the target been checked for curves and reversals, not just straight lines?", "non-linearity-and-binning", _r02_5),
-    _gate("02.6", 2, "Was each headline relationship re-checked inside subgroups, in case it reverses?", "confounding-and-subgroups", _r02_6),
-    _gate("02.7", 2, "Are there enough rows per feature - after encoding - for a model to learn rather than memorise?", "sparsity-and-dimensionality", _r02_7),
-    _gate("02.8", 2, "Is there a recorded decision on whether to scale features, based on the model chosen?", "feature-scaling", _r02_8),
-    _gate("03.1", 3, "Does the train/test split respect time order and repeated entities, rather than splitting at random?", "data-splitting", _r03_1),
-    _gate("03.2", 3, "Will each split keep the target’s class balance, and was that verified after splitting?", "stratification", _r03_2),
-    _gate("03.3", 3, "Is every step that learns from data - imputer, encoder, scaler - fitted after the split, not before?", "pipeline-order", _r03_3),
-    _gate("03.4", 3, "Has every column been confirmed knowable at prediction time, with no post-outcome values?", "leakage", _r03_4),
-    _gate("03.5", 3, "Do the split and every window feature look only backwards in time?", "temporal-structure", _r03_5),
-    _gate("03.6", 3, "If rows repeat the same entity, does the split keep that entity on one side?", "group-structure", _r03_6),
-    _gate("03.7", 3, "Are the rows used to pick the model different from the rows used to report its score?", "nested-validation", _r03_7),
-    _gate("03.8", 3, "Is this sample large enough to detect a difference small enough to matter?", "sample-size-and-power", _r03_8),
-    _gate("03.9", 3, "Given how many statistics were screened, are the strongest results corrected for chance?", "multiple-comparisons", _r03_9),
-    _gate("03.10", 3, "Could someone else re-run this and get the same numbers - seed, library versions, data snapshot?", "reproducibility", _r03_10),
-    _gate("03.11", 3, "For each drift flag, was the split and the pipeline ruled out before blaming the data?", "dataset-drift", _r03_11),
-    _gate("03.12", 3, "Is each outlier explained as an error, a rare true event, a subgroup, or a sentinel code?", "outlier-screens", _r03_12),
-    _gate("04.1", 4, "Was the scoring metric written down before the first model was fitted?", "metric-selection", _r04_1),
-    _gate("04.2", 4, "Do we know what the dumbest predictor, and today’s existing process, would score?", "baselines", _r04_2),
-    _gate("04.3", 4, "Given the class balance, is the metric one that a majority-class guess cannot win?", "class-imbalance", _r04_3),
-    _gate("04.4", 4, "Does the cut-off come from the relative cost of a false alarm versus a miss, not from 0.5?", "thresholds-and-costs", _r04_4),
-    _gate("04.5", 4, "Does every number someone will act on carry an uncertainty range?", "uncertainty-intervals", _r04_5),
-    _gate("04.6", 4, "Will performance be reported per segment, not only as one overall figure?", "slice-evaluation", _r04_6),
-    _gate("04.7", 4, "If the output is used as a probability, has it been checked against observed rates?", "calibration", _r04_7),
-    _gate("05.1", 5, "Is the feature-importance method named, run on held-out rows, and reported with its variability?", "feature-importance-methods", _r05_1),
-    _gate("05.2", 5, "Are feature-effect curves drawn only across the range where rows actually exist?", "effect-shapes", _r05_2),
-    _gate("05.3", 5, "Do we know whether more data or better features is the lever, before spending on either?", "learning-curves-and-capacity", _r05_3),
-    _gate("05.4", 5, "Is every finding stated as an association, without implying that changing the feature changes the outcome?", "causal-caution", _r05_4),
-    _gate("05.5", 5, "Do the assumptions, chosen thresholds and monitoring owners exist as a written handoff?", "handoff-and-monitoring", _r05_5),
+    _gate("00.1", 0, "Who will act on the prediction, and when?", "problem-framing", _r00_1),
+    _gate("00.2", 0, "What does one row represent?", "unit-of-analysis", _r00_2),
+    _gate("00.3", 0, "Which records were left out before loading?", "population-and-sampling-frame", _r00_3),
+    _gate("00.4", 0, "What outcome should the model predict?", "target-definition", _r00_4),
+    _gate("00.5", 0, "Where did each column come from?", "provenance-and-lineage", _r00_5),
+    _gate("00.6", 0, "Which fields need special handling?", "sensitive-attributes", _r00_6),
+    _gate("01.1", 1, "Do the loaded column types match their meaning?", "dtypes-and-storage", _r01_1),
+    _gate("01.2", 1, "How will you handle blank values?", "missing-data", _r01_2),
+    _gate("01.3", 1, "Why might some values be missing?", "missingness-mechanisms", _r01_3),
+    _gate("01.4", 1, "Which repeated records are genuine copies?", "duplicate-records", _r01_4),
+    _gate("01.5", 1, "Which inputs rarely change?", "constant-and-near-constant", _r01_5),
+    _gate("01.6", 1, "How will the model handle many category names?", "high-cardinality", _r01_6),
+    _gate("01.7", 1, "Are numeric values in the expected units and range?", "measurement-units-and-ranges", _r01_7),
+    _gate("01.8", 1, "Do differently written labels mean the same thing?", "text-hygiene", _r01_8),
+    _gate("01.9", 1, "Did joining tables add or lose records unexpectedly?", "join-integrity", _r01_9),
+    _gate("01.10", 1, "Do related fields agree with each other?", "cross-field-consistency", _r01_10),
+    _gate("01.11", 1, "Were dates read in the right order and time zone?", "datetime-parsing", _r01_11),
+    _gate("01.12", 1, "How precise are the measurements?", "precision-and-heaping", _r01_12),
+    _gate("02.1", 2, "What does each numeric distribution look like?", "univariate-distributions", _r02_1),
+    _gate("02.2", 2, "Would a different scale help with uneven distributions?", "skew-and-transforms", _r02_2),
+    _gate("02.3", 2, "Which fields might repeat the same information?", "derived-and-redundant-columns", _r02_3),
+    _gate("02.4", 2, "Do related inputs make coefficients hard to read?", "variance-inflation", _r02_4),
+    _gate("02.5", 2, "Could the relationship bend or change direction?", "non-linearity-and-binning", _r02_5),
+    _gate("02.6", 2, "Does a relationship hold within important groups?", "confounding-and-subgroups", _r02_6),
+    _gate("02.7", 2, "How many usable rows and model inputs will you have?", "sparsity-and-dimensionality", _r02_7),
+    _gate("02.8", 2, "Does the model need its inputs on similar scales?", "feature-scaling", _r02_8),
+    _gate("03.1", 3, "Does the split match the way future cases arrive?", "data-splitting", _r03_1),
+    _gate("03.2", 3, "Are rare classes represented in the right partitions?", "stratification", _r03_2),
+    _gate("03.3", 3, "Which rows did the preparation steps learn from?", "pipeline-order", _r03_3),
+    _gate("03.4", 3, "Will every input be known when the prediction is made?", "leakage", _r03_4),
+    _gate("03.5", 3, "Do time windows use information available then?", "temporal-structure", _r03_5),
+    _gate("03.6", 3, "Are repeated observations kept together when needed?", "group-structure", _r03_6),
+    _gate("03.7", 3, "Are model selection and final scoring separate?", "nested-validation", _r03_7),
+    _gate("03.8", 3, "Can the data reveal a difference worth acting on?", "sample-size-and-power", _r03_8),
+    _gate("03.9", 3, "Did you account for looking at many patterns?", "multiple-comparisons", _r03_9),
+    _gate("03.10", 3, "Can someone repeat this check with the same inputs?", "reproducibility", _r03_10),
+    _gate("03.11", 3, "What changed between training and test data?", "dataset-drift", _r03_11),
+    _gate("03.12", 3, "What do the unusual records represent?", "outlier-screens", _r03_12),
+    _gate("04.1", 4, "Which score fits the decisions this model will support?", "metric-selection", _r04_1),
+    _gate("04.2", 4, "How well do a simple rule and the current process perform?", "baselines", _r04_2),
+    _gate("04.3", 4, "Can the model find the less common classes?", "class-imbalance", _r04_3),
+    _gate("04.4", 4, "How costly is a false alarm compared with a miss?", "thresholds-and-costs", _r04_4),
+    _gate("04.5", 4, "How uncertain are the numbers people will act on?", "uncertainty-intervals", _r04_5),
+    _gate("04.6", 4, "How does performance differ across relevant groups?", "slice-evaluation", _r04_6),
+    _gate("04.7", 4, "Do the stated chances match what happens?", "calibration", _r04_7),
+    _gate("05.1", 5, "Which inputs does the fitted model rely on?", "feature-importance-methods", _r05_1),
+    _gate("05.2", 5, "Where is there enough data to read a model’s effect curve?", "effect-shapes", _r05_2),
+    _gate("05.3", 5, "Would more data or a change in the model help?", "learning-curves-and-capacity", _r05_3),
+    _gate("05.4", 5, "Does the evidence support a claim about cause?", "causal-caution", _r05_4),
+    _gate("05.5", 5, "Who can run, check and maintain this work later?", "handoff-and-monitoring", _r05_5),
 )

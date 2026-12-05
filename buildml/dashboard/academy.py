@@ -44,6 +44,7 @@ from buildml.dashboard.academy_curriculum.nlp_representation_guides import (
     NLP_REPRESENTATION_LESSONS,
 )
 from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
+from buildml.dashboard.academy_curriculum.plain_explanations import PLAIN_EXPLANATIONS
 from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.rag_guides import RAG_LESSONS
@@ -261,6 +262,13 @@ def _build_curriculum_entry(
     prose = [*plain, *technical]
 
     session_line = _safe_call(lesson.session_evidence, ctx)
+    target_context = ctx.get("target")
+    if (
+        isinstance(target_context, dict)
+        and target_context.get("labeledRows") == 0
+        and (lesson.stage == 4 or lesson.slug in {"target-definition", "stratification"})
+    ):
+        session_line = f"“{target_context['name']}” is the target column. This report found no usable outcome values for scoring."
     calculation = _safe_call(lesson.calculation, ctx)
     example = _safe_call(lesson.example_code, ctx)
     decide = _safe_call(lesson.decide, ctx)
@@ -273,6 +281,7 @@ def _build_curriculum_entry(
         reviewed.quick_example if reviewed else QUICK_EXAMPLES.get(lesson.slug, ("", ""))
     )
     guide = reviewed.guide if reviewed else LESSON_GUIDES.get(lesson.slug)
+    plain_words = PLAIN_EXPLANATIONS.get(lesson.slug, ())
     equations = (reviewed.equations if reviewed else ()) or LESSON_EQUATIONS.get(lesson.slug, ())
     worked_equations = (
         reviewed.worked_equations if reviewed else WORKED_EQUATIONS.get(lesson.slug, ())
@@ -303,6 +312,7 @@ def _build_curriculum_entry(
         lesson.slug,
         lesson.title,
         *plain,
+        *plain_words,
         *technical,
         *why,
         session_line,
@@ -336,6 +346,7 @@ def _build_curriculum_entry(
         "concept_key": concept_key,
         "concept_link": concept_link,
         "sections": {
+            "plain_words": list(plain_words),
             "what_it_means": plain,
             "technical_depth": technical,
             "why_it_matters": why,
@@ -452,6 +463,8 @@ def build_academy_payload(report: dict[str, Any]) -> dict[str, Any]:
         "adaptivity": {
             "task": ctx.get("task"),
             "target": target.get("name") if target else None,
+            "target_observations": target.get("labeledRows") if target else None,
+            "target_scope_rows": (target.get("classScopeRows") or target.get("scopeRows")) if target else None,
             "rows": ctx.get("rows"),
             "columns": ctx.get("colCount"),
             "scope": scope_phrase(report),

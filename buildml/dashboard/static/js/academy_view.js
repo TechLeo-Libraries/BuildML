@@ -103,6 +103,7 @@ function renderEntryFull(item, stage) {
   const sections = item.sections || {};
   const distinct = distinctLessonText();
   const guide = sections.guide;
+  const plainWords = proseBlocks(sections.plain_words);
   const what = distinct(guide?.meaning || sections.what_it_means || item.prose || [item.summary]);
   const calc = sections.calculation || {};
   const worked = sections.worked_example || {};
@@ -150,6 +151,8 @@ function renderEntryFull(item, stage) {
           }
           <button type="button" class="btn btn-ghost om-mono" data-academy-collapse="${escapeHtml(item.key)}" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-left:auto">Collapse</button>
         </div>
+
+        ${plainWords ? `<div class="academy-kicker-block">${section("In plain words", plainWords, { key: "plain" })}</div>` : ""}
 
         <div class="academy-kicker-block">
           <span class="om-kick">What it means</span>
@@ -333,9 +336,14 @@ export async function renderAcademy(deps) {
   const modeBtn = (key, label, on) =>
     `<button type="button" class="btn ${on ? "btn-primary" : "btn-secondary"}" data-academy-mode="${escapeHtml(key)}" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(label)}</button>`;
 
+  const scope = adapt.scope || [adapt.rows, " rows and ", adapt.columns ?? "?", " columns"].join("");
+  const targetText = adapt.target
+    ? adapt.target_observations === 0
+      ? " The target “" + adapt.target + "” has no usable values in the checked rows."
+      : " The target is “" + adapt.target + "”."
+    : " This report has no prediction target.";
   const adaptLine = adapt.rows
-    ? `Detailed analysis used ${adapt.scope || `${adapt.rows} rows and ${adapt.columns ?? "?"} columns`}.` +
-      (adapt.target ? ` The target is “${adapt.target}”.` : "")
+    ? "Detailed analysis used " + scope + "." + targetText + " Findings link to relevant lessons."
     : data.curriculum_note || "";
 
   const readinessN = data.readiness_count ?? "—";

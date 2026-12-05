@@ -16,7 +16,7 @@ from buildml.dashboard.gates import build_gates_payload
 from buildml.dashboard.offline import export_studio_html
 from buildml.dashboard.serialize import flagged_column_names, json_safe
 from buildml.dashboard.sheet import build_cockpit_sheet
-from buildml.dashboard.state import get_state
+from buildml.dashboard.state import DashboardState, get_state
 from buildml.dashboard.teaching import build_teaching_studios
 from buildml.explain.concepts import CONCEPT_NOTES, get_concept
 
@@ -37,16 +37,18 @@ except ImportError:  # pragma: no cover - exercised when dashboard extra missing
     Jinja2Templates = None  # type: ignore[assignment]
 
 
-def create_app() -> Any:
-    """Build the ASGI app, wiring routes to whatever report is installed.
-
-    A factory rather than a module-level app, because routes read from
-    process-local state that has to be installed first. Building the app at
-    import time would create routes with nothing behind them.
+def create_app(dashboard_state: DashboardState | None = None) -> Any:
+    """Build the ASGI app for one EDA report.
 
     The app serves the studio page, JSON endpoints for boards and chart
     catalogues, the teaching content, and the CSV, PDF, and offline-HTML export
     routes. Static assets and the vendored Plotly are mounted from the package.
+
+    Parameters
+    ----------
+    dashboard_state:
+        The report bound to this app. When omitted, routes use the report
+        installed with set_state.
 
     Returns
     -------
@@ -62,16 +64,9 @@ def create_app() -> Any:
 
     Notes
     -----
-    **The state must be installed first.** Every route calls
-    :func:`~buildml.dashboard.state.get_state`, which raises without it. Use
-    :func:`~buildml.dashboard.launch.launch_eda_app`, which does this in the
-    right order.
-
     **No authentication, and the API docs are disabled.** This is meant for
     ``127.0.0.1`` and nothing else; anyone who can reach the port can read the
     whole report.
-
-    **One report per process.** The state is a single global slot.
 
     See Also
     --------
@@ -83,6 +78,17 @@ def create_app() -> Any:
     root = Path(__file__).resolve().parent
     templates = Jinja2Templates(directory=str(root / "templates"))
     app = FastAPI(title="BuildML EDA App", docs_url=None, redoc_url=None)
+    app.state.dashboard = dashboard_state
+    uses_installed_report = dashboard_state is None
+
+    def current_report() -> DashboardState:
+        if uses_installed_report:
+            return get_state()
+        active = app.state.dashboard
+        if active is None:
+            raise RuntimeError("EDA dashboard state is not initialized.")
+        return active
+
     app.mount("/static", StaticFiles(directory=str(root / "static")), name="static")
     plotly_dir = _plotly_static_dir()
     if plotly_dir is not None:
@@ -90,7 +96,7 @@ def create_app() -> Any:
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request) -> Any:
-        state = get_state()
+        state = current_report()
         context = {
             "request": request,
             "title": state.title,
@@ -103,12 +109,12 @@ def create_app() -> Any:
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         return {"ok": True, "title": state.title, "product": "buildml-eda-studio"}
 
     @app.get("/api/meta")
     def meta() -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         overview = state.report_dict.get("overview") or {}
         adapt = build_adapt_context(state.report_dict)
         return json_safe(
@@ -144,7 +150,7 @@ def create_app() -> Any:
 
     @app.get("/api/cockpit")
     def cockpit() -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         report = state.report_dict
         findings = report.get("findings") or []
         severity_counts: dict[str, int] = {}
@@ -179,7 +185,7 @@ def create_app() -> Any:
     @app.get("/api/gates")
     def gates() -> dict[str, Any]:
         """Readiness gates derived from the report. No human-decision write path."""
-        state = get_state()
+        state = current_report()
         payload = build_gates_payload(state.report_dict)
         return json_safe(payload)
 
@@ -187,7 +193,7 @@ def create_app() -> Any:
     def domain_board(domain_key: str) -> dict[str, Any]:
         if domain_key == "academy":
             academy = DOMAIN_BY_KEY["academy"]
-            state = get_state()
+            state = current_report()
             academy_payload = build_academy_payload(state.report_dict)
             return json_safe(
                 {
@@ -216,7 +222,7 @@ def create_app() -> Any:
             )
         if domain_key == "gates":
             gates_domain = DOMAIN_BY_KEY["gates"]
-            state = get_state()
+            state = current_report()
             payload = build_gates_payload(state.report_dict)
             return json_safe(
                 {
@@ -235,7 +241,7 @@ def create_app() -> Any:
         domain = DOMAIN_BY_KEY.get(domain_key)
         if domain is None:
             raise HTTPException(status_code=404, detail=f"Unknown domain: {domain_key}")
-        state = get_state()
+        state = current_report()
         report = state.report_dict
         studios = build_teaching_studios(report)
         return json_safe(
@@ -261,13 +267,13 @@ def create_app() -> Any:
 
     @app.get("/api/charts")
     def charts(theme: str = Query(default="light")) -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         resolved = "dark" if str(theme).lower() == "dark" else "light"
         return build_chart_catalog(state.report_dict, theme=resolved)
 
     @app.get("/api/charts/{chart_id}")
     def chart(chart_id: str, theme: str = Query(default="light")) -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         resolved = "dark" if str(theme).lower() == "dark" else "light"
         catalog = build_chart_catalog(state.report_dict, theme=resolved)
         if chart_id not in catalog:
@@ -308,7 +314,7 @@ def create_app() -> Any:
                     "summary": related_note.summary,
                 }
             )
-        state = get_state()
+        state = current_report()
         studios = build_teaching_studios(state.report_dict)
         linked_domains = [
             key for key, studio in studios.items() if concept_key in (studio.get("concepts") or [])
@@ -322,7 +328,7 @@ def create_app() -> Any:
 
     @app.get("/api/search")
     def search(q: str = Query(min_length=1)) -> dict[str, Any]:
-        state = get_state()
+        state = current_report()
         needle = q.strip().lower()
         findings = [
             item
@@ -352,7 +358,7 @@ def create_app() -> Any:
 
     @app.get("/api/export/csv/{section}")
     def csv_export(section: str) -> Response:
-        state = get_state()
+        state = current_report()
         try:
             filename, content = export_csv(state.report_dict, section)
         except KeyError as exc:
@@ -365,7 +371,7 @@ def create_app() -> Any:
 
     @app.get("/api/export/pdf")
     def pdf_export(view: str = Query(default="briefing")) -> Response:
-        state = get_state()
+        state = current_report()
         payload = export_pdf(state.report_dict, view=view, title=state.title)
         filename = f"buildml_eda_{view}.pdf"
         return Response(
@@ -379,7 +385,7 @@ def create_app() -> Any:
         """Download an offline Industry App snapshot (same SPA surface)."""
         import tempfile
 
-        state = get_state()
+        state = current_report()
         with tempfile.TemporaryDirectory(prefix="buildml-studio-") as tmp:
             path = Path(tmp) / "buildml_eda_studio.html"
             export_studio_html(
@@ -399,7 +405,7 @@ def create_app() -> Any:
 
     @app.get("/api/report")
     def raw_report() -> JSONResponse:
-        state = get_state()
+        state = current_report()
         # Exclude non-serializable figure objects; metadata only.
         return JSONResponse(state.report_dict)
 
