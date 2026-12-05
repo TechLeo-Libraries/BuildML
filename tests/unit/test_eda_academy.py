@@ -632,3 +632,29 @@ def test_ensemble_and_probabilistic_lessons_use_their_worked_cases(capsys) -> No
     }
     assert expected.keys() == ENSEMBLE_LESSONS.keys() | PROBABILISTIC_LESSONS.keys()
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_forecast_and_timeseries_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSONS
+    from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
+    from buildml.dashboard.academy_curriculum.timeseries_guides import TIMESERIES_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "forecast-temporal-leakage": ("Eligible: ['Tuesday final', 'Wednesday preliminary', 'Thursday schedule']",),
+        "forecast-lag-features": ("Wed [14, 10, 12]", "Thu [12, 14, 17]"),
+        "forecast-horizon-generate": ("['2024-01-05', '2024-01-06'] [13, 13]", "['2024-01-07', '2024-01-08'] [21, 21]"),
+        "forecast-eval-protocols": ("Fixed: 6.33", "Rolling: 4.00"),
+        "forecast-metric-limits": ("MAE: 1.33", "MAPE on 2 nonzero actuals: 55%"),
+        "forecast-classical-ets-arima": ("Seasonal naive: 1.33", "ETS: 1.00", "ARIMA: 1.67"),
+        "forecast-univariate-vs-exog": ("Friday approved: 115", "Saturday runs: 115", "Saturday cancelled: 100"),
+        "forecast-bundle-boundary": ("Same predictions: True", "Same origin: True", "Daily calendar: ['2024-01-17', '2024-01-18']"),
+        "ts-decomposition": ("Saturday: remainder 2", "Tuesday: remainder 10"),
+        "ts-stationarity-diagnostics": ("Level: unit root rejected False, stationarity rejected True", "First difference: unit root rejected True, stationarity rejected True"),
+        "ts-changepoint-detection": ("One segment: 154", "Penalized split: 54"),
+        "ts-analysis-before-forecast": ("Trailing at Wednesday: 22.0", "Centred at Wednesday: 28.7"),
+    }
+    assert expected.keys() == FORECAST_LESSONS.keys() | FORECAST_MODEL_LESSONS.keys() | TIMESERIES_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

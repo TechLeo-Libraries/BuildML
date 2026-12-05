@@ -90,8 +90,7 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "stationary: and many classical models assume you handled that first."
             ),
             formal_idea=(
-                "ADF H0: unit root; reject → evidence against unit root. "
-                "KPSS H0: stationarity; reject → evidence against stationarity."
+                "ADF starts from a unit-root null. KPSS starts from level or trend stationarity, depending on its configuration. Interpret each test against its own null."
             ),
             why_it_matters=(
                 "Misreading stationarity leads to wrong differencing and optimistic scores.",

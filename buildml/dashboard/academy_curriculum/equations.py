@@ -773,6 +773,87 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "ts-decomposition": {
+        "text": "In an additive decomposition, subtract the trend and seasonal components from the observation to obtain the remainder.",
+        "equations": (
+            equation(
+                "Additive decomposition",
+                "The observed value at time t equals its trend plus its seasonal component plus its remainder.",
+                sub("y", "t"),
+                "=",
+                sub("T", "t"),
+                "+",
+                sub("S", "t"),
+                "+",
+                sub("R", "t"),
+            ),
+        ),
+    },
+    "ts-changepoint-detection": {
+        "text": "An illustrative segmentation objective sums the fit costs within segments and adds a penalty for each detected break. The penalty approach depends on the selected algorithm.",
+        "equations": (
+            equation(
+                "Penalized segmentation objective",
+                "Sum the segment costs and add beta times k for the k breaks.",
+                sub("∑", "i"),
+                "C",
+                parens(sub(word("segment"), "i")),
+                "+",
+                "β",
+                "⋅",
+                "k",
+            ),
+        ),
+    },
+    "forecast-temporal-leakage": {
+        "text": "A past-dated observation may be released later. Check that its availability time is within the information present at issuance.",
+        "equations": (
+            equation(
+                "Availability at forecast origin",
+                "The release time must be at or before the forecast origin.",
+                sub("t", word("release")),
+                "≤",
+                sub("t", word("origin")),
+            ),
+        ),
+    },
+    "forecast-lag-features": {
+        "text": "Form the feature at each target date from its previous observations. This assumes a regular sampling grid and keeps each series separate.",
+        "equations": (
+            equation(
+                "Lagged feature",
+                "For lag k at time t, use the observed value at time t minus k.",
+                sub("x", row("t", ",", "k")),
+                "=",
+                sub("y", row("t", "−", "k")),
+            ),
+        ),
+    },
+    "forecast-univariate-vs-exog": {
+        "text": "This schematic forecast depends on history available through the origin and a future covariate either supplied as known or specified as a scenario.",
+        "equations": (
+            equation(
+                "Forecast conditional on future input",
+                "The predicted target at t plus h depends on the available target history and on the supplied future covariate.",
+                sub(hat("y"), row("t", "+", "h")),
+                "=",
+                "f",
+                parens(sub(word("history"), "t"), ",", sub("x", row("t", "+", "h"))),
+            ),
+        ),
+    },
+    "forecast-horizon-generate": {
+        "text": "The first prediction is the first step after the specified origin. Attach dates using the operating calendar when the result contains horizon steps only.",
+        "equations": (
+            equation(
+                "Two successive forecast steps",
+                "The first predicted value is indexed by t plus one, and the second by t plus two.",
+                sub(hat("y"), row("t", "+", "1")),
+                ",",
+                sub(hat("y"), row("t", "+", "2")),
+            ),
+        ),
+    },
     "forecast-metric-limits": {
         "text": "MAE and RMSE use the units of the outcome. RMSE gives larger misses more influence. A percentage error uses the observed value as its denominator, so values near zero can dominate. If you exclude near-zero observations, report the rule and the number of excluded points.",
         "equations": (

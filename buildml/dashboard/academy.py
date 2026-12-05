@@ -24,6 +24,8 @@ from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_M
 from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
 from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
+from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSONS
+from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
@@ -36,6 +38,7 @@ from buildml.dashboard.academy_curriculum.readiness_cases import (
     READINESS_CASES,
 )
 from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
+from buildml.dashboard.academy_curriculum.timeseries_guides import TIMESERIES_LESSONS
 from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
 from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
 from buildml.dashboard.adapt import scope_phrase
@@ -58,6 +61,9 @@ REVIEWED_LESSONS = {
     **ENSEMBLE_LESSONS,
     **PROBABILISTIC_LESSONS,
     **INTERPRETATION_LESSONS,
+    **FORECAST_LESSONS,
+    **FORECAST_MODEL_LESSONS,
+    **TIMESERIES_LESSONS,
 }
 
 

@@ -310,7 +310,7 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "business value alone."
             ),
             intuition=(
-                "MAPE blows up when actuals are near zero: like dividing by a whisper."
+                "Dividing by a small observed value can make even a small miss look large in percentage terms."
             ),
             formal_idea=(
                 "MAE = mean(|ŷ−y|), RMSE = sqrt(mean((ŷ−y)^2)), "
@@ -351,11 +351,11 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "persists workflow state without embedding the forecaster."
             ),
             intuition=(
-                "The recipe card is not the kitchen, and the kitchen is not the recipe card."
+                "Load the fitted forecasting plan and restore the appropriate data history for the requested origin."
             ),
             formal_idea=(
-                "Bundle format tag buildml.forecast_bundle.v1 ⇒ meta.json + "
-                "forecast_plan.joblib. Checkpoint load does not restore ForecastPlan."
+                "A forecast bundle with format buildml.forecast_bundle.v1 includes meta.json "
+                "and forecast_plan.joblib. Restore the ForecastPlan from that bundle."
             ),
             why_it_matters=(
                 "Operators otherwise expect checkpoint_load to restore forecasts.",
