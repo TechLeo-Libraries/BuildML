@@ -37,12 +37,15 @@ from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
 from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.rag_guides import RAG_LESSONS
+from buildml.dashboard.academy_curriculum.ranker_workflow_guides import RANKER_WORKFLOW_LESSONS
+from buildml.dashboard.academy_curriculum.ranking_guides import RANKING_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
     EXAMPLE_ADAPTATIONS,
     EXAMPLE_EXTRAS,
     QUICK_EXAMPLES,
     READINESS_CASES,
 )
+from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_LESSONS
 from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
 from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
 from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
@@ -78,6 +81,9 @@ REVIEWED_LESSONS = {
     **ONLINE_LESSONS,
     **MULTITASK_LESSONS,
     **RAG_LESSONS,
+    **RECOMMENDER_LESSONS,
+    **RANKING_LESSONS,
+    **RANKER_WORKFLOW_LESSONS,
     **CBR_LESSONS,
     **AI_BOUNDARY_LESSONS,
 }

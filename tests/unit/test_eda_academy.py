@@ -732,3 +732,29 @@ def test_ai_and_retrieval_lessons_use_their_worked_cases(capsys) -> None:
     assert expected.keys() == AI_BOUNDARY_LESSONS.keys() | CBR_LESSONS.keys() | RAG_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_ranking_and_recommender_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.ranker_workflow_guides import RANKER_WORKFLOW_LESSONS
+    from buildml.dashboard.academy_curriculum.ranking_guides import RANKING_LESSONS
+    from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "ltr-tabular-ranking": ("Row split overlap: ['checklist', 'stock']", "Group split overlap: []"),
+        "ltr-pointwise": ("A: MSE 0.2601, top grade 2", "B: MSE 1.0000, top grade 3"),
+        "ltr-pairwise": ("A over B: [3, 1]", "A over C: [1, 2]"),
+        "ltr-industry-rankers": ("First group size 3: all groups pure True", "First group size 2: all groups pure False"),
+        "ltr-ranking-metrics": ("Displayed: nDCG 0.710, reciprocal rank 1.000", "Ideal: nDCG 1.000, reciprocal rank 1.000"),
+        "ltr-bundle-boundary": ("Held-out queries: 2", "Same lists: True", "Same scores: True"),
+        "recommender-collaborative-filtering": ("Similarity: 0.50",),
+        "recommender-content-based": ("Content profile: [0.75, 0.25]",),
+        "recommender-cold-start": ("Warm scoring: ['Ada']", "Excluded interactions: 2"),
+        "recommender-ranking-metrics": ("First: precision 0.667, recall 0.667, AP 0.389", "Second: precision 0.667, recall 0.667, AP 0.556"),
+        "recommender-industry-backends": ("Known positive events: 3", "Unobserved pairs: [('U1', 'C'), ('U2', 'A'), ('U2', 'C')]"),
+        "recommender-bundle-boundary": ("Exclude seen: ['B', 'C']", "Allow seen: ['A', 'B']"),
+    }
+    assert expected.keys() == RANKER_WORKFLOW_LESSONS.keys() | RANKING_LESSONS.keys() | RECOMMENDER_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

@@ -785,6 +785,38 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "ltr-ranking-metrics": {
+        "text": "Graded nDCG discounts each item's gain by position and divides the result by the gain of the best possible order at the same cutoff.",
+        "equations": (
+            equation(
+                "Grade gain at rank j",
+                "Two raised to the relevance grade minus one, divided by log base two of rank plus one.",
+                fraction(
+                    row(sup("2", sub(word("grade"), "j")), "−", "1"),
+                    row(sub(word("log"), "2"), parens("j", "+", "1")),
+                ),
+            ),
+        ),
+    },
+    "recommender-ranking-metrics": {
+        "text": "Precision uses the requested cutoff as its denominator. Recall divides by the number of known relevant items.",
+        "equations": (
+            equation(
+                "Precision at k",
+                "Divide the number of relevant recommended items by the requested list length k.",
+                sub(word("Precision"), "k"),
+                "=",
+                fraction(word("relevant recommendations"), "k"),
+            ),
+            equation(
+                "Recall at k",
+                "Divide the relevant recommendations by the total number of eligible relevant items.",
+                sub(word("Recall"), "k"),
+                "=",
+                fraction(word("relevant recommendations"), word("eligible relevant items")),
+            ),
+        ),
+    },
     "rag-retrieval-metrics": {
         "text": "Choose a ranking cutoff and relevance unit. For document labels, repeated chunks from one document supply at most one match.",
         "equations": (

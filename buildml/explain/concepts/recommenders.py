@@ -166,7 +166,7 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
                 "You cannot honestly score an item the model has never seen as "
                 "a collaborative candidate without an external side model."
             ),
-            formal_idea="Candidates ⊆ I_train; cold users → popularity or ∅.",
+            formal_idea="Recommendations draw from the training catalog. A configured popularity fallback can serve new users. The standard warm-user evaluation reports its own separate population.",
             why_it_matters=("Prevents silent leakage of holdout-only catalog ids.",),
             how_buildml_uses=("cold_start='popularity'|'skip' on session.recommender.fit.",),
             interpretation_rules=(
@@ -202,8 +202,7 @@ RECOMMENDER_NOTES: dict[str, ConceptNote] = {
                 "hybrid user/item features plus interactions."
             ),
             intuition=(
-                "Implicit feedback (clicks, views) needs sparse matrix factorization "
-                "engines; side features help cold catalog items via hybrid models."
+                "Sparse feedback can be modelled from observed events. Hybrid models can add information about items in the supported catalog using side features."
             ),
             formal_idea=(
                 "backend='implicit' → ALS/BPR on CSR user×item; "

@@ -169,16 +169,16 @@ RANKING_NOTES: dict[str, ConceptNote] = {
                 "and cutoff that match your application."
             ),
             intuition=(
-                "When gradient-boosted rankers are installed, they become the "
-                "default LTR backend because they target nDCG-style quality."
+                "A grouped ranking objective learns which candidates should appear "
+                "earlier within the same query. Compare fitted methods using held-out query groups."
             ),
             formal_idea=(
-                "Train on contiguous query groups with listwise rank objectives; "
-                "score(x) from booster leaf ensemble."
+                "Group training examples by query before fitting. "
+                "The selected backend defines the relevance and ordering objective."
             ),
             why_it_matters=(
                 "Stronger tabular LTR baseline than Ridge for many judgment tables.",
-                "Still requires honest query-group splits: not a search product.",
+                "Evaluate with complete held-out query groups and the same candidate generation policy.",
             ),
             how_buildml_uses=(
                 "session.ranking.fit(backend='industry', method='lambdarank_lgbm'|...); "
