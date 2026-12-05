@@ -30,6 +30,8 @@ from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_
 from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
 from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
 from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
+from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
+from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
 from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
 from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
 from buildml.dashboard.academy_curriculum.readiness_cases import (
@@ -70,6 +72,8 @@ REVIEWED_LESSONS = {
     **SEMI_SUPERVISED_LESSONS,
     **SELF_SUPERVISED_LESSONS,
     **ACTIVE_LEARNING_LESSONS,
+    **ONLINE_LESSONS,
+    **MULTITASK_LESSONS,
 }
 
 

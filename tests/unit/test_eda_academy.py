@@ -685,3 +685,26 @@ def test_partial_label_and_representation_lessons_use_their_worked_cases(capsys)
     assert expected.keys() == ACTIVE_LEARNING_LESSONS.keys() | SELF_SUPERVISED_LESSONS.keys() | SEMI_SUPERVISED_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_online_and_multitask_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
+    from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "online-partial-fit": ("Seen: 70", "Unseen: 50", "Next position: 70"),
+        "online-class-discovery": ("Known classes: ['clear', 'fault']", "Second update accepted"),
+        "online-drift-disclose": ("Usage: shift 60%, flag True", "Temperature: shift 20%, flag False"),
+        "online-river-streaming": ("Error stream: [0, 1, 0]", "Error count: 1"),
+        "online-torch-continual": ("Plain update: 18 points lost", "Replay: 6 points lost"),
+        "online-bundle-boundary": ("Seen before save: 24", "Seen after resuming: 32", "Resumed positions: [24, 25, 26, 27, 28, 29, 30, 31]"),
+        "multitask-multi-output": ("Delay MAE change: -0.2 days", "Cost MAE change: +10 pounds"),
+        "multitask-chain": ("At inference: 0.30", "With the recorded label: 0.70"),
+        "multitask-target-roles": ("feature ['age', 'temperature']", "target ['alarms_7d', 'alarms_30d']"),
+        "multitask-bundle-boundary": ("Target names: ['contact', 'replace']", "Same named predictions: True"),
+    }
+    assert expected.keys() == MULTITASK_LESSONS.keys() | ONLINE_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)

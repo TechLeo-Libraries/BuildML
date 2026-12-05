@@ -100,15 +100,15 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
         _note(
             key="online-drift-disclose",
             title="Optional chunk drift disclosure",
-            summary="Lightweight mean-shift notes vs the init chunk; not a full drift product.",
+            summary="Compare each incoming training chunk's feature means with those from initialization.",
             definition=(
                 "When drift_disclose=True, each update compares chunk feature "
                 "means to the init-chunk means and flags large relative shifts. "
                 "Richer train/test drift screens remain on Session.eda()."
             ),
             intuition=(
-                "A sticky note that the new page looks unusually bright: not a "
-                "full laboratory assay of distribution shift."
+                "A change in a feature mean can point to a new population or measurement process. "
+                "Compare the affected feature, units and observed cases to understand it."
             ),
             formal_idea=(
                 "flag if |μ_chunk − μ_init| / max(|μ_init|, ε) ≥ 0.5 for a feature."
@@ -138,21 +138,21 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
         _note(
             key="online-river-streaming",
             title="River streaming backend (buildml[online-industry])",
-            summary="Incremental River estimators with ADWIN/Page-Hinkley drift on prediction error: not a Kafka product.",
+            summary="River estimators update one row at a time and can monitor prediction errors from the update sequence.",
             definition=(
                 "The industry online backend wraps River classifiers/regressors with "
                 "partial_fit-style updates on train chunks and optional ADWIN or "
-                "Page-Hinkley drift detectors on holdout prediction error."
+                "Page-Hinkley drift detectors on errors from predictions made before each training update."
             ),
             intuition=(
-                "A lightweight stream processor inside your notebook: each chunk updates "
-                "the model once, and drift notes fire when recent errors diverge."
+                "For each incoming training row, predict with the learner's current state. "
+                "Compare the prediction with its label, then learn from the row."
             ),
             formal_idea=(
-                "θ ← River.partial_fit(X_chunk, y_chunk); drift ← ADWIN(error_stream)."
+                "The detector reads the ordered errors from predictions made before updating the learner on each labelled training row."
             ),
             why_it_matters=(
-                "Sklearn partial_fit alone misses streaming-specific drift tooling.",
+                "An error-based detector can flag a change during updates. Frozen holdout assessment still gives separate evidence about future predictions.",
                 "Catalog defaults to River when installed: read backend on the plan.",
             ),
             how_buildml_uses=(
@@ -185,12 +185,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
                 "train chunks. Regression is not supported on this path."
             ),
             intuition=(
-                "Replay keeps a scrapbook of past examples so new chunks do not erase "
-                "old patterns; EWC penalizes moving weights that mattered before."
+                "Both methods learn from a bounded buffer. The EWC variant also limits moves away "
+                "from previously estimated important parameter values."
             ),
             formal_idea=(
-                "Replay: L = CE(f_θ(X_new), y_new) + CE(f_θ(X_mem), y_mem). "
-                "EWC: L += λ Σ F_i (θ_i - θ*_i)²."
+                "Replay uses cross-entropy on mini-batches from the current buffer. "
+                "EWC adds a squared displacement penalty weighted by parameter importance and a global strength."
             ),
             why_it_matters=(
                 "Neural continual learning differs from sklearn partial_fit semantics.",
@@ -223,12 +223,12 @@ ONLINE_NOTES: dict[str, ConceptNote] = {
                 "OnlinePlan weights."
             ),
             intuition=(
-                "Saving the binder resume is not the same as saving the running "
-                "incremental model and its update diary."
+                "Save the incremental estimator and update positions "
+                "alongside the matching data snapshot."
             ),
             formal_idea=(
-                "Artifacts are complementary: checkpoint_load ↛ online learner; "
-                "session.online.load_bundle ↛ dataset rows."
+                "The Session checkpoint can restore the original data. "
+                "The online bundle restores the estimator and the progress through that data."
             ),
             why_it_matters=("The update history shows which batches the restored learner has already seen. Check it before applying the next batch.",),
             how_buildml_uses=("session.online.save_bundle / session.online.load_bundle.",),

@@ -12,7 +12,7 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
         _note(
             key="multitask-multi-output",
             title="Multi-output / multi-task on shared features",
-            summary="Sklearn MultiOutput/Chain, industry GBDT multi-target, or torch shared-trunk multi-head: not a deep MTL research platform.",
+            summary="Predict multiple named targets using independent models, a chain or a shared neural representation.",
             definition=(
                 "Multi-task learning in BuildML fits multiple targets that share "
                 "the same feature matrix. Backends: sklearn MultiOutput/Chain "
@@ -22,9 +22,7 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Session.fit remains single-target."
             ),
             intuition=(
-                "One practice binder with several answer columns graded by "
-                "related but separate rubrics: not a research lab inventing "
-                "new shared neural heads."
+                "Several targets can depend on the same inputs. Compare the error and units for each output before choosing the fitting design."
             ),
             formal_idea=(
                 "Ŷ = f_θ(X) with Y ∈ R^{n×T} (or label codes); θ from "
@@ -42,10 +40,10 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Read n_tasks, target_columns, method, task, and disclosures.",
                 "session.multitask.evaluate reports per_task_metrics plus unweighted means.",
             ),
-            assumptions=("At least two same-type targets; numeric non-null features.",),
+            assumptions=("Use at least two targets and finite prepared features. Match target types to the selected backend and method.",),
             failure_modes=(
                 "Passing a single target and expecting classical fit semantics.",
-                "Mixing continuous regression with categorical classification targets.",
+                "Mixing target types with a backend that requires all outputs to share a task type.",
             ),
             anti_patterns=(
                 "Claiming deep multi-head MTL from sklearn MultiOutput wrappers.",

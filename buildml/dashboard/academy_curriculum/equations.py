@@ -1061,6 +1061,32 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "online-torch-continual": {
+        "text": "Elastic weight consolidation adds a penalty for moving away from the earlier parameter anchor. Parameter importance determines how much each movement contributes.",
+        "equations": (
+            equation(
+                "Elastic weight consolidation penalty",
+                "Lambda times the sum of importance weights times squared changes from the anchored values.",
+                "λ",
+                sub("∑", "i"),
+                sub("F", "i"),
+                sup(parens(sub("θ", "i"), "−", sub(sup("θ", "∗"), "i")), "2"),
+            ),
+        ),
+    },
+    "multitask-chain": {
+        "text": "The first estimator scores the original features. Later estimators can receive earlier predictions as additional inputs.",
+        "equations": (
+            equation(
+                "Second prediction in a chain",
+                "The second prediction uses the features and the first predicted target.",
+                sub(hat("y"), "2"),
+                "=",
+                sub("f", "2"),
+                parens("X", ",", sub(hat("y"), "1")),
+            ),
+        ),
+    },
     "online-drift-disclose": {
         "text": "Compare each incoming chunk's feature mean with the initial reference. Use a small positive floor in the denominator for near-zero reference means. Inspect the feature and its context after a flag, because the comparison only measures a change in the mean.",
         "equations": (
