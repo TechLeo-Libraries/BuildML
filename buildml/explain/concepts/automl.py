@@ -129,15 +129,14 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "validation partition. Session test stays untouched during search."
             ),
             intuition=(
-                "Practice exams (CV/validation) pick the student; the final exam (test) "
-                "is taken once after the choice is frozen."
+                "The development score chooses a candidate. Independent assessment estimates performance after that choice."
             ),
             formal_idea=(
                 "θ* = argmax_θ S_select(θ); report S_outer or S_test(θ*) only after selection."
             ),
             why_it_matters=(
                 "Using test for AutoML ranking is selection leakage.",
-                "Train-CV ranks alone are optimistic relative to nested/outer estimates.",
+                "The best train-CV score can be optimistic because it was used to select the winner. A nested or independent assessment gives different evidence.",
             ),
             how_buildml_uses=(
                 "session.automl.run(selection=...).",
@@ -181,7 +180,7 @@ AUTOML_NOTES: dict[str, ConceptNote] = {
                 "Session-global plans + estimator."
             ),
             intuition=(
-                "The search report card and the resume snapshot are different artifacts."
+                "Keep the fitted winner with its feature contract when handing off predictions. Preserve the data and partitions separately to reproduce the search."
             ),
             formal_idea=(
                 "automl_bundle = (AutoMLPlan, FitResult?); checkpoint ⊄ automl_bundle."

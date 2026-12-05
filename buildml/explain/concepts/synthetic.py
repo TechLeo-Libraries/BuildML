@@ -188,8 +188,7 @@ SYNTHETIC_NOTES: dict[str, ConceptNote] = {
             key="synthetic-privacy-limits",
             title="Privacy limits of synthetic data",
             summary=(
-                "BuildML synthesizers are not a differential-privacy product; "
-                "bootstrap can near-duplicate train rows."
+                "Synthetic outputs can repeat or closely resemble training records. Assess privacy separately from fidelity and utility."
             ),
             definition=(
                 "Utility synthesizers approximate p(x) or p(x,y). They do not "
@@ -197,10 +196,9 @@ SYNTHETIC_NOTES: dict[str, ConceptNote] = {
                 "is implemented end-to-end."
             ),
             intuition=(
-                "Resampled rows are almost the originals; copulas and SMOTE "
-                "can still memorize structure."
+                "An unsmoothed bootstrap can copy rows. Other methods can still retain distinctive patterns learned from the fitted population."
             ),
-            formal_idea=("Utility ≠ anonymity; DP needs calibrated noise + accounting."),
+            formal_idea="A useful sample is not evidence of anonymity. A formal differential privacy claim needs an explicit mechanism and privacy accounting for the full workflow.",
             why_it_matters=(
                 "Shipping 'synthetic' data as a privacy control without DP is unsafe.",
             ),

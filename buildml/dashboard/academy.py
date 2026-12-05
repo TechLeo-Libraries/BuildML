@@ -23,6 +23,7 @@ from buildml.dashboard.academy_curriculum.active_learning_guides import ACTIVE_L
 from buildml.dashboard.academy_curriculum.ai_boundary_guides import AI_BOUNDARY_LESSONS
 from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
 from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
+from buildml.dashboard.academy_curriculum.automl_guides import AUTOML_LESSONS
 from buildml.dashboard.academy_curriculum.cbr_guides import CBR_LESSONS
 from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
 from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
@@ -51,6 +52,7 @@ from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_
 from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
 from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
 from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
+from buildml.dashboard.academy_curriculum.synthetic_guides import SYNTHETIC_LESSONS
 from buildml.dashboard.academy_curriculum.timeseries_guides import TIMESERIES_LESSONS
 from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
 from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
@@ -87,6 +89,8 @@ REVIEWED_LESSONS = {
     **RANKING_LESSONS,
     **KNOWLEDGE_GRAPH_LESSONS,
     **GRAPH_LESSONS,
+    **SYNTHETIC_LESSONS,
+    **AUTOML_LESSONS,
     **RANKER_WORKFLOW_LESSONS,
     **CBR_LESSONS,
     **AI_BOUNDARY_LESSONS,

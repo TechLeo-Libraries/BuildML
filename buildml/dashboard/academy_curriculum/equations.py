@@ -785,6 +785,34 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
             ),
         ),
     },
+    "synthetic-merge-provenance": {
+        "text": "Track where each input row came from. If you append accepted generated records to training, the augmented size is the sum of the original and appended training counts.",
+        "equations": (
+            equation(
+                "Augmented training count",
+                "Add the real training row count and the number of accepted synthetic rows.",
+                sub("n", word("augmented")),
+                "=",
+                sub("n", word("real train")),
+                "+",
+                sub("n", word("accepted synthetic")),
+            ),
+        ),
+    },
+    "automl-selection-honesty": {
+        "text": "Nested evaluation averages the results from each outer assessment. The candidate in each outer fold was selected using only that fold's inner fit and selection data.",
+        "equations": (
+            equation(
+                "Mean outer assessment score",
+                "Sum the assessment scores from the outer folds and divide by their count.",
+                sub(word("Mean score"), word("outer")),
+                "=",
+                fraction("1", "m"),
+                sub("∑", "j"),
+                sub("s", "j"),
+            ),
+        ),
+    },
     "graph-gcn": {
         "text": "After adding self-loops, normalize each edge weight using the product of the endpoint degrees. These normalized edges determine the contribution of each neighbouring feature.",
         "equations": (

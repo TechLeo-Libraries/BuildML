@@ -782,3 +782,27 @@ def test_graph_and_knowledge_graph_lessons_use_their_worked_cases(capsys) -> Non
     assert expected.keys() == GRAPH_LESSONS.keys() | KNOWLEDGE_GRAPH_LESSONS.keys()
     assert all(items[key]["stage"] == 6 for key in expected)
     _assert_worked_case_examples(items, expected, capsys)
+
+
+
+def test_synthetic_and_automl_lessons_use_their_worked_cases(capsys) -> None:
+    from buildml.dashboard.academy_curriculum.automl_guides import AUTOML_LESSONS
+    from buildml.dashboard.academy_curriculum.synthetic_guides import SYNTHETIC_LESSONS
+
+    items = {item["slug"]: item for item in build_academy_payload({})["concepts"]}
+    expected = {
+        "synthetic-train-only-generator": ("Sampled types: ['A', 'B']", "Uses holdout-only types: False"),
+        "synthetic-vs-resample": ("Fault rows: 6", "Observed fault cases: 2"),
+        "synthetic-fidelity-vs-tstr": ("Column totals match: True", "Synthetic rule correct on real: 0"),
+        "synthetic-merge-provenance": ("After merge: {'train': 1200, 'validation': 100, 'test': 100}", "Synthetic share of train: 16.7%"),
+        "synthetic-privacy-limits": ("Exact matches: 1",),
+        "synthetic-bundle-boundary": ("Same seeded sample: True", "Sample rows: 6"),
+        "automl-beyond-hpo": ("Fixed recipe: 2", "Full grid: 8"),
+        "automl-recipe-strategy-search": ("Fold-local median: 12", "Including validation: 13.0"),
+        "automl-selection-honesty": ("Inner selection score: 0.86", "Outer procedure estimate: 0.76"),
+        "automl-industry-backends": ("Shared test order: ['Native', 'Adapter']", "Observed gap: 0.01"),
+        "automl-bundle-boundary": ("Same selected predictions: True", "Held-out rows: 10"),
+    }
+    assert expected.keys() == AUTOML_LESSONS.keys() | SYNTHETIC_LESSONS.keys()
+    assert all(items[key]["stage"] == 6 for key in expected)
+    _assert_worked_case_examples(items, expected, capsys)
