@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from buildml.dashboard.board_reading import build_board_readings
 from buildml.dashboard.serialize import flagged_column_names
 
 
@@ -52,7 +53,7 @@ def build_teaching_studios(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
     buildml.dashboard.domains : The boards these correspond to.
     buildml.explain : The concept definitions referenced.
     """
-    return {
+    studios = {
         "cockpit": _studio_cockpit(report),
         "quality": _studio_quality(report),
         "features": _studio_features(report),
@@ -62,6 +63,9 @@ def build_teaching_studios(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
         "outliers": _studio_outliers(report),
         "visuals": _studio_visuals(report),
     }
+    for key, reading in build_board_readings(report).items():
+        studios[key]["reading_guide"] = reading
+    return studios
 
 
 def _studio_cockpit(report: dict[str, Any]) -> dict[str, Any]:

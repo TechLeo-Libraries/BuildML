@@ -272,7 +272,7 @@ def _layout(fig: Any, *, title: str, height: int = 420) -> Any:
         },
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"family": "Barlow, Segoe UI, Helvetica Neue, sans-serif", "color": _color("ink")},
+        font={"family": "Segoe UI, Helvetica Neue, system-ui, sans-serif", "color": _color("ink")},
         # Generous margins + automargin keep tick/bar labels from clipping
         # into neighboring lanes on narrow studio cards.
         margin={"l": 72, "r": 48, "t": 64, "b": 72},
@@ -316,6 +316,14 @@ def _label_margin(labels: list[str] | tuple[str, ...], *, base: int = 88, per_ch
     return int(min(220, max(base, 28 + longest * per_char)))
 
 
+def _short_ticks(labels: list[str] | tuple[str, ...]) -> list[str]:
+    """Keep full category values in the trace and abbreviate only the ticks."""
+    return [
+        label if len(label) <= 16 else f"{label[:10]}… [{index}]"
+        for index, label in enumerate(labels, 1)
+    ]
+
+
 def _finish_hbar(
     fig: Any,
     *,
@@ -332,7 +340,8 @@ def _finish_hbar(
     """Collision-safe finish for horizontal bar charts."""
     n = max(len(labels), 1)
     height = max(360, height_per * n + base_height)
-    left = _label_margin(labels)
+    short_ticks = _short_ticks(labels)
+    left = _label_margin(short_ticks)
     right = 64 if has_outside_text else 40
     if values:
         peak = max(float(v) for v in values)
@@ -342,7 +351,13 @@ def _finish_hbar(
             xmax = max(float(xmax), peak * (1.0 + pad_ratio))
     _layout(fig, title=title, height=height)
     fig.update_layout(margin={"l": left, "r": right, "t": 64, "b": 72})
-    fig.update_yaxes(autorange="reversed", automargin=True, tickfont={"size": 11})
+    fig.update_yaxes(
+        autorange="reversed",
+        automargin=True,
+        tickfont={"size": 11},
+        tickvals=list(labels),
+        ticktext=short_ticks,
+    )
     if xmax is not None:
         fig.update_xaxes(range=[xmin, xmax], automargin=True)
     return fig
@@ -350,6 +365,7 @@ def _finish_hbar(
 
 def _footnote(fig: Any, text: str, *, y: float = -0.22) -> None:
     fig.add_annotation(
+        name="buildml-footnote",
         text=text,
         xref="paper",
         yref="paper",
@@ -545,13 +561,19 @@ def render_chart_png(
 def _as_json(fig: Any) -> dict[str, Any]:
     return fig.to_plotly_json()
 
+
 def _numeric_per_column(report: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     uni = report.get("univariate") or {}
     per_column = uni.get("per_column") or {}
+    roles = (report.get("overview") or {}).get("roles") or {}
     rows: list[tuple[str, dict[str, Any]]] = []
     if isinstance(per_column, dict):
         for name, stats in per_column.items():
-            if isinstance(stats, dict) and str(stats.get("kind", "numeric")) == "numeric":
+            if (
+                roles.get(name, "feature") == "feature"
+                and isinstance(stats, dict)
+                and stats.get("kind", "numeric") == "numeric"
+            ):
                 rows.append((str(name), stats))
     return rows
 
@@ -632,17 +654,23 @@ def _fig_missing(go: Any, report: dict[str, Any]) -> dict[str, Any]:
     if not items:
         return _empty_fig(go, "Missingness by column", "No missing values observed.")
     labels, values = zip(*items, strict=True)
+    counts = quality.get("missing_by_column") or {}
+    rate_labels = ["<0.1%" if v < 0.001 else f"{v:.1%}" for v in values]
     fig = go.Figure(
         go.Bar(
             x=list(values),
             y=list(labels),
             orientation="h",
             marker_color=_color("warn"),
-            text=[f"{v:.1%}" for v in values],
+            text=rate_labels,
+            customdata=[
+                f"{counts[name]:,} missing" if name in counts else label
+                for name, label in zip(labels, rate_labels, strict=True)
+            ],
             textposition="outside",
             textfont={"size": 10, "color": _color("ink")},
             cliponaxis=False,
-            hovertemplate="%{y}: %{x:.1%}<extra></extra>",
+            hovertemplate="%{y}<br>%{customdata}<extra></extra>",
         )
     )
     fig.update_xaxes(title_text="Missing rate", tickformat=".0%")
@@ -810,7 +838,10 @@ def _fig_target(go: Any, report: dict[str, Any]) -> dict[str, Any]:
     for value in values:
         share = value / total
         # Short bar labels - full count/share stays in hover to avoid wrap collisions.
-        texts.append(f"{share:.0%}" if share >= 0.01 else f"{share:.1%}")
+        if 0 < share < 0.001:
+            texts.append("<0.1%")
+        else:
+            texts.append(f"{share:.0%}" if share >= 0.01 else f"{share:.1%}")
     fig = go.Figure(
         go.Bar(
             x=labels,
@@ -1147,7 +1178,7 @@ def _fig_skew(go: Any, report: dict[str, Any]) -> dict[str, Any]:
     fig.add_vline(x=0.75, line_dash="dot", line_color=_color("warn"))
     fig.add_vline(x=-0.75, line_dash="dot", line_color=_color("warn"))
     fig.update_xaxes(title_text="Sample skewness (analysis frame)")
-    span = max(abs(v) for v in values) if values else 1.0
+    span = max(0.05, max(abs(v) for v in values))
     _finish_hbar(
         fig,
         labels=labels,
@@ -1158,7 +1189,14 @@ def _fig_skew(go: Any, report: dict[str, Any]) -> dict[str, Any]:
         xmax=span * 1.25,
         pad_ratio=0.0,
     )
-    _footnote(fig, "Dashed lines at ±0.75 mark moderate skew review cues.")
+    _footnote(
+        fig,
+        (
+            "Dashed lines at ±0.75 flag values to review."
+            if span * 1.25 >= 0.75
+            else "All shown skew values fall between −0.75 and 0.75."
+        ),
+    )
     return fig
 
 
@@ -1281,32 +1319,37 @@ def _fig_quartile_spread(go: Any, report: dict[str, Any]) -> dict[str, Any]:
     # Synthetic box traces from analyzer quantiles (no raw samples required).
     fig = go.Figure()
     for index, (name, qs) in enumerate(items):
+        low = qs["q05"]
+        span = qs["q95"] - low
+        scaled = {key: (value - low) / span if span else 0.5 for key, value in qs.items()}
         fig.add_box(
             name=name,
             y=[name],
+            width=0.5,
             orientation="h",
-            q1=[qs["q25"]],
-            median=[qs["median"]],
-            q3=[qs["q75"]],
-            lowerfence=[qs["q05"]],
-            upperfence=[qs["q95"]],
+            q1=[scaled["q25"]],
+            median=[scaled["median"]],
+            q3=[scaled["q75"]],
+            lowerfence=[scaled["q05"]],
+            upperfence=[scaled["q95"]],
             marker_color=_color("series")[index % len(_color("series"))],
             hovertemplate=(
-                f"{name}<br>q05=%{{lowerfence}}<br>q25=%{{q1}}<br>"
-                "median=%{median}<br>q75=%{q3}<br>q95=%{upperfence}<extra></extra>"
+                "%{y}<br>"
+                + "<br>".join(f"{key} = {qs[key]:.5g}" for key in needed)
+                + "<extra></extra>"
             ),
         )
-    fig.update_layout(showlegend=False, boxmode="group")
+    fig.update_layout(showlegend=False, boxmode="overlay")
     fig.update_yaxes(categoryorder="array", categoryarray=labels)
-    fig.update_xaxes(title_text="Observed quantiles (q05–q95)")
+    fig.update_xaxes(title_text="Position within each column’s percentile span")
     _finish_hbar(
         fig,
         labels=labels,
-        title="Numeric quartile spread (analysis frame)",
+        title="Numeric quartile shape",
         height_per=36,
         base_height=160,
     )
-    _footnote(fig, "Boxes use analyzer quantiles, not re-sampled whiskers from raw rows.")
+    _footnote(fig, "Each column uses its own 5th–95th percentile span. Hover for the original values.")
     return fig
 
 
@@ -1365,22 +1408,29 @@ def _fig_corr(
         )
     )
     n = len(columns)
-    tickangle = -45 if n > 6 else 0
+    short_ticks = _short_ticks(columns)
     _layout(fig, title=title, height=max(480, 28 * n + 180))
     fig.update_layout(
         margin={
-            "l": _label_margin(columns, base=96),
+            "l": _label_margin(short_ticks, base=86),
             "r": 48,
             "t": 64,
-            "b": 110 if tickangle else 72,
+            "b": 112,
         }
     )
     fig.update_xaxes(
-        tickangle=tickangle,
+        tickangle=-55,
+        tickvals=columns,
+        ticktext=short_ticks,
         tickfont={"color": _color("ink"), "size": 10},
         automargin=True,
     )
-    fig.update_yaxes(tickfont={"color": _color("ink"), "size": 10}, automargin=True)
+    fig.update_yaxes(
+        tickvals=columns,
+        ticktext=short_ticks,
+        tickfont={"color": _color("ink"), "size": 10},
+        automargin=True,
+    )
     _footnote(
         fig,
         (

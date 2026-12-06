@@ -4,19 +4,15 @@
 pip install "buildml[torch]"
 ```
 
-Pretext on train ignores labels. `evaluate` needs `fit_pretext` and
-`finetune_head`. Default tabular path is Torch when that extra is in.
-Document classification has a separate `session.nlp` API.
+Use `session.ssl.fit_pretext()` to learn from training features before you
+use labels. The default in this example, `simclr_tabular`, learns by
+comparing perturbed copies of training rows. Use
+`session.ssl.finetune_head()` to fit a predictor on the labeled training
+rows, then `session.ssl.evaluate()` to score it.
 
 [Self-supervised deep](selfsupervised-deep.md) ·
 Runnable example: [`examples/selfsupervised_masked_tabular_loop.py`](../examples/selfsupervised_masked_tabular_loop.py) ·
 Evidence: [ssl-representation-probe](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/ssl-representation-probe)
-
-```bash
-pip install "buildml[torch]"
-# optional text SSL:
-pip install "buildml[ssl]"
-```
 
 ```python
 import numpy as np

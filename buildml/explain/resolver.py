@@ -242,7 +242,7 @@ def prerequisite_status(session: Any, operation: str) -> dict[str, bool]:
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     """
     from buildml.session.facade_registry import resolve_operation_name
@@ -409,38 +409,32 @@ def explain_before(
     *,
     level: LearningLevel | str | None = LearningLevel.BEGINNER,
 ) -> BeforeOperationExplanation:
-    """Brief a caller before they run something, so the choice is informed.
+    """Check what an operation needs before running it.
 
-    The expensive mistakes in a machine-learning workflow are made before a call
-    runs, not after: preprocessing fitted on the wrong rows, a split chosen after
-    the fact, a metric picked because it looked good. This assembles what is
-    knowable in advance: whether the preconditions hold, what the operation is
-    for, what it will change, what could go wrong, and what else could be used
-    instead: and fronts all of it with a beginner primer.
+    See which requirements the Session already meets, what the operation
+    would change, and what risks or alternatives to consider.
 
     Parameters
     ----------
     session:
-        The session the operation would run against. Nothing is modified.
+        The Session to check. This call leaves it unchanged.
     operation:
         A catalog operation name, such as ``'split'``, or a facade form
         (``'data.split'`` / ``'session.data.split'``).
     level:
         ``'beginner'`` (the default), ``'intermediate'``, or ``'advanced'``.
-        Controls how much scaffolding the primer renders, never which facts the
-        explanation states.
+        Use ``'advanced'`` to include the full method specification.
 
     Returns
     -------
     ~buildml.explain.schemas.BeforeOperationExplanation
-        Purpose, pipeline role, resolved status, prerequisite state and chain,
-        appropriateness notes, alternatives, risks, likely state changes, the
-        linked concept notes, and the beginner primer. ``operation`` is always
-        the canonical flat catalog key.
+        See ``prerequisite_status`` for which requirements the Session meets
+        and ``prerequisite_chain`` for the steps that can satisfy them.
+        ``operation`` gives the flat method name, such as ``'split'``.
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     ValueError
         ``level`` is not one of the three reading levels.
@@ -448,12 +442,13 @@ def explain_before(
     See Also
     --------
     explain_after : The same operation, once it has run.
-    buildml.explain.learn : The concept behind the call, rather than the call.
+    buildml.explain.learn : Background on a concept or operation.
     """
     from buildml.session.facade_registry import resolve_operation_name
 
     operation = resolve_operation_name(operation)
     spec = get_operation(operation)
+    tier = LearningLevel.coerce(level)
     step = next(item for item in resolve_workflow(session) if item.operation == operation)
     appropriateness = list(step.reasons)
     appropriateness.extend(spec.usual_ordering)
@@ -469,7 +464,8 @@ def explain_before(
         risks=spec.leakage_risks + spec.failure_modes + spec.anti_patterns,
         likely_state_changes=spec.state_changes,
         concept_notes=tuple(get_concept(key) for key in spec.concept_links),
-        beginner=primer_for(operation, level=LearningLevel.coerce(level)),
+        beginner=primer_for(operation, level=tier),
+        specification=spec if tier is LearningLevel.ADVANCED else None,
     )
 
 
@@ -479,16 +475,12 @@ def explain_after(
     *,
     level: LearningLevel | str | None = LearningLevel.BEGINNER,
 ) -> AfterOperationExplanation:
-    """Interpret the most recent run of an operation against its contract.
+    """Read the latest recorded run of an operation.
 
-    A result object tells you what came back; it does not tell you what the
-    numbers mean, what the run assumed, or what is now safe to do next. This
-    reads the recorded history entry and interprets it against the catalog
-    entry, so the interpretation cannot quietly disagree with the operation's
-    documented behaviour.
-
-    When the operation has not run, that is stated rather than guessed at: the
-    explanation returns with an empty result summary and says so.
+    The explanation includes the arguments used, the recorded result
+    summary, and guidance on interpreting it. Read the original result
+    for the full metrics or predictions. If the Session has no matching
+    record, the explanation has ``sequence=None``.
 
     Parameters
     ----------
@@ -499,18 +491,17 @@ def explain_after(
         (``'classical.evaluate'`` / ``'session.classical.evaluate'``).
     level:
         ``'beginner'`` (the default), ``'intermediate'``, or ``'advanced'``.
+        Use ``'advanced'`` to include the full method specification.
 
     Returns
     -------
     ~buildml.explain.schemas.AfterOperationExplanation
-        The recorded parameters and result summary, why the operation was
-        applied, what changed, how to read the outcome, the limitations that
-        still apply, the operations now available, and the beginner primer.
-        ``operation`` is always the canonical flat catalog key.
+        The last matching run and what you can do next.
+        ``operation`` gives the flat method name, such as ``'evaluate'``.
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     ValueError
         ``level`` is not one of the three reading levels.
@@ -523,7 +514,9 @@ def explain_after(
 
     operation = resolve_operation_name(operation)
     spec = get_operation(operation)
-    primer = primer_for(operation, level=LearningLevel.coerce(level))
+    tier = LearningLevel.coerce(level)
+    primer = primer_for(operation, level=tier)
+    specification = spec if tier is LearningLevel.ADVANCED else None
     records = [
         record
         for record in _history(session)
@@ -551,6 +544,7 @@ def explain_after(
             next_valid_choices=choices,
             concept_notes=tuple(get_concept(key) for key in spec.concept_links),
             beginner=primer,
+            specification=specification,
         )
     try:
         origin = DecisionOrigin(record.get("decision_origin", "explicit"))
@@ -573,6 +567,7 @@ def explain_after(
         next_valid_choices=choices,
         concept_notes=tuple(get_concept(key) for key in spec.concept_links),
         beginner=primer,
+        specification=specification,
     )
 
 
@@ -583,11 +578,10 @@ def explain(
     moment: Literal["before", "after"] = "before",
     level: LearningLevel | str | None = LearningLevel.BEGINNER,
 ) -> BeforeOperationExplanation | AfterOperationExplanation | tuple[WorkflowStep, ...]:
-    """Answer "what should I do", "should I run this", or "what just happened".
+    """Check the workflow or explain a particular operation.
 
-    One entry point covers all three because a caller rarely knows in advance
-    which question they have. Omitting ``operation`` surveys the whole workflow;
-    naming one explains it before or after the fact.
+    Call with no operation to see the whole workflow. Name an operation
+    to check its prerequisites or read its latest recorded run.
 
     Parameters
     ----------
@@ -612,7 +606,7 @@ def explain(
 
     Raises
     ------
-    ~buildml.core.errors.ValidationError
+    KeyError
         No catalog operation has that name.
     ValueError
         ``moment`` is neither ``'before'`` nor ``'after'``, or ``level`` is not

@@ -127,43 +127,10 @@ check the evaluation data against the original model provenance.
 | `mapie` | `buildml[probabilistic-industry]` | MAPIE conformal regression/classification |
 | `ngboost` | `buildml[probabilistic-industry]` | NGBoost predictive distributions, optional in-tree conformal overlay |
 
-MAPIE and NGBoost need to import. A broken extra reports unavailable.
-
-```python
-import numpy as np
-import pandas as pd
-
-from buildml import Session
-
-rng = np.random.default_rng(0)
-x = rng.normal(size=(200, 2))
-y = 1.5 * x[:, 0] - 0.7 * x[:, 1] + rng.normal(scale=0.4, size=200)
-frame = pd.DataFrame({"a": x[:, 0], "b": x[:, 1], "y": y})
-
-session = (
-    Session.ingest(frame)
-    .set_roles({"a": "feature", "b": "feature", "y": "target"})
-    .split(test_size=0.2, validation_size=0.2, random_state=0)
-    .scale(method="standard")
-)
-
-fit = session.probabilistic.fit(
-    estimator="bayesian_ridge",
-    alpha=0.1,
-    conformal=True,
-)
-print(fit.n_fit_rows, fit.n_conformal_calib_rows, fit.conformal_quantile)
-
-intervals = session.probabilistic.predict_interval(partition="test")
-print(intervals.method, intervals.lower[:3], intervals.upper[:3])
-
-ev = session.probabilistic.evaluate(partition="validation")
-print(ev.metrics)
-
-session.probabilistic.save_bundle("artifacts/probabilistic_bundle")
-
-session.probabilistic.capability_matrix()
-```
+Run [the first interval example](#a-first-interval) for the native backend.
+It uses raw numeric features so calibration rows cannot influence any
+fitted preprocessing. Use `session.probabilistic.capability_matrix()` to
+see which optional backends are available in your environment.
 
 ### Native estimators
 

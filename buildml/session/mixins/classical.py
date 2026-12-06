@@ -205,7 +205,7 @@ class ClassicalSessionMixin:
         preprocess: PreprocessRecipe | None = None,
         allow_session_global_preprocess: bool = False,
     ) -> CVScoreResult:
-        """Score a model across several rotating holdouts, not just one.
+        """Score a model on several splits of the Session's training partition.
 
         Session facade over :func:`buildml.session.classical_ops.cv_score`. See that function for parameter descriptions, exceptions, usage notes, and examples.
 

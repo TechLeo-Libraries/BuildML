@@ -9,9 +9,8 @@ AI_BEGINNER: dict[str, BeginnerLayer] = _index(
     _layer(
         "ai-egress-privacy",
         plain=(
-            "When you connect BuildML to an external language model, something has to leave your machine "
-            "and travel to that provider. Egress control means you decide exactly what: column names only, "
-            "summary statistics, or actual cell values: before anything is sent."
+            "An external language model receives a prompt and any dataset information you allow. "
+            "Preview the column names, summaries or sample rows before making a request."
         ),
         analogy=(
             "Before posting a document, you choose whether to send the whole file, a redacted version, or "
@@ -44,18 +43,13 @@ AI_BEGINNER: dict[str, BeginnerLayer] = _index(
         ),
         example=(
             'import pandas as pd',
-            'from sklearn.datasets import make_classification',
-            'from sklearn.tree import DecisionTreeClassifier',
             'from buildml import Session',
-            'X, y = make_classification(n_samples=80, n_features=4, n_informative=3, n_redundant=0, random_state=42)',
-            'frame = pd.DataFrame(X, columns=["age", "income", "spend", "visits"])',
-            'frame["target"] = y',
-            'session = Session.ingest(frame).set_roles({"target": "target"})',
-            'session.split(test_size=0.2, validation_size=0.2, stratify=True, random_state=42)',
-            '# Install the provider integration first: pip install "buildml[ai]"',
-            'import os',
-            'session.ai.configure(provider="openai", model="gpt-4o-mini", api_key=os.environ["BUILDML_OPENAI_API_KEY"], egress_level="schema_only")',
-            'print(session.ai.status())',
+            '',
+            'frame = pd.DataFrame({"visits": [1, 3], "account_id": ["A", "B"]})',
+            'session = Session.ingest(frame)',
+            'preview = session.ai.egress_preview(level="schema_only", deny_columns=["account_id"])',
+            'print("Column names in the preview", preview.columns_sent)',
+            'print("Rows in the preview", preview.rows_sent)',
         ),
         check=(
             "Exactly which fields would leave your machine under your current configuration?",

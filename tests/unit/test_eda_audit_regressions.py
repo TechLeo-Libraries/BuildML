@@ -8,6 +8,45 @@ from buildml import Session
 from buildml.eda.profile import explore_dataset
 
 
+@pytest.mark.parametrize("dtype", ["Float64", "Int64"])
+def test_all_missing_nullable_numeric_column_stays_in_report(dtype):
+    frame = pd.DataFrame({
+        "empty": pd.Series([pd.NA] * 8, dtype=dtype),
+        "value": [2, 4, 3, 5, 6, 8, 9, 7],
+    })
+    session = Session.ingest(frame)
+    report = session.eda(include_plots=False, show=False)
+
+    empty = report.univariate["per_column"]["empty"]
+    assert empty["count"] == 0
+    assert empty["mean"] is None
+    assert empty["cv"] is None
+    assert report.quality["missing_by_column"]["empty"] == len(frame)
+    pd.testing.assert_frame_equal(session.to_pandas(), frame)
+
+
+@pytest.mark.parametrize(("columns", "name"), [(["amount", "amount"], "amount"), ([1, "1"], "1")])
+def test_duplicate_column_labels_receive_an_actionable_error(columns, name):
+    with pytest.raises(ValueError, match=f"Rename these duplicates: '{name}'"):
+        Session.ingest(pd.DataFrame([[1, 2]], columns=columns))
+
+
+def test_sampled_cockpit_reports_the_row_and_column_budgets():
+    from buildml.dashboard.sheet import build_cockpit_sheet
+
+    frame = pd.DataFrame(np.arange(160).reshape(40, 4), columns=list("abcd"))
+    frame.loc[0, "d"] = np.nan
+    report = Session.ingest(frame).eda(sample_rows=10, max_columns=2, include_plots=False, show=False)
+    sheet = build_cockpit_sheet(report.to_dict())
+
+    assert sheet["kpis"]["scope"] == "10 / 40"
+    assert "2 of 4 columns" in sheet["kpis"]["scope_note"]
+    assert "10 of 40 rows and 2 of 4 columns" in sheet["session_sentence"]
+    finding = next(item for item in report.findings if item.key == "eda.scope")
+    assert "10 of 40 rows and 2 of 4 columns" in finding.detail
+    assert report.quality["missing_by_column"]["d"] == 1
+
+
 def test_continuous_features_remain_in_analysis_and_detect_drift():
     rng = np.random.default_rng(7)
     x = rng.normal(size=100)
@@ -47,6 +86,15 @@ def test_missing_labels_are_not_an_extra_class():
     assert summary["missing_target_rows"] == 2
 
 
+def test_single_observed_class_has_no_imbalance_ratio():
+    session = Session.ingest(pd.DataFrame({"label": ["yes", "yes", None]}))
+    report = session.set_roles({"label": "target"}).eda(include_plots=False, show=False)
+    assert report.target["summary"]["n_classes"] == 1
+    assert report.target["summary"]["imbalance_ratio"] is None
+    finding = next(item for item in report.findings if item.key == "target.summary")
+    assert "needs at least two classes" in finding.detail
+
+
 def test_train_scope_excludes_holdout_from_quality_and_target():
     session = Session.ingest(pd.DataFrame({"x": range(40), "y": [0, 1] * 20}))
     session.set_roles({"y": "target"}).split(test_size=.25, random_state=1)
@@ -81,7 +129,7 @@ def test_export_discloses_train_analysis_and_heldout_drift(tmp_path):
     report = session.eda(partition="train")
     html = export_eda_html(report.to_dict(), tmp_path / "scope.html")
     rendered = html.read_text(encoding="utf-8")
-    assert "Analysis scope: train rows" in rendered
+    assert "Missingness and duplicate counts cover the train partition" in rendered
     assert "Drift scope: full train versus test partitions" in rendered
 
 

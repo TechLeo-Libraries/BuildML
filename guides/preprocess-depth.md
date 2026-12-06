@@ -5,10 +5,18 @@ pip install buildml
 # resample: pip install "buildml[imbalanced]"
 ```
 
-These operations fit preprocessing parameters on the training partition
-and apply the resulting plans to the other partitions. `impute`, `encode`, and `scale` with `columns=None` touch
-`feature`-role columns of the matching dtype. `id`, `target`, `group`,
-`time`, `weight`, and `ignore` stay as they are unless you name them.
+Choose the operation that matches what your input columns need. BuildML
+fits the parameters on the training partition, then applies the plan to
+the other partitions.
+
+| Task | Call | Example of what the plan stores |
+| --- | --- | --- |
+| Fill missing values | `impute()` | A median from the training rows |
+| Represent categories as numbers | `encode()` | The levels seen when fitting a one-hot encoder |
+| Put numeric features on a comparable scale | `scale()` | The mean and spread of each training feature for standard scaling |
+
+With `columns=None`, these calls choose `feature` columns of the matching
+type. To select specific columns, pass their names.
 
 If you need those same steps inside CV, do not call them here first. Use a
 `PreprocessRecipe` on data without Session-global fitted preprocessing

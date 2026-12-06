@@ -51,7 +51,12 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Silently writing pseudo-labels into the Session target role.",
             ),
             worked_example_pattern=(
-                "After split, set a fraction of train targets to NaN, then session.semisupervised.fit.",
+                "A training table has 30 confirmed positives, 70 confirmed negatives, and 900 "
+                "rows awaiting labels. Use missing targets for the pending rows.",
+                "The pending rows' features remain available to a semi-supervised method. They "
+                "should not be counted as confirmed negatives when fitting or evaluating.",
+                "Read the labeled and unlabeled counts and check that missing targets are "
+                "deliberate. Verify holdout labels separately.",
             ),
             related_concepts=("semisupervised-train-only-fit", "ssl-pretext-then-head"),
         ),
@@ -94,7 +99,12 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Reporting train pseudo-label accuracy as holdout performance.",
             ),
             worked_example_pattern=(
-                "session.semisupervised.fit(method='self_training') → session.semisupervised.evaluate(partition='test').",
+                "Use labeled and unlabeled training tickets for a semi-supervised classifier. "
+                "Keep later labeled tickets for validation and test.",
+                "The later tickets measure prediction quality without updating the propagation "
+                "model. Unlabeled rows in the holdout cannot provide observed correctness.",
+                "Compare with a supervised model trained on the same confirmed train labels and "
+                "report which holdout rows contributed to each metric.",
             ),
             related_concepts=("semisupervised-label-missingness", "leakage-boundary"),
         ),
@@ -129,7 +139,13 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Calling novelty 'semi-supervised representation learning'.",),
             anti_patterns=("Reusing anomaly novelty APIs for scarce multiclass labels.",),
             worked_example_pattern=(
-                "Fraud class labels scarce → session.semisupervised.fit; normal-only stream → session.anomaly.fit novelty.",
+                "You have labels for several equipment fault types, a large unlabeled pool, and a "
+                "set of verified normal readings.",
+                "A semi-supervised classifier can use the unlabeled training pool to help predict "
+                "known fault labels. A novelty detector uses the normal reference to flag "
+                "departures.",
+                "Choose based on whether you need a fault label or an alert for unusual behavior. "
+                "Measure each output against suitable held-out outcomes.",
             ),
             related_concepts=("anomaly-novelty-vs-unsupervised", "semisupervised-train-only-fit"),
         ),
@@ -150,7 +166,7 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ semisupervised estimator; "
                 "session.semisupervised.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-estimator failures.",),
+            why_it_matters=("Load the fitted estimator before scoring new rows so you keep the information it learned from the labeled and unlabeled training data.",),
             how_buildml_uses=(
                 "session.semisupervised.save_bundle / session.semisupervised.load_bundle.",
             ),
@@ -159,7 +175,11 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting checkpoint_load to restore SemiSupervisedPlan.",),
             anti_patterns=("Treating unsupervised or anomaly bundles as semi-supervised plans.",),
             worked_example_pattern=(
-                "session.semisupervised.save_bundle(path); other.semisupervised.load_bundle(path).",
+                "Save a semi-supervised model and score fixed records before and after loading.",
+                "Check the feature layout, class mapping, and predicted probabilities. The "
+                "original unlabeled pool and split may be needed to reconstruct a training run.",
+                "Retain the matching dataset and split when you need to revisit which labels were "
+                "available.",
             ),
             related_concepts=("semisupervised-train-only-fit",),
         ),
@@ -203,7 +223,13 @@ SEMISUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Skipping session.ssl.transform then expecting SSL columns magically.",
             ),
             worked_example_pattern=(
-                "session.ssl.fit_pretext(simclr_tabular) → session.ssl.transform → session.semisupervised.fit(self_training).",
+                "Learn embeddings from train features, attach them to train and holdout with the "
+                "frozen encoder, and fit a semi-supervised classifier using the training "
+                "embeddings.",
+                "Only training rows choose the representation and propagation model. The holdout "
+                "embeddings are inputs for scoring the fixed workflow.",
+                "Compare with a semi-supervised model on raw features using the same labels and "
+                "holdout. Save both fitted stages together.",
             ),
             related_concepts=("ssl-pretext-then-head", "semisupervised-train-only-fit"),
         ),

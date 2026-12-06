@@ -11,10 +11,9 @@
 
 import {
   calcBlock,
-  callout,
+  equationList,
   codeBlock,
   escapeHtml,
-  whatToChange,
   wireLearnUi,
 } from "./learn_ui.js";
 
@@ -26,7 +25,7 @@ function corners() {
 
 function bullets(items, tag = "ul") {
   const list = (items || []).filter(Boolean);
-  if (!list.length) return `<p class="text-muted" style="margin:0;font-size:12.5px">—</p>`;
+  if (!list.length) return "";
   return `<${tag}>${list.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</${tag}>`;
 }
 
@@ -35,6 +34,16 @@ function proseBlocks(lines) {
     .filter(Boolean)
     .map((line) => `<p>${escapeHtml(line)}</p>`)
     .join("");
+}
+
+function distinctLessonText() {
+  const seen = new Set();
+  return (lines) => (lines || []).filter((line) => {
+    const text = String(line || "").trim().replace(/\s+/g, " ").replace(/\.$/, "");
+    if (!text || seen.has(text)) return false;
+    seen.add(text);
+    return true;
+  });
 }
 
 function section(title, bodyHtml, { open = false, key = "" } = {}) {
@@ -46,45 +55,74 @@ function section(title, bodyHtml, { open = false, key = "" } = {}) {
     </details>`;
 }
 
-function calcSectionHtml(calc, item) {
-  const formula = calc.formula || item.formula || "";
-  const walkthrough = calc.walkthrough || item.calculation || "";
-  if (!formula && !walkthrough) return "";
-  const lines = [];
-  if (formula) lines.push({ label: "formula", value: formula });
-  if (walkthrough) {
-    String(walkthrough)
-      .split(/\n+/)
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .forEach((part) => lines.push(part));
-  }
-  return calcBlock("Calculation (this session)", lines);
+function teachingPoints(points, { numbered = false, calculations = [] } = {}) {
+  const tag = numbered ? "ol" : "ul";
+  return `<${tag} class="lesson-points">${points.map(([title, body], index) => `
+    <li><h5>${escapeHtml(title)}</h5><p>${escapeHtml(body)}</p>${equationList(calculations[index])}</li>`).join("")}</${tag}>`;
 }
 
-function changeItems(raw) {
-  return (raw || [])
-    .filter(Boolean)
-    .map((item) => (typeof item === "string" ? { change: item } : item));
+function renderWorkedCase(guide) {
+  const wide = guide.columns.length > 3;
+  const [question, answer] = guide.exercise;
+  return `<div class="lesson-case">
+    <h5>${escapeHtml(guide.case_title)}</h5>
+    <p>${escapeHtml(guide.case)}</p>
+    <div class="lesson-case__scroll" tabindex="0" role="region" aria-label="${escapeHtml(guide.case_title)}">
+      <table role="table" aria-label="${escapeHtml(guide.case_title)}" ${wide ? "data-wide-table" : ""}>
+        <thead role="rowgroup"><tr role="row">${guide.columns.map((name) =>
+          `<th role="columnheader" scope="col">${escapeHtml(name)}</th>`).join("")}</tr></thead>
+        <tbody role="rowgroup">${guide.rows.map(([first, ...rest]) => `
+          <tr role="row">
+            <th role="rowheader" scope="row">${wide ? `<span class="lesson-case__mobile-label" aria-hidden="true">${escapeHtml(guide.columns[0])}</span>` : ""}${escapeHtml(first)}</th>
+            ${rest.map((value, index) => `<td role="cell">${wide ? `<span class="lesson-case__mobile-label" aria-hidden="true">${escapeHtml(guide.columns[index + 1])}</span>` : ""}<span>${escapeHtml(value)}</span></td>`).join("")}
+          </tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <div class="lesson-case__result"><strong>What this tells you</strong><p>${escapeHtml(guide.takeaway)}</p></div>
+    <details class="lesson-answer">
+      <summary>Check your understanding</summary>
+      <p>${escapeHtml(question)}</p>
+      <details><summary>Show the answer</summary><p>${escapeHtml(answer)}</p></details>
+    </details>
+  </div>`;
+}
+
+function calcSectionHtml(calc, item, distinct) {
+  const sections = item.sections || {};
+  const guide = sections.guide;
+  const equations = equationList(calc.equations?.length ? calc.equations : sections.notation?.equations);
+  if (guide) return equations + teachingPoints(guide.walkthrough, {
+    numbered: true,
+    calculations: calc.steps,
+  });
+  const walkthrough = distinct(String(calc.walkthrough || item.calculation || "").split(/\n+/));
+  return equations + (walkthrough.length ? calcBlock("Walkthrough", walkthrough) : "");
 }
 
 function renderEntryFull(item, stage) {
   const sections = item.sections || {};
-  const what = sections.what_it_means || item.prose || [item.summary];
-  const technical = sections.technical_depth || [];
-  const why = sections.why_it_matters || item.why || item.why_it_matters || [];
+  const distinct = distinctLessonText();
+  const guide = sections.guide;
+  const plainWords = proseBlocks(sections.plain_words);
+  const what = distinct(guide?.meaning || sections.what_it_means || item.prose || [item.summary]);
   const calc = sections.calculation || {};
   const worked = sections.worked_example || {};
+  const workedCase = distinct(item.worked_example_pattern);
   const evidence = sections.evidence || {};
-  const read = sections.how_to_read || item.read || [];
-  const pitfalls = sections.pitfalls || item.pitfalls || [];
-  const decide = sections.decide || item.decide || "";
-  const whatToChangeRaw = worked.what_to_change || item.what_to_change || [];
+  const [showEvidence] = distinct([evidence.session]);
+  const [decide] = distinct([sections.decide || item.decide]);
+  const why = distinct(sections.why_it_matters || item.why || item.why_it_matters);
+  const technical = distinct(guide?.technical || (sections.technical_depth || []).map((line) =>
+    sections.notation && line === item.formal_idea ? sections.notation.text : line));
+  const read = distinct(sections.how_to_read || item.read);
+  const pitfalls = distinct(sections.pitfalls || item.pitfalls);
+  const whatToChangeRaw = distinct(worked.what_to_change || item.what_to_change);
   const code = worked.code || item.example || "";
-  const beginnerTip =
-    (Array.isArray(what) && what[0]) ||
-    item.summary ||
-    "Read the plain-language block first, then open Calculation and the worked example.";
+  const quickCode = worked.quick_code || "";
+  const install = worked.extra
+    ? `<p>Install the optional dependency first.</p><p><code>python -m pip install "buildml[${escapeHtml(worked.extra)}]"</code></p>`
+    : "";
+  const noteLink = item.concept_link;
   const findingChips = (evidence.findings || [])
     .map(
       (f) =>
@@ -93,11 +131,11 @@ function renderEntryFull(item, stage) {
     .join("");
 
   return `
-    <article class="academy-entry om-entry" id="${escapeHtml(item.key)}" data-academy-entry="${escapeHtml(item.key)}" data-expanded="1">
+    <article class="academy-entry om-entry" id="${escapeHtml(item.key)}" data-academy-entry="${escapeHtml(item.key)}" data-expanded="1" tabindex="-1">
       <div class="academy-entry__rail ${item.cited ? "" : "ref"}"></div>
       <div class="academy-entry__main">
         <div class="academy-entry__head">
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3>${escapeHtml(lessonTitle(item))}</h3>
           <span class="om-mono academy-stage-tag">stage ${escapeHtml(stage.n)}</span>
           ${
             item.readiness_path
@@ -108,98 +146,81 @@ function renderEntryFull(item, stage) {
           }
           ${
             item.cited
-              ? `<button type="button" class="om-chip om-chip-on" data-concept="${escapeHtml(item.concept_key || item.key)}">cited ×${escapeHtml(item.cite_count)}</button>`
-              : `<span class="om-chip om-chip-off">reference — no finding cited it</span>`
+              ? `<span class="om-chip om-chip-on">Linked from ${escapeHtml(item.cite_count)} ${item.cite_count === 1 ? "finding" : "findings"}</span>`
+              : `<span class="om-chip om-chip-off">Background reading</span>`
           }
           <button type="button" class="btn btn-ghost om-mono" data-academy-collapse="${escapeHtml(item.key)}" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-left:auto">Collapse</button>
         </div>
+
+        ${plainWords ? `<div class="academy-kicker-block">${section("In plain words", plainWords, { key: "plain" })}</div>` : ""}
 
         <div class="academy-kicker-block">
           <span class="om-kick">What it means</span>
           ${proseBlocks(what)}
         </div>
-        ${callout("tip", beginnerTip, { title: "Beginner tip" })}
 
-        <p class="academy-session">
-          <span class="om-mono">In this session / on this dataset</span> — ${escapeHtml(evidence.session || item.session || "")}
-        </p>
+        ${showEvidence ? `<div class="academy-kicker-block"><span class="om-kick">From this report</span><p class="academy-session">${escapeHtml(showEvidence)}</p></div>` : ""}
         ${findingChips ? `<div class="chip-row" style="margin-top:var(--space-2)">${findingChips}</div>` : ""}
 
         ${
           decide
-            ? `<div class="academy-decide"><span class="om-kick" style="display:block;margin-bottom:2px">Decision to consider</span>${escapeHtml(decide)}</div>`
+            ? `<div class="academy-decide"><span class="om-kick" style="display:block;margin-bottom:2px">What to check in your data</span>${escapeHtml(decide)}</div>`
             : ""
         }
 
         <div class="academy-disclose-stack">
-          ${section("Why it matters", bullets(why), { key: "why" })}
-          ${section(
-            "Technical depth",
-            `${proseBlocks(technical)}${
-              technical.length
-                ? callout("advanced", technical[technical.length - 1], {
-                    title: "Advanced note",
-                  })
-                : ""
-            }`,
-            { key: "tech" },
-          )}
+          ${section("Worked example", guide ? renderWorkedCase(guide) : proseBlocks(workedCase), { key: "case", open: true })}
+          ${section("Why it matters", guide ? proseBlocks(guide.why) : bullets(why), { key: "why" })}
+          ${section("Technical depth", proseBlocks(technical), { key: "tech" })}
           ${section(
             "Calculation",
-            calcSectionHtml(calc, item),
+            calcSectionHtml(calc, item, distinct),
             { key: "calc", open: Boolean(calc.walkthrough || item.calculation) },
           )}
-          ${section("How to read it", bullets(read, "ol"), { key: "read", open: true })}
-          ${section("Pitfalls", bullets(pitfalls), { key: "pitfalls" })}
+          ${section("How to read it", guide ? teachingPoints(guide.read, { numbered: true }) : bullets(read, "ol"), { key: "read", open: true })}
+          ${section("Pitfalls", guide ? teachingPoints(guide.pitfalls) : bullets(pitfalls), { key: "pitfalls" })}
           ${section(
-            "What to change for your data",
-            whatToChange(changeItems(whatToChangeRaw), {
-              title: "What to change for your data",
-            }),
+            (guide ? "What to change for your data" : worked.adaptation_title) || "What to change for your data",
+            guide ? teachingPoints(guide.adapt, { numbered: true }) : bullets(whatToChangeRaw, "ol"),
             { key: "change" },
           )}
         </div>
 
-        <div class="chip-row" style="margin-top:var(--space-4)">
-          <button type="button" class="om-chip" data-concept="${escapeHtml(item.concept_key || item.key)}">Open full concept note</button>
-        </div>
+        ${noteLink ? `<div class="chip-row" style="margin-top:var(--space-4)">
+          <button type="button" class="om-chip" data-academy-note data-concept="${escapeHtml(noteLink.key)}">
+            ${noteLink.related ? `Related note · ${escapeHtml(noteLink.title)}` : "Open full concept note"}
+          </button>
+        </div>` : ""}
       </div>
 
-      <aside class="academy-side">
-        <div class="om-kick" style="margin-bottom:var(--space-2)">Worked BuildML example</div>
-        ${codeBlock(code, { label: "BuildML · Python", lang: "python" })}
-        ${
-          whatToChangeRaw.length
-            ? `<div class="om-kick" style="margin:var(--space-4) 0 var(--space-2)">Flexible bits</div>${whatToChange(
-                changeItems(whatToChangeRaw),
-                { title: "Flexible bits" },
-              )}`
-            : ""
-        }
-        <div class="om-kick" style="margin:var(--space-4) 0 var(--space-2)">Pitfalls</div>
-        ${bullets(pitfalls)}
-      </aside>
+      ${code || quickCode ? `<aside class="academy-side">
+        <h4>Try it in Python</h4>
+        ${quickCode ? `<p>${escapeHtml(worked.quick_intro)}</p>${codeBlock(quickCode, { label: "Python", lang: "python" })}` : ""}
+        ${code ? section(
+          quickCode ? "Full BuildML example" : "Show Python example",
+          install + codeBlock(code, { label: "BuildML", lang: "python" }),
+          { key: "python", open: !quickCode && code.split("\n").length <= 16 },
+        ) : ""}
+      </aside>` : ""}
     </article>`;
 }
 
 function renderEntryCompact(item, stage) {
   const summary = item.summary || (item.prose && item.prose[0]) || "";
-  const session = item.session || (item.sections && item.sections.evidence && item.sections.evidence.session) || "";
+  const session = item.sections?.evidence?.session || "";
   return `
     <article class="academy-entry academy-entry--compact om-entry" id="${escapeHtml(item.key)}" data-academy-entry="${escapeHtml(item.key)}">
       <div class="academy-entry__rail ${item.cited ? "" : "ref"}"></div>
       <div class="academy-entry__main" style="grid-column:2 / -1">
         <div class="academy-entry__head">
-          <h3 style="font-size:16px">${escapeHtml(item.title)}</h3>
+          <h3 style="font-size:16px">${escapeHtml(lessonTitle(item))}</h3>
           <span class="om-mono academy-stage-tag">stage ${escapeHtml(stage.n)}</span>
           ${item.cited ? `<span class="om-chip om-chip-on">cited ×${escapeHtml(item.cite_count)}</span>` : `<span class="om-chip om-chip-off">reference</span>`}
           ${item.readiness_path ? `<span class="om-chip om-chip-off">readiness</span>` : ""}
           <button type="button" class="btn btn-secondary om-mono" data-academy-expand="${escapeHtml(item.key)}" style="font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-left:auto">Open lesson</button>
         </div>
         <p style="margin:0;font-size:12.5px;line-height:1.45;color:var(--color-neutral-800)">${escapeHtml(summary)}</p>
-        <p class="academy-session" style="margin-top:var(--space-2)">
-          <span class="om-mono">In this session</span> — ${escapeHtml(session)}
-        </p>
+        ${session ? `<p class="academy-session" style="margin-top:var(--space-2)">${escapeHtml(session)}</p>` : ""}
       </div>
     </article>`;
 }
@@ -234,8 +255,16 @@ function passesFilters(item, { mode, picked, needle }) {
   return terms.every((term) => blob.includes(term));
 }
 
-function chipRowHtml(chips, stageKey, expandedStages) {
-  const list = chips || [];
+function lessonTitle(item) {
+  if (item.title && item.title !== item.slug) return item.title;
+  const words = item.slug.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function chipRowHtml(stage, expandedStages) {
+  const stageKey = stage.key;
+  const list = stage.chips || [];
+  const entries = new Map((stage.entries || []).map((entry) => [entry.key, entry]));
   const expanded = expandedStages.has(stageKey);
   const shown = expanded ? list : list.slice(0, CHIP_PREVIEW);
   const rest = list.length - shown.length;
@@ -243,7 +272,7 @@ function chipRowHtml(chips, stageKey, expandedStages) {
     ${shown
       .map(
         (ch) =>
-          `<button type="button" class="om-chip ${ch.cited ? "om-chip-on" : "om-chip-off"}" data-academy-jump="${escapeHtml(ch.key)}">${escapeHtml(ch.slug)}${ch.cited ? `<span class="om-mono" style="font-size:9px;opacity:.75">×${escapeHtml(ch.count)}</span>` : ""}</button>`,
+          `<button type="button" class="om-chip ${ch.cited ? "om-chip-on" : "om-chip-off"}" data-academy-jump="${escapeHtml(ch.key)}">${escapeHtml(lessonTitle(entries.get(ch.key) || ch))}</button>`,
       )
       .join("")}
     ${
@@ -265,7 +294,7 @@ function chipRowHtml(chips, stageKey, expandedStages) {
 export async function renderAcademy(deps) {
   const {
     main,
-    api,
+    academy,
     updateChrome,
     primaryNavActions,
     wireConceptChips,
@@ -277,31 +306,29 @@ export async function renderAcademy(deps) {
   if (!state.academyChipExpand) state.academyChipExpand = [];
 
   const q = state.academyQuery || "";
-  const data = await api("/api/domains/academy");
+  const data = await academy;
   if (deps.isCurrent && !deps.isCurrent()) return;
   const mode = state.academyMode || "all";
   const picked = state.academyStages || [];
   const needle = q.trim().toLowerCase();
-  const engine = state.meta?.overview?.engine || "pandas";
-  const version = state.meta?.session?.version || "";
   const adapt = data.adaptivity || {};
   const openKeys = new Set(state.academyOpenKeys || []);
   const openStages = new Set(state.academyOpenStages || []);
   const chipExpand = new Set(state.academyChipExpand || []);
 
   updateChrome({
-    kicker: `${engine} ${version} · learning hub · ${data.concept_count ?? 0} lessons · ${data.catalog_count ?? "—"} catalog concepts · ${data.cited_count ?? 0} cited${
-      adapt.target ? ` · target ${adapt.target}` : ""
-    }${adapt.task ? ` · ${adapt.task}` : ""}`,
+    kicker: `${data.concept_count ?? 0} lessons`,
     title: "Concept academy",
     actionsHtml: primaryNavActions("academy"),
   });
 
   const filterOpts = { mode, picked, needle };
+  const concepts = data.concepts || [];
   const stages = (data.stages || [])
     .map((stage) => ({
       ...stage,
-      entries: (stage.entries || []).filter((item) => passesFilters(item, filterOpts)),
+      entries: (stage.entries ?? concepts.filter((lesson) => lesson.stage === stage.key))
+        .filter((item) => passesFilters(item, filterOpts)),
     }))
     .filter((stage) => stage.entries.length);
 
@@ -311,12 +338,14 @@ export async function renderAcademy(deps) {
   const modeBtn = (key, label, on) =>
     `<button type="button" class="btn ${on ? "btn-primary" : "btn-secondary"}" data-academy-mode="${escapeHtml(key)}" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${escapeHtml(label)}</button>`;
 
+  const scope = adapt.scope || [adapt.rows, " rows and ", adapt.columns ?? "?", " columns"].join("");
+  const targetText = adapt.target
+    ? adapt.target_observations === 0
+      ? " The target “" + adapt.target + "” has no usable values in the checked rows."
+      : " The target is “" + adapt.target + "”."
+    : " This report has no prediction target.";
   const adaptLine = adapt.rows
-    ? `Adaptive to this session: ${adapt.rows} rows × ${adapt.columns ?? "?"} cols` +
-      (adapt.target ? ` · target “${adapt.target}”` : " · no target") +
-      (adapt.task ? ` · ${adapt.task}` : "") +
-      (adapt.has_mi ? " · MI available" : "") +
-      (adapt.has_vif ? " · VIF available" : "")
+    ? "Detailed analysis used " + scope + "." + targetText + " Findings link to relevant lessons."
     : data.curriculum_note || "";
 
   const readinessN = data.readiness_count ?? "—";
@@ -326,14 +355,14 @@ export async function renderAcademy(deps) {
   main().innerHTML = `
     <div class="academy-toolbar">
       <div class="academy-toolbar__row">
-        <input class="input om-mono" id="academy-search" type="search" placeholder="Search all lessons — a statistic, a pitfall, a column name, a domain" value="${escapeHtml(q)}" style="font-size:12.5px;width:100%" />
+        <input class="input om-mono" id="academy-search" type="search" aria-label="Search lessons" placeholder="Search lessons by topic or column" value="${escapeHtml(q)}" style="font-size:12.5px;width:100%" />
         <div class="academy-toolbar__modes">
           ${modeBtn("all", `All ${data.concept_count ?? 0}`, mode === "all")}
-          ${modeBtn("readiness", `Readiness ${readinessN}`, mode === "readiness")}
-          ${modeBtn("catalog", `Catalog ${catalogN}`, mode === "catalog")}
-          ${modeBtn("domain", `Domain ${domainN}`, mode === "domain")}
-          ${modeBtn("cited", `Cited ${data.cited_count ?? 0}`, mode === "cited")}
-          ${modeBtn("ref", `Reference ${(data.concept_count ?? 0) - (data.cited_count ?? 0)}`, mode === "ref")}
+          ${modeBtn("readiness", `Readiness checks ${readinessN}`, mode === "readiness")}
+          ${modeBtn("catalog", `BuildML concepts ${catalogN}`, mode === "catalog")}
+          ${modeBtn("domain", `Domain topics ${domainN}`, mode === "domain")}
+          ${modeBtn("cited", `From findings ${data.cited_count ?? 0}`, mode === "cited")}
+          ${modeBtn("ref", `Background ${(data.concept_count ?? 0) - (data.cited_count ?? 0)}`, mode === "ref")}
         </div>
         <div style="display:flex;gap:var(--space-3);align-items:baseline">
           <span class="om-mono" style="font-size:11px;color:var(--color-neutral-700);white-space:nowrap">${
@@ -344,7 +373,7 @@ export async function renderAcademy(deps) {
           <button type="button" class="btn btn-ghost om-mono" id="academy-reset" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Reset</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-4);align-items:center">
+      <div class="academy-toolbar__details">
         <div class="academy-toolbar__stages">
           <span class="om-kick">Stage</span>
           ${(data.stages || [])
@@ -355,8 +384,8 @@ export async function renderAcademy(deps) {
             .join("")}
         </div>
         <div class="academy-legend">
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-on">cited</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">finding on this session rests on it</span></span>
-          <span style="display:flex;gap:6px;align-items:center"><span class="om-chip om-chip-off">reference</span><span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">taught, not triggered here</span></span>
+          <span class="om-chip om-chip-on">Linked from a finding</span>
+          <span class="om-chip om-chip-off">Background reading</span>
         </div>
       </div>
       <p class="academy-adapt om-mono">${escapeHtml(adaptLine)}</p>
@@ -366,7 +395,6 @@ export async function renderAcademy(deps) {
       ${corners()}
       <div class="academy-index__head">
         <span class="om-mono om-kick" style="letter-spacing:.14em">Contents</span>
-        <span class="om-mono" style="font-size:10.5px;color:var(--color-neutral-700)">every chip is a full lesson — filled = cited, outlined = reference · click to open</span>
       </div>
       ${(data.stages || [])
         .map(
@@ -377,11 +405,10 @@ export async function renderAcademy(deps) {
               <span class="om-mono" style="font-size:26px;line-height:1;color:var(--color-accent);letter-spacing:-0.02em">${escapeHtml(stage.n)}</span>
               <span style="font-family:var(--font-heading);font-size:17px;letter-spacing:.04em;text-transform:uppercase">${escapeHtml(stage.label)}</span>
             </div>
-            <div class="om-mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:4px">${escapeHtml(stage.count_label)}</div>
             <div style="font-size:11.5px;line-height:1.45;color:var(--color-neutral-700);margin-top:6px;max-width:26ch">${escapeHtml(stage.blurb)}</div>
           </div>
           <div class="academy-index__chips">
-            ${chipRowHtml(stage.chips, stage.key, chipExpand)}
+            ${chipRowHtml(stage, chipExpand)}
           </div>
         </div>`,
         )
@@ -411,7 +438,7 @@ export async function renderAcademy(deps) {
       </details>`;
             })
             .join("")
-        : `<div class="empty">No concept matches the current filters.<div style="margin-top:var(--space-3)"><button type="button" class="btn btn-secondary om-mono" id="academy-reset-empty" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Clear filters</button></div></div>`
+        : `<div class="empty">No lessons match your search and filters.<div style="margin-top:var(--space-3)"><button type="button" class="btn btn-secondary om-mono" id="academy-reset-empty" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Clear filters</button></div></div>`
     }
   `;
 
@@ -457,6 +484,11 @@ export async function renderAcademy(deps) {
     });
   });
 
+  const revealLesson = (key) => {
+    const lesson = document.getElementById(key);
+    lesson?.focus({ preventScroll: true });
+    lesson?.scrollIntoView({ block: "start" });
+  };
   host.querySelectorAll("[data-academy-expand]").forEach((node) => {
     node.addEventListener("click", () => {
       const key = node.getAttribute("data-academy-expand");
@@ -464,10 +496,7 @@ export async function renderAcademy(deps) {
       const set = new Set(state.academyOpenKeys || []);
       set.add(key);
       state.academyOpenKeys = [...set];
-      void renderAcademy(deps).then(() => {
-        const el = document.getElementById(key);
-        el?.scrollIntoView({ block: "start", behavior: "smooth" });
-      });
+      void renderAcademy(deps).then(() => revealLesson(key));
     });
   });
 
@@ -519,19 +548,7 @@ export async function renderAcademy(deps) {
       state.academyMode = "all";
       state.academyStages = [];
       state.academyQuery = "";
-      const jump = () => {
-        const el = document.getElementById(slug);
-        if (!el) return;
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110 });
-        el.animate(
-          [{ background: "var(--color-accent-100)" }, { background: "transparent" }],
-          { duration: 1400, easing: "ease-out" },
-        );
-      };
-      void renderAcademy(deps).then(() => {
-        setTimeout(jump, 0);
-        setTimeout(jump, 140);
-      });
+      void renderAcademy(deps).then(() => revealLesson(slug));
     });
   });
 

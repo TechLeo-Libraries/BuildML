@@ -5,12 +5,17 @@ pip install buildml
 # GBDT rankers: pip install "buildml[ranking-industry]"
 ```
 
-`query_column` and `item_column` are required. `relevance_column` defaults
-to the Session target if you have one. Prefer `group_split` on the query
-so test queries stay out of train. `method=None` picks LightGBM
-LambdaRank when `buildml[ranking-industry]` imports (then XGB, then
-CatBoost). On a core install it is sklearn pointwise Ridge. This is not
-RAG and not `session.recommender`.
+Use `session.ranking` when you have candidate items and relevance labels
+for each query. Supply the query and item columns. `relevance_column` defaults
+to the Session target. Use `group_split()` on the query so each
+query stays in one partition.
+
+The core install fits a scikit-learn Ridge model. When the optional
+`buildml[ranking-industry]` backends are available, the default tries
+LightGBM LambdaRank, then XGBoost, then CatBoost. With Torch as the only
+optional ranking backend, the default uses `listwise_lite`. Use
+`session.recommender` to suggest items from user interactions or
+`session.rag` to retrieve passages from documents.
 
 [LTR deep](ranking-deep.md) ·
 Runnable example: [`examples/ranking_pointwise_loop.py`](../examples/ranking_pointwise_loop.py) ·

@@ -44,8 +44,12 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
                 "Using row index as edge endpoints without a stable id column.",
             ),
             worked_example_pattern=(
-                "session.graph.set_spec(edges_df, node_id_col='node_id') → "
-                "session.graph.fit(method='classical', mode='inductive').",
+                "Create one row per device, then attach edges between device IDs that actually "
+                "exist. Split the node rows for node classification.",
+                "The rows define node features and labels. The edge list defines relationships, "
+                "so duplicate IDs or an unresolved endpoint make the mapping ambiguous.",
+                "Check unique IDs, edge endpoints, and the intended prediction unit before "
+                "fitting.",
             ),
             related_concepts=(
                 "graph-inductive-transductive",
@@ -91,7 +95,13 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
                 "Using holdout labels in the loss.",
             ),
             worked_example_pattern=(
-                "session.graph.fit(method='gcn', mode='inductive') → session.graph.evaluate('test').",
+                "Predict labels for new stores linked to existing stores. There are "
+                "train-to-train, train-to-holdout, and holdout-to-holdout edges.",
+                "Inductive fitting uses the train subgraph. At scoring, inspect which edges into "
+                "new stores the model can use. Transductive fitting also has access to held-out "
+                "topology.",
+                "Choose the mode based on which edges are available when labels are inferred. "
+                "Report that availability with the score.",
             ),
             related_concepts=(
                 "graph-data-model",
@@ -126,7 +136,12 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing buildml[graph]; no features and metrics disabled.",),
             anti_patterns=("Computing global centrality on the full graph while claiming inductive.",),
             worked_example_pattern=(
-                "pip install 'buildml[graph]'; session.graph.fit(method='classical').",
+                "For node classification on a store network, fit a logistic model using numeric "
+                "store details. Compare it with a model that adds graph degree.",
+                "A node's degree depends on which edges the chosen graph mode allows. Using "
+                "degrees calculated from a larger graph can change the comparison.",
+                "Fit the graph features under the same topology rules as scoring, then check the "
+                "added signal on held-out nodes.",
             ),
             related_concepts=(
                 "graph-data-model",
@@ -169,8 +184,12 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
                 "Ignoring inductive vs transductive mode.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[graph-pyg]'; "
-                "session.graph.fit(method='pyg', pyg_model='gat', heads=4).",
+                "Fit a GraphSAGE model for devices that may appear after training. Record the "
+                "edge visibility and compare with a model using node features alone.",
+                "The GNN can gain information through neighbors. Coverage can vary when new "
+                "devices have few or no visible edges.",
+                "Check scores for connected and isolated holdout nodes. Save the tested model "
+                "choice and graph mode with the result.",
             ),
             related_concepts=(
                 "graph-inductive-transductive",
@@ -207,7 +226,13 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
                 "Ignoring inductive vs transductive disclosures.",
             ),
             worked_example_pattern=(
-                "pip install 'buildml[torch]'; session.graph.fit(method='gcn', mode='inductive').",
+                "Take a node linked to two neighbors and add its self-loop before message "
+                "passing. With symmetric normalization, the aggregation uses the degrees at both "
+                "ends.",
+                "Features at each node now combine its own values and weighted neighbor values. A "
+                "new edge can change those weights even when node features stay fixed.",
+                "Check whether the topology available at scoring matches the chosen graph mode. "
+                "Compare with a node-feature baseline before relying on edges.",
             ),
             related_concepts=(
                 "graph-inductive-transductive",
@@ -238,7 +263,12 @@ GRAPH_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Missing meta.json or graph_plan.joblib.",),
             anti_patterns=("Expecting checkpoint_load to restore GraphPlan.",),
             worked_example_pattern=(
-                "session.graph.save_bundle('artifacts/graph_bundle') → session.graph.load_bundle(...).",
+                "Save a fitted graph classifier and score a fixed node set before and after "
+                "loading. Supply the same node IDs and topology in both runs.",
+                "Match the graph mode, predictions, and class labels. A changed edge list can "
+                "produce different scores even with the same weights.",
+                "Save the graph input contract and the dataset snapshot needed to reproduce the "
+                "original result.",
             ),
             related_concepts=("graph-data-model", "leakage-boundary"),
         ),

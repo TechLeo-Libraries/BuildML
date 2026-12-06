@@ -189,7 +189,8 @@ BuildML cannot prove your boundary matches deployment.
 `compare_models` fits each candidate on train and ranks them on one
 partition. The default partition is **test**. The winner becomes the
 Session's fitted model. While you are still choosing, pass
-`partition="validation"`.
+`partition="validation"`. This example uses `f1_macro`, which gives each
+class the same weight, and prints the validation scores in rank order.
 
 ```python
 from sklearn.datasets import load_breast_cancer
@@ -213,8 +214,9 @@ comparison = session.compare_models(
         "forest": RandomForestClassifier(random_state=0),
     },
     partition="validation",
-    ranking_metric="f1",
+    ranking_metric="f1_macro",
 )
+print(comparison.to_frame()[["model", "f1_macro"]])
 ```
 
 Cross-validation and search draw folds from **train only**. If you

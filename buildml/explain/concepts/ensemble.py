@@ -51,7 +51,12 @@ ENSEMBLE_NOTES: dict[str, ConceptNote] = {
                 "Treating RandomForest via Session.fit as the native ensemble product.",
             ),
             worked_example_pattern=(
-                "split → prep → session.ensemble.fit_voting({'lr': ..., 'rf': ...}) → session.ensemble.evaluate.",
+                "Two classifiers assign positive probabilities of 0.8 and 0.2 and a third assigns "
+                "0.6. Compare the aggregate prediction with those of the component models.",
+                "An equal-weight soft vote averages to about 0.53. A random forest already "
+                "aggregates its own trees and appears as a single estimator in this comparison.",
+                "Compare ensemble and component results on the same validation rows. Inspect "
+                "probability calibration before relying on soft weights.",
             ),
             related_concepts=("ensemble-stacking-oof", "leakage-boundary", "baselines"),
         ),
@@ -97,7 +102,13 @@ ENSEMBLE_NOTES: dict[str, ConceptNote] = {
                 "Scoring stacking meta-features on Session test during fit.",
             ),
             worked_example_pattern=(
-                "split → prep → session.ensemble.fit_stacking(..., cv=5) → session.ensemble.evaluate(partition='test').",
+                "Fit several base models and create training predictions for the stack's "
+                "meta-model. For each row, use base models fitted without that row's fold.",
+                "In-sample predictions can look much better and teach the meta-model to expect "
+                "overly confident base scores. Out-of-fold predictions better match the intended "
+                "input at evaluation.",
+                "Check fold membership and fit preprocessors within the base folds. Evaluate the "
+                "fitted stack on a separate holdout.",
             ),
             related_concepts=(
                 "ensemble-blending-holdout",
@@ -147,7 +158,12 @@ ENSEMBLE_NOTES: dict[str, ConceptNote] = {
                 "Calling Session validation the 'blend set' while also reporting it as final eval.",
             ),
             worked_example_pattern=(
-                "split → prep → session.ensemble.fit_blending(..., holdout_fraction=0.2) → session.ensemble.evaluate.",
+                "Reserve a slice of training rows for blending. Fit the base models on the rest "
+                "and give their predictions on the reserved slice to the blender.",
+                "With 200 blend rows, the second-level model has 200 training examples even when "
+                "the base models saw thousands.",
+                "Use the Session validation split to compare blend sizes or stacking. Leave test "
+                "aside until the ensemble is selected.",
             ),
             related_concepts=(
                 "ensemble-stacking-oof",
@@ -196,7 +212,13 @@ ENSEMBLE_NOTES: dict[str, ConceptNote] = {
                 "Treating ensemble_bundle.v1 as a Session checkpoint.",
             ),
             worked_example_pattern=(
-                "session.ensemble.fit_stacking → session.ensemble.save_bundle → new Session → session.ensemble.load_bundle → evaluate.",
+                "Save a voting or stacking ensemble and run a short prediction batch before and "
+                "after loading its bundle.",
+                "Check the class order and all probability columns as well as the predicted "
+                "label. Two versions can predict the same label while returning different "
+                "probabilities.",
+                "Keep the input feature contract with the fitted ensemble and use the "
+                "corresponding pipeline if preprocessing also needs to travel.",
             ),
             related_concepts=("unsupervised-bundle-boundary", "leakage-boundary"),
         ),

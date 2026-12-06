@@ -5,9 +5,11 @@ pip install buildml
 # STL / ADF / changepoints: pip install "buildml[timeseries]"
 ```
 
-Inspect a series for trend, seasonality, and autocorrelation. Assign a
-`time` role and a target, then call `time_split`. The example analyzes
-the training rows.
+Use `session.timeseries.analyze()` to see how an existing series behaves.
+The report looks at trends, repeating patterns, and how each observation
+relates to earlier values. Assign a `time` role and a target, then call
+`time_split()`. The example analyzes the training rows. When you are ready
+to predict a future value, use `session.forecast.fit()`.
 
 [TS analysis deep](timeseries-analysis-deep.md) ·
 Runnable example: [`examples/timeseries_analyze_loop.py`](../examples/timeseries_analyze_loop.py) ·

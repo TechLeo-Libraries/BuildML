@@ -113,6 +113,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         ("Require TdaPlan.", "Score partition → topological feature matrix."),
         parameters=(
             _p("partition", "train | validation | test | all", "Rows to transform.", "test"),
+            _p("backend", "TdaBackend | None", "Optional backend override for applying the fitted topological transform."),
         ),
         inputs=("Partition numeric features.",),
         outputs=("TdaTransformResult (features matrix).",),
@@ -172,6 +173,10 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Evaluation partition.",
                 "validation",
             ),
+            _p("backend", "TdaBackend | None", "Optional backend override for the evaluation."),
+            _p("compare_diagram_distances", "bool", "Compute distances between the persistence diagrams for the selected partitions."),
+            _p("diagram_distance_metric", "DiagramDistanceMetric", "Distance used for the persistence diagrams, such as Wasserstein distance."),
+            _p("diagram_distance_dim", "int", "Homology dimension used for the diagram distance. Dimension 0 tracks components and dimension 1 tracks loops."),
         ),
         inputs=("Partition features + target.",),
         outputs=("TdaEvalResult metrics.",),

@@ -3,7 +3,6 @@
 ```bash
 pip install buildml
 # implicit ALS / BPR: pip install "buildml[recommenders-industry]"
-# LightFM hybrid: pip install "buildml[recommenders-lightfm]"
 ```
 
 You have user-item interactions and you want top-K items from the
@@ -15,14 +14,11 @@ classical `fit()` does not treat ids as features.
 `method=None`) is item kNN on sklearn. That stays sklearn even when
 `implicit` is installed, because this adapter routes explicit feedback to the sklearn methods. `feedback="implicit"` with `method=None` picks ALS when
 `buildml[recommenders-industry]` imported, otherwise sklearn NMF.
-LightFM is `method="lightfm"` (extra `recommenders-lightfm`, not the
-implicit extra). This extra excludes native Windows and Python 3.12 or newer.
-LightFM 1.17's published C extension failed to build on Python 3.12 in our
-installation checks. The example below was verified on Ubuntu with Python 3.11.
-
-For that environment, install LightFM in a dedicated virtual environment before
-installing the BuildML extra. LightFM 1.17 requires the legacy build path shown
-here; a C compiler and Python development headers must already be installed:
+Use `method="lightfm"` when you want the model to use user attributes or
+item attributes alongside interactions. BuildML's `recommenders-lightfm`
+extra supports non-Windows Python 3.10 and 3.11. The Ubuntu setup below
+needs a C compiler and Python development headers. It builds LightFM 1.17
+in its own environment before installing the BuildML extras.
 
 ```bash
 python3.11 -m venv .venv-lightfm
@@ -136,8 +132,11 @@ never a collaborative candidate.
 `backend="implicit"` with `feedback="explicit"` is refused. Use sklearn
 `svd` / `nmf` / `item_knn` for ratings, or LightFM for hybrid.
 
+The example uses both optional backends and needs the environment set up
+above. For a core-only example, start with the
+[recommenders quickstart](quickstart-recommenders.md).
+
 ```python
-# Requires: pip install "buildml[recommenders-industry,recommenders-lightfm]".
 import numpy as np
 import pandas as pd
 

@@ -51,8 +51,12 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Confusing with RAG retrieve/generate.",
             ),
             worked_example_pattern=(
-                "split → session.kg.fit(method='transe', head_column=..., "
-                "relation_column=..., tail_column=...) → session.kg.evaluate(k=10).",
+                "Create a knowledge graph with triples such as a library, located_in, and a city. "
+                "Hold out some triples for link prediction before fitting.",
+                "A training triple establishes a known typed relationship. An entity or relation "
+                "absent from the training vocabulary needs separate handling at evaluation.",
+                "Check vocabulary coverage of the holdout and decide whether the task is "
+                "completion among known entities or prediction for new entities.",
             ),
             related_concepts=(
                 "kg-transe-distmult",
@@ -71,7 +75,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Both use margin ranking with disclosed negative sampling."
             ),
             definition=(
-                "Native TransE scores −‖h+r−t‖; DistMult scores ⟨h,r,t⟩. "
+                "Native TransE scores how closely the translated head matches the tail. DistMult uses a sum of componentwise products. "
                 "PyKEEN adds RotatE (complex rotation) and ComplEx "
                 "(complex trilinear). Negatives corrupt head/tail on train triples."
             ),
@@ -105,9 +109,14 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Training negatives from test triples.",
             ),
             worked_example_pattern=(
-                "session.kg.fit(backend='pykeen', method='rotate', epochs=50) → "
-                "session.kg.predict_links(mode='tail')."
-            ,),
+                "Compare model scores for pairs linked by an asymmetric relation such as "
+                "parent_of. In a one-dimensional TransE example, use head 2, relation 3 and "
+                "tail 5.",
+                "The TransE distance is zero in that direction. DistMult's product is unchanged "
+                "when head and tail are swapped for the same relation.",
+                "Inspect performance by relation type and compare a model that can express "
+                "direction when reversed triples matter.",
+            ),
             related_concepts=("kg-triples", "kg-link-prediction"),
         ),
         _note(
@@ -126,8 +135,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "the true answer ranks near the top among train catalog entities."
             ),
             formal_idea=(
-                "For each holdout (h,r,t): rank t among entities for (h,r,?) "
-                "and h among entities for (?,r,t); average MRR / Hits@K."
+                "For each scorable holdout triple, rank the true head, tail and relation under their respective candidate sets. Aggregate all three sets of filtered ranks."
             ),
             why_it_matters=(
                 "Standard KG protocol; comparable across TransE/DistMult.",
@@ -145,24 +153,27 @@ KG_NOTES: dict[str, ConceptNote] = {
             failure_modes=("All-OOV holdout; k larger than catalog.",),
             anti_patterns=("Reporting raw loss as link-prediction quality.",),
             worked_example_pattern=(
-                "session.kg.evaluate(k=10) → inspect metrics['mrr'] / hits_at_10."
-            ,),
+                "A tail-ranking query places a known alternative true answer first, an incorrect "
+                "candidate second, and the held-out truth third.",
+                "Removing the other known true answer moves the truth to rank 2. Its reciprocal "
+                "rank is 1/2 and it counts as a hit at 2.",
+                "Report the filtering set and metric cutoff. Compare performance on rare "
+                "relations and queries with several valid answers.",
+            ),
             related_concepts=("kg-triples", "kg-transe-distmult", "leakage-boundary"),
         ),
         _note(
             key="kg-symbolic-query",
             title="Symbolic neighborhood / path / typed query",
             summary=(
-                "session.kg.query walks the train adjacency: neighbors, typed "
-                "(entity, relation, ?), or shortest path: not an LLM."
+                "Find neighbours, select typed relationships or trace bounded outgoing paths through recorded training edges."
             ),
             definition=(
                 "Symbolic queries operate on the materialised train triple "
                 "store (out/in adjacency). Paths use BFS capped by max_hops."
             ),
             intuition=(
-                "Ask 'who does Alice work with?' or 'is there a path from A to B?' "
-                "using stored edges: not generated text."
+                "Choose a stored relationship to look up known facts, or follow several links when you need a path between two entities."
             ),
             formal_idea=(
                 "neighbors(v); typed(v,r); path(s,t) via BFS on directed out-edges."
@@ -184,8 +195,13 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Treating session.kg.query as Cypher/Neo4j or as RAG retrieve.",
             ),
             worked_example_pattern=(
-                "session.kg.query(mode='typed', entity='Alice', relation='works_at')."
-            ,),
+                "Store triples from a book to an author and from that author to a city. Query for "
+                "a path from the book to the city with a two-hop limit.",
+                "The path links two stored relationships. A one-hop limit cannot return that "
+                "two-edge path.",
+                "Check the directions, relation types, and hop limit. Use link prediction "
+                "separately when you want to rank missing relationships.",
+            ),
             related_concepts=("kg-triples", "kg-link-prediction"),
         ),
         _note(
@@ -205,7 +221,7 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "with session.kg.load_bundle."
             ),
             formal_idea=("buildml.kg_bundle.v1 = meta.json + kg_plan.joblib."),
-            why_it_matters=("Prevents silent mixing of artifact types.",),
+            why_it_matters=("Use the saved graph for repeated lookups so the same entity IDs refer to the same nodes and relationships.",),
             how_buildml_uses=("session.kg.save_bundle / session.kg.load_bundle.",),
             interpretation_rules=(
                 "Bundles are complementary to checkpoints, not interchangeable.",
@@ -216,9 +232,14 @@ KG_NOTES: dict[str, ConceptNote] = {
                 "Loading a Graph ML or RAG bundle via session.kg.load_bundle.",
             ),
             worked_example_pattern=(
-                "session.kg.save_bundle(path) → session.kg.load_bundle(path) → session.kg.evaluate()."
-            ,),
-            related_concepts=("kg-triples", "checkpoint-boundary"),
+                "Save a trained KG bundle and rerun a fixed link query and a fixed path query "
+                "after reloading.",
+                "Link ranking checks embeddings and vocabulary order. The path query checks the "
+                "saved train adjacency.",
+                "Keep the source triples and split with your experiment if you need to retrain or "
+                "audit which edges were available.",
+            ),
+            related_concepts=("kg-triples", "checkpoint-integrity"),
         ),
     )
 }

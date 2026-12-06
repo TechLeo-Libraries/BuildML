@@ -3,7 +3,6 @@
 ```bash
 pip install buildml
 # SMOTE: pip install "buildml[imbalanced]"
-# SDV: pip install "buildml[synthetic-industry]"
 ```
 
 Train-fitted generators. Default is native Gaussian copula. This is not
@@ -75,7 +74,13 @@ tstr = session.synthetic.evaluate(mode="tstr", partition="test")
 session.synthetic.save_bundle("artifacts/synthetic_demo_bundle")
 ```
 
-## SDV industry path (when installed)
+## Generate rows with SDV and CTGAN
+
+Install BuildML 2.7.0 with SDV 1.x to run this example.
+
+```bash
+python -m pip install "buildml[synthetic-industry]==2.7.0" "sdv<2"
+```
 
 ```python
 import numpy as np
@@ -107,7 +112,6 @@ session = (
     .split(test_size=0.25, validation_size=0.25, random_state=0)
 )
 
-# Requires: pip install "buildml[synthetic-industry]"
 session.synthetic.fit(backend="sdv", method="ctgan", epochs=2, batch_size=200)
 session.synthetic.sample(n=300)
 print(session.synthetic.evaluate(mode="fidelity", eval_backend="auto"))

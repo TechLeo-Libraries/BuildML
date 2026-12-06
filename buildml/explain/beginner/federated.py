@@ -192,7 +192,7 @@ FEDERATED_BEGINNER: dict[str, BeginnerLayer] = _index(
     _layer(
         "federated-fedprox",
         plain=(
-            "BuildML's FedProx option adds a proximal pull to FedAvg. After each local training pass, each client's weights are pulled part of the way back toward the shared global weights. The strength of the pull is `mu`. This reduces the size of local deviations from the shared weights."
+            "BuildML's FedProx option adds a proximal pull to FedAvg. After each local training pass, each client's weights are pulled part of the way back toward the shared global weights. The strength is `mu`. Values between zero and one shrink the adjusted deviation without crossing the round reference."
         ),
         analogy=(
             "Letting everyone edit the draft, but with a rule that no edit may stray more than so far from "
@@ -202,7 +202,7 @@ FEDERATED_BEGINNER: dict[str, BeginnerLayer] = _index(
             "Run local training exactly as in FedAvg.",
             "After each local epoch, move the client's coefficients a fraction `mu` back toward the round's global weights.",
             "Aggregate as usual.",
-            "Small `mu` means a gentle pull; large `mu` means clients barely move at all.",
+            "A pull of one reaches the reference coefficient. Values above one can overshoot it.",
             "`mu` must be greater than zero: at zero this is just FedAvg, and BuildML refuses the ambiguity.",
         ),
         use=(
@@ -210,7 +210,7 @@ FEDERATED_BEGINNER: dict[str, BeginnerLayer] = _index(
             "When a few large or unusual clients dominate the average.",
         ),
         avoid=(
-            "Do not set `mu` high enough to freeze local learning; you will converge quickly to a model that learned nothing local.",
+            "Use a held-out comparison to check how strongly the pull suppresses local variation or changes client performance.",
             "Do not use it before trying FedAvg: you need the baseline to know whether the pull helps.",
         ),
         myths=(

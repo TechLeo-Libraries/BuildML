@@ -1,6 +1,6 @@
 {
   "source_revision": "ff4fd1d242dd79dd13c5d1e802b288deb27a3ea8",
-  "provenance": "Literal paragraph declarations from the archived stage configuration; no values taken from produced Academy payloads.",
+  "provenance": "Literal paragraph declarations from the archived stage configuration with explicit Academy copy revisions. Expected paragraphs come from authored text.",
   "declarations": [
     {
       "slug": "baselines",
@@ -198,7 +198,7 @@
       "slug": "confusion-matrix",
       "field": "pitfalls",
       "section": "pitfalls",
-      "paragraph": "Reading a confusion matrix at 0.5 when you will deploy another cut.",
+      "paragraph": "Check the class order before reading the matrix. Reversing the labels swaps the interpretation of each cell.",
       "source": "buildml/dashboard/academy_curriculum/stage_04.py",
       "line": 267
     },
@@ -206,7 +206,7 @@
       "slug": "confusion-matrix",
       "field": "plain",
       "section": "what_it_means",
-      "paragraph": "The confusion matrix counts TP/FP/FN/TN at a chosen threshold - the anatomy of errors.",
+      "paragraph": "A confusion matrix counts the combinations of actual and predicted class. Each off-diagonal cell shows one type of mistake.",
       "source": "buildml/dashboard/academy_curriculum/stage_04.py",
       "line": 249
     },
@@ -214,7 +214,7 @@
       "slug": "confusion-matrix",
       "field": "technical",
       "section": "technical_depth",
-      "paragraph": "session.evaluate(...) exposes confusion diagnostics for classifiers.",
+      "paragraph": "BuildML returns the class order alongside the matrix. Rows are actual labels and columns are predicted labels.",
       "source": "buildml/dashboard/academy_curriculum/stage_04.py",
       "line": 250
     },
@@ -222,7 +222,7 @@
       "slug": "confusion-matrix",
       "field": "what_to_change",
       "section": "worked_example/what_to_change",
-      "paragraph": "Inspect errors at the operating threshold you will ship.",
+      "paragraph": "Use your target and predictors, then evaluate on held-out rows at the threshold you plan to use.",
       "source": "buildml/dashboard/academy_curriculum/stage_04.py",
       "line": 266
     },
@@ -230,7 +230,7 @@
       "slug": "confusion-matrix",
       "field": "why",
       "section": "why_it_matters",
-      "paragraph": "Single scalar metrics hide which mistakes you make.",
+      "paragraph": "Two models can have the same accuracy while making errors with very different costs.",
       "source": "buildml/dashboard/academy_curriculum/stage_04.py",
       "line": 251
     },
@@ -238,7 +238,7 @@
       "slug": "correlation",
       "field": "what_to_change",
       "section": "worked_example/what_to_change",
-      "paragraph": "Use a correlation threshold to identify pairs for review, then compare feature choices on validation data.",
+      "paragraph": "Replace celsius and fahrenheit with two numeric columns. Check the number of valid pairs before reading the correlation. Use training rows if the result will guide feature choices.",
       "source": "buildml/dashboard/academy_curriculum/stage_02.py",
       "line": 150
     },
@@ -1094,7 +1094,7 @@
       "slug": "sample-size-and-power",
       "field": "pitfalls",
       "section": "pitfalls",
-      "paragraph": "Claiming 0.01 AUC gains on 40 positives.",
+      "paragraph": "A large total row count can hide the small number of records that determine a rare-event metric.",
       "source": "buildml/dashboard/academy_curriculum/stage_03.py",
       "line": 489
     },
@@ -1102,7 +1102,7 @@
       "slug": "sample-size-and-power",
       "field": "plain",
       "section": "what_it_means",
-      "paragraph": "Small n makes every metric noisy. Fancy models do not create information.",
+      "paragraph": "A metric based on a few cases can change sharply when one prediction changes.",
       "source": "buildml/dashboard/academy_curriculum/stage_03.py",
       "line": 477
     },
@@ -1110,7 +1110,7 @@
       "slug": "sample-size-and-power",
       "field": "technical",
       "section": "technical_depth",
-      "paragraph": "With rare positives, effective sample size is the minority count, not n.",
+      "paragraph": "Recall depends on how many observed positives reach the holdout. Repeated rows within a group can also reduce the amount of independent evidence.",
       "source": "buildml/dashboard/academy_curriculum/stage_03.py",
       "line": 478
     },
@@ -1118,7 +1118,7 @@
       "slug": "sample-size-and-power",
       "field": "what_to_change",
       "section": "worked_example/what_to_change",
-      "paragraph": "Compute minority class counts; set minimums before complex search.",
+      "paragraph": "Use your target and the proposed holdout size. Split whole groups when you expect to score new groups.",
       "source": "buildml/dashboard/academy_curriculum/stage_03.py",
       "line": 488
     },
@@ -1126,7 +1126,7 @@
       "slug": "sample-size-and-power",
       "field": "why",
       "section": "why_it_matters",
-      "paragraph": "Underpowered comparisons crown lucky winners.",
+      "paragraph": "A small performance difference may fall within the variation you would see from one sample to another.",
       "source": "buildml/dashboard/academy_curriculum/stage_03.py",
       "line": 479
     },

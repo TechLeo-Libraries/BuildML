@@ -4,13 +4,16 @@
 pip install buildml
 ```
 
-Train-only case memory, then kNN retrieve / reuse. Default is k=5 and
-euclidean. `backend=None` picks the industry ANN when hnswlib or faiss
-imports (`buildml[cbr-industry]` or `buildml[cbr-faiss]`), otherwise
-exact sklearn kNN. On Windows the default stays sklearn: in-process ANN
-wheels can crash the interpreter. `backend="industry"` there raises
-unless `BUILDML_ALLOW_CBR_INDUSTRY_WINDOWS=1`.
-`retain` refuses validation and test rows. This is not RAG.
+Use `session.cbr` when a new case can be answered from similar cases in
+your training table. Use `retrieve()` to inspect the neighbors and
+`reuse()` to make a prediction from their outcomes. The default looks
+for five neighbors using Euclidean distance.
+
+The core install uses exact scikit-learn search. With `backend=None`,
+BuildML can use approximate search when `hnswlib` or FAISS is installed
+through `buildml[cbr-industry]` or `buildml[cbr-faiss]`. Windows uses the
+scikit-learn default for compatibility. See the detailed guide for
+optional backend setup. To search passages from documents, use `session.rag`.
 
 [CBR deep](cbr-deep.md) ·
 Runnable example: [`examples/cbr_knn_loop.py`](../examples/cbr_knn_loop.py) ·

@@ -293,6 +293,10 @@ for prediction and evaluation.
 SB3 policy bundles store the backend's native model archive and restore the
 policy on CPU when loaded.
 
+This example first fits an imitation model from labeled actions. The PPO
+part then trains a separate policy in CartPole for 25,000 environment
+steps, so that part takes longer to run.
+
 ```python
 # Requires: pip install "buildml[rl-industry]" (Gymnasium and Stable-Baselines3).
 import numpy as np

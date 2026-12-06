@@ -43,21 +43,33 @@ an operation. Similarly, `audit` groups workflow methods without replacing
 
 ## Discover available methods
 
-This example lists namespaces, their capabilities, and the methods in the
-fairness namespace. Discovery does not fit a model or require a dataset.
+Start with the question you want to answer. The discovery methods work
+before you load any data.
+
+| Question | Call | What you get |
+| --- | --- | --- |
+| Which groups of methods exist? | `Session.list_facades()` | Namespaces such as `session.fairness` and the methods they group |
+| Which workflows does BuildML list, and what can I run here? | `Session.list_capabilities()` | The workflow catalog. Add `include_matrices=True` to check backend availability and optional installs |
+| What does the fairness audit take and return? | `Session.describe_method("fairness.evaluate")` | The preferred path, method description, and reference documentation |
+| What can I do within fairness? | `session.fairness.describe()` | A description of the methods in that namespace |
+| Which domains have results in this Session? | `session.list_active_domains()` | The `active_domains` list covers the domains this call checks. It is empty on a new Session |
 
 ```python
 from buildml import Session
 
-session = Session()
-print(Session.list_facades())
-print(Session.list_capabilities())
-print(Session.describe_method("fairness.evaluate"))
-print(session.fairness.describe())
-print(session.list_active_domains())
+reference = Session.describe_method("fairness.evaluate")
+print(reference["preferred_path"])  # session.fairness.evaluate
+print(reference["catalog"]["definition"])
+print(reference["docstring"])
 ```
 
-Discovery results identify each method's stability tier:
+The description tells you what the audit measures. Use the reference
+documentation when choosing the grouping columns or reading the report.
+Development builds also include `reference["signature"]` for the arguments
+and their defaults, and `reference["catalog"]["parameters"]` for what
+each argument does.
+
+The stability tier tells you which call form to use and how stable the API is.
 
 | Tier | Meaning |
 | --- | --- |
@@ -65,19 +77,31 @@ Discovery results identify each method's stability tier:
 | `domain` | Specialized methods; use the namespace form |
 | `experimental` | APIs that may change as their backends and behavior develop; review release notes before upgrading |
 
-## Explain a method
+## Understand an operation before you run it
 
-The teaching APIs accept both namespace paths and legacy flat names.
-This example retrieves explanations without executing either operation:
+Once you have picked a method, use `session.explain()` to see what it
+needs and which requirements your Session already meets. After running the
+method, use `moment="after"` to see the latest matching call in your history.
 
 ```python
 from buildml import Session
 
 session = Session()
-fairness_explanation = session.explain("fairness.evaluate")
-forecast_explanation = session.explain("session.forecast.fit")
+explanation = session.explain("fairness.evaluate", moment="before")
+print(explanation.purpose)
+print(explanation.prerequisite_status)
+print(explanation.risks[0])
 ```
 
-Catalog entries and operation history retain their canonical flat names,
-so an explanation requested for `fairness.evaluate` identifies its
-operation as `evaluate_fairness`.
+For an empty Session, the prerequisites tell you to load the data, create
+a split, and fit a classifier. The risk note reminds you to choose the
+decision threshold before looking at the test results.
+
+When you write code, call `session.fairness.evaluate()`. When you look
+up the method, `describe_method()` and `explain()` also accept
+`fairness.evaluate` and `evaluate_fairness`. In 2.7.0, use
+`session.learn("evaluate_fairness")` to read about the method.
+Development builds also accept `session.learn("fairness.evaluate")`.
+
+The [fairness walkthrough](fairness-deep.rst) uses these methods to read
+a report with similar selection rates and different error rates.

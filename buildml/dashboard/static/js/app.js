@@ -10,6 +10,7 @@ import { hydrateIcons, iconSvg } from "./icons.js";
 import { renderAcademy as renderAcademyView } from "./academy_view.js";
 import {
   callout,
+  equationList,
   sectionScaffold,
   whatToChange,
   wireLearnUi,
@@ -29,11 +30,12 @@ import {
 
 const state = {
   meta: null,
-  charts: null,
-  chartsTheme: null,
+  chartRequests: new Map(),
+  academyRequest: null,
   route: "cockpit",
   navigationId: 0,
-  sort: { key: null, dir: "asc" },
+  sort: { table: null, key: null, dir: "asc" },
+  profileColumnQueries: Object.create(null),
   // Ephemeral only: cleared on refresh. Never written to the server or disk.
   gateSessionMarks: Object.create(null),
   gateFilter: "all",
@@ -46,6 +48,7 @@ const state = {
 
 const main = () => document.getElementById("main");
 const offlineBundle = () => window.__BUILDML_OFFLINE__ || null;
+const boardTableRows = new Map();
 
 function currentTheme() {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -188,7 +191,7 @@ function chartLayoutOverrides() {
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
     font: {
-      family: 'Barlow, "Segoe UI", "Helvetica Neue", sans-serif',
+      family: '"Segoe UI", "Helvetica Neue", system-ui, sans-serif',
       color: t.ink,
     },
     title: { font: { color: t.ink } },
@@ -232,18 +235,30 @@ function chartLayoutOverrides() {
   };
 }
 
-async function ensureCharts() {
+function ensureCharts() {
   const theme = currentTheme();
-  if (!state.charts || state.chartsTheme !== theme) {
-    state.charts = await api(`/api/charts?theme=${encodeURIComponent(theme)}`);
-    state.chartsTheme = theme;
+  if (!state.chartRequests.has(theme)) {
+    const request = api(`/api/charts?theme=${encodeURIComponent(theme)}`).catch((error) => {
+      state.chartRequests.delete(theme);
+      throw error;
+    });
+    state.chartRequests.set(theme, request);
   }
-  return state.charts;
+  return state.chartRequests.get(theme);
 }
 
 function themedLayout(baseLayout) {
   const overrides = chartLayoutOverrides();
   const base = baseLayout || {};
+  const axis = (config, theme) => {
+    const title = typeof config?.title === "string" ? { text: config.title } : config?.title;
+    return {
+      ...config,
+      ...theme,
+      tickfont: { ...config?.tickfont, ...theme.tickfont },
+      title: { ...title, font: { ...title?.font, ...theme.title.font } },
+    };
+  };
   const layout = {
     ...base,
     ...overrides,
@@ -251,24 +266,30 @@ function themedLayout(baseLayout) {
       typeof base.title === "object"
         ? { ...base.title, font: { ...(base.title.font || {}), color: overrides.font.color } }
         : { text: base.title, font: { color: overrides.font.color } },
-    xaxis: { ...(base.xaxis || {}), ...overrides.xaxis },
-    yaxis: { ...(base.yaxis || {}), ...overrides.yaxis },
+    xaxis: axis(base.xaxis, overrides.xaxis),
+    yaxis: axis(base.yaxis, overrides.yaxis),
     legend: { ...(base.legend || {}), ...overrides.legend },
     hoverlabel: { ...(base.hoverlabel || {}), ...overrides.hoverlabel },
     uniformtext: { ...(base.uniformtext || {}), ...overrides.uniformtext },
   };
   if (Array.isArray(base.annotations)) {
     const muted = overrides.meta.annotation_color;
-    layout.annotations = base.annotations.map((item) => ({
-      ...item,
-      font: { ...(item.font || {}), color: muted },
-    }));
+    layout.annotations = base.annotations
+      .filter((item) => item.name !== "buildml-footnote")
+      .map((item) => ({ ...item, font: { ...item.font, color: muted } }));
   }
   for (const key of Object.keys(base)) {
-    if (/^xaxis\d+$/.test(key)) layout[key] = { ...base[key], ...overrides.xaxis };
-    if (/^yaxis\d+$/.test(key)) layout[key] = { ...base[key], ...overrides.yaxis };
+    if (/^xaxis\d+$/.test(key)) layout[key] = axis(base[key], overrides.xaxis);
+    if (/^yaxis\d+$/.test(key)) layout[key] = axis(base[key], overrides.yaxis);
   }
   return layout;
+}
+
+function showChartNote(element, layout) {
+  if (!element) return;
+  const note = layout?.annotations?.find((item) => item.name === "buildml-footnote")?.text;
+  element.textContent = note || "";
+  element.hidden = !note;
 }
 
 function themeTraceData(data) {
@@ -303,13 +324,17 @@ function themeTraceData(data) {
 
 async function renderChart(host, chartId) {
   host.setAttribute("data-chart-id", chartId);
-  host.innerHTML = `<div class="empty" style="margin:0;padding:var(--space-4)">Loading chart…</div>`;
+  const card = host.closest("figure");
+  const expand = card?.querySelector("[data-expand-chart]");
+  host.innerHTML = `<div class="empty" role="status">Loading chart…</div>`;
   try {
     const charts = await ensureCharts();
     if (!host.isConnected || !host.getClientRects().length) return;
     const fig = charts[chartId];
-    if (!fig) {
-      host.innerHTML = `<div class="empty" style="margin:0">Chart unavailable.</div>`;
+    if (!fig?.data?.length) {
+      card?.classList.add("fig-card--empty");
+      const message = fig?.layout?.annotations?.[0]?.text || "Chart unavailable for this report.";
+      host.innerHTML = `<div class="empty">${escapeHtml(message)}</div>`;
       return;
     }
     if (!window.Plotly) {
@@ -325,15 +350,42 @@ async function renderChart(host, chartId) {
     );
     if (host.isConnected && host.getClientRects().length) {
       await window.Plotly.Plots.resize(host);
+      showChartNote(card?.querySelector(".chart-note"), fig.layout);
+      if (expand) expand.hidden = false;
     }
-  } catch (error) {
+  } catch {
     if (!host.isConnected || !host.getClientRects().length) return;
-    host.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+    host.innerHTML = '<div class="error-state" role="status">Could not load this chart. '
+      + '<button type="button" class="btn btn-secondary">Retry</button></div>';
+    host.querySelector("button").addEventListener("click", () => renderChart(host, chartId));
   }
 }
 
 async function mountCharts(root) {
-  const hosts = [...root.querySelectorAll("[data-mount-chart]")];
+  let hosts = [...root.querySelectorAll("[data-mount-chart]")];
+  const unavailable = root.querySelector("[data-unavailable-charts]");
+  if (unavailable && hosts.length) {
+    try {
+      const figures = await ensureCharts();
+      if (!unavailable.isConnected) return;
+      const missing = [];
+      hosts = hosts.filter((host) => {
+        const id = host.dataset.mountChart;
+        if (figures[id]?.data?.length) return true;
+        const reason = figures[id]?.layout?.annotations?.[0]?.text || "The report has no measurements for this chart.";
+        missing.push(`${chartName(id)}. ${reason}`);
+        host.closest("figure")?.remove();
+        return false;
+      });
+      if (missing.length) {
+        unavailable.hidden = false;
+        unavailable.querySelector("div").innerHTML = listHtml(missing);
+        if (!hosts.length) root.querySelector("[data-no-charts]").hidden = false;
+      }
+    } catch {
+      // Individual chart cards show a retry when the request fails.
+    }
+  }
   await Promise.all(hosts.map((host) => renderChart(host, host.getAttribute("data-mount-chart"))));
 }
 
@@ -370,8 +422,8 @@ function primaryNavActions(active) {
   // App header: Offline HTML is the sole primary export. CSV/PDF stay on API
   // routes for automation; Static EDA keeps its own print/PDF path.
   const offlineHtml = offline
-    ? `<span class="btn btn-primary blueprint" title="This file is already an offline snapshot">${corners()}Offline snapshot</span>`
-    : `<a class="btn btn-primary blueprint" id="html-download" href="/api/export/html" title="Download offline HTML snapshot">${corners()}Offline HTML</a>`;
+    ? `<span class="sheet-note">Offline report</span>`
+    : `<a class="btn btn-primary blueprint" id="html-download" href="/api/export/html" title="Save this report as an HTML file">${corners()}Download offline report</a>`;
 
   if (active === "cockpit") {
     return `
@@ -420,24 +472,60 @@ function renderBoardNav() {
   ].join("");
 }
 
-function figureCards(ids) {
+const chartNames = {
+  severity_map: "Findings by severity", missing_rates: "Missing values by column",
+  role_summary: "Column roles", skew_profile: "Asymmetry in numeric columns",
+  quartile_spread: "Spread of numeric values", normality_flags: "Normality checks",
+  cardinality_entropy: "Distinct and common categorical values", mi_vs_target: "Mutual information with the target",
+  correlation_heatmap: "Pearson correlations", spearman_heatmap: "Spearman rank correlations",
+  cramers_v_bars: "Associations between categories", vif_bars: "Variance inflation by feature",
+  pca_variance: "Variation captured by principal components", target_balance: "Target distribution",
+  drift_flags: "Training and test differences", outlier_rates: "Values outside quartile fences",
+  outlier_bounds: "Lower and upper quartile fences", zscore_outlier_rates: "Values far from the mean",
+  multivariate_anomaly: "Unusual combinations of values",
+};
+
+const chartName = (id) => chartNames[id] || id.replaceAll("_", " ");
+
+const chartTopics = {
+  severity_map: ["cockpit", "findings"], missing_rates: ["quality", "missing values"],
+  role_summary: ["quality", "column roles"], skew_profile: ["features", "feature profiles"],
+  quartile_spread: ["features", "numeric profiles"], normality_flags: ["features", "distribution checks"],
+  cardinality_entropy: ["features", "categorical profiles"], mi_vs_target: ["relationships", "target associations"],
+  correlation_heatmap: ["relationships", "linear associations"], spearman_heatmap: ["relationships", "rank associations"],
+  cramers_v_bars: ["relationships", "categorical associations"], vif_bars: ["multivariate", "variance inflation"],
+  pca_variance: ["multivariate", "principal components"], target_balance: ["target", "target values"],
+  drift_flags: ["target", "training and test comparisons"], outlier_rates: ["outliers", "outlier counts"],
+  outlier_bounds: ["outliers", "outlier boundaries"], zscore_outlier_rates: ["outliers", "outlier counts"],
+  multivariate_anomaly: ["outliers", "unusual combinations"],
+};
+
+function figureCards(ids, { summarizeUnavailable = false, linkBoards = false } = {}) {
   if (!ids?.length) return "";
   return `
     <div class="figure-grid">
       ${ids
         .map(
-          (id, index) => `
+          (id) => `
         <figure class="fig-card blueprint">
           ${corners()}
-          <figcaption>Fig. ${index + 1} — ${escapeHtml(id.replaceAll("_", " "))}</figcaption>
+          <figcaption>${escapeHtml(chartName(id))}</figcaption>
           <div class="chart-actions">
-            <button type="button" class="btn btn-ghost om-mono" data-expand-chart="${escapeHtml(id)}" style="font-size:11px">Expand</button>
+            <button type="button" class="btn btn-ghost om-mono" data-expand-chart="${escapeHtml(id)}" aria-label="Expand ${escapeHtml(chartName(id))}" style="font-size:11px" hidden>Expand</button>
           </div>
           <div class="chart-host" data-mount-chart="${escapeHtml(id)}"></div>
+          <p class="chart-note" hidden></p>
+          ${linkBoards && chartTopics[id] ? `<p class="sheet-note"><a href="#/${chartTopics[id][0]}">Read about ${chartTopics[id][1]}</a></p>` : ""}
         </figure>`,
         )
         .join("")}
-    </div>`;
+    </div>
+    ${summarizeUnavailable ? `
+      <p class="sheet-note" data-no-charts hidden>This report has no charts for this board.</p>
+      <details class="gate-learn__details" data-unavailable-charts hidden>
+        <summary>Charts without results</summary>
+        <div class="gate-learn__details-body"></div>
+      </details>` : ""}`;
 }
 
 /* ── Cockpit (EDA Sheet - Cockpit) ─────────────────────────────── */
@@ -461,8 +549,7 @@ async function renderCockpit() {
   const chartIds = sheet.chart_ids || data.chart_ids || [];
   const version = kpis.version || "";
   const engine = kpis.engine || data.overview?.engine || adapt.engine || "pandas";
-  const sessionSentence =
-    sheet.session_sentence || adapt.session_sentence || "";
+  const warnings = data.warnings || [];
 
   updateChrome({
     kicker: `BuildML ${version} · Exploratory data analysis · ${engine}`,
@@ -472,18 +559,13 @@ async function renderCockpit() {
 
   const adaptChips = [
     adapt.target_column
-      ? `target · ${adapt.target_column}`
-      : "target · undeclared",
-    adapt.task ? `task · ${adapt.task}` : null,
-    adapt.n_columns != null ? `${adapt.n_columns} columns` : null,
+      ? `Target “${adapt.target_column}”`
+      : "Target unassigned",
+    adapt.task === "classification" && adapt.n_classes != null
+      ? `Classification with ${adapt.n_classes} ${adapt.n_classes === 1 ? "class" : "classes"}`
+      : adapt.task,
     adapt.eligible_features
-      ? `${adapt.eligible_features.length} eligible`
-      : null,
-    sheet.coverage?.ledger_items != null
-      ? `${sheet.coverage.ledger_items} ledger numbers`
-      : null,
-    (adapt.skipped_analyzers || []).length
-      ? `${adapt.skipped_analyzers.length} analyzers skipped/n-a`
+      ? `${adapt.eligible_features.length} ${adapt.eligible_features.length === 1 ? "feature" : "features"} included`
       : null,
   ].filter(Boolean);
 
@@ -493,9 +575,9 @@ async function renderCockpit() {
           <thead>
             <tr>
               <th class="col-sev">Sev</th>
-              <th class="col-key">Key</th>
-              <th class="col-detail">Detail</th>
-              <th class="col-evidence">Evidence</th>
+              <th class="col-key">Finding</th>
+              <th class="col-detail">What the report found</th>
+              <th class="col-evidence">Affected columns</th>
               <th class="col-concept">Concept</th>
             </tr>
           </thead>
@@ -520,21 +602,19 @@ async function renderCockpit() {
                         : "";
                       return `
               <tr id="${escapeHtml(row.anchor || "")}" class="cockpit-register-row"
-                  data-finding-key="${escapeHtml(row.key || "")}" tabindex="0" role="button"
-                  title="Open finding teaching sidebar">
+                  data-finding-key="${escapeHtml(row.key || "")}">
                 <td class="col-sev">${sevTag(row)}</td>
-                <td class="om-mono cell-wrap cell-wrap--key" style="font-size:12px">${escapeHtml(row.key)}</td>
+                <td class="cell-wrap cell-wrap--key">
+                  <button type="button" class="cockpit-finding-link" data-cockpit-open="finding"
+                    data-finding-key="${escapeHtml(row.key || "")}">${escapeHtml(row.teaching?.title || row.title)}</button>
+                </td>
                 <td class="cell-wrap cell-wrap--prose">
-                  ${escapeHtml(row.detail)}
-                  ${(row.caveats || []).length
-                    ? `<div class="sheet-note sheet-note--inline">${escapeHtml((row.caveats || []).join(" · "))}</div>`
-                    : ""}
+                  ${escapeHtml(row.teaching?.means || row.detail)}
                 </td>
                 <td class="cell-wrap cell-wrap--evidence">
-                  ${chips}
-                  <div class="om-mono text-muted" style="font-size:11px">${escapeHtml(row.evidence)}</div>
+                  ${chips || "—"}
                 </td>
-                <td class="cell-wrap cell-wrap--concept">${conceptLink(row.concept_key || row.concept, row.concept)}</td>
+                <td class="cell-wrap cell-wrap--concept">${conceptLink(row.concept_key || row.concept, row.concept_title || row.concept)}</td>
               </tr>`;
                     })
                     .join("")
@@ -561,6 +641,7 @@ async function renderCockpit() {
     sheet.ledger_glossary || {},
   );
 
+  const relatedFindings = new Map(register.map((row) => [row.key, row]));
   const sequenceBody = `
         <div class="table-wrap">
         <table class="table table--fit table--sequence">
@@ -568,9 +649,9 @@ async function renderCockpit() {
             <tr>
               <th class="col-n">#</th>
               <th class="col-priority">Priority</th>
-              <th class="col-action">Action</th>
-              <th class="col-call">Call</th>
-              <th class="col-based">Based on</th>
+              <th class="col-action">What to check</th>
+              <th class="col-call">Python reference</th>
+              <th class="col-based">Report finding</th>
             </tr>
           </thead>
           <tbody>
@@ -581,7 +662,7 @@ async function renderCockpit() {
                       (r) => `
               <tr>
                 <td class="om-mono col-n" style="font-size:12px">${escapeHtml(r.n)}</td>
-                <td class="om-mono cell-wrap" style="font-size:11px">${escapeHtml(r.when)}</td>
+                <td class="cell-wrap" style="font-size:11px">${escapeHtml({ BEFORE_MODELING: "Before fitting", NEXT: "Follow up" }[r.when] || r.when)}</td>
                 <td class="cell-wrap cell-wrap--prose">
                   ${escapeHtml(r.title)}
                   ${r.rationale ? `<div class="sheet-note sheet-note--inline">${escapeHtml(r.rationale)}</div>` : ""}
@@ -589,8 +670,11 @@ async function renderCockpit() {
                     ? `<div class="sheet-note">${escapeHtml((r.caveats || []).join(" · "))}</div>`
                     : ""}
                 </td>
-                <td class="om-mono cell-wrap" style="font-size:11px">${escapeHtml(r.call)}</td>
-                <td class="om-mono cell-wrap" style="font-size:11px">${escapeHtml(r.basis)}</td>
+                <td class="cell-wrap" style="font-size:11px">${r.call?.trim() && r.call.trim() !== "-" ? `<code>${escapeHtml(r.call)}</code>` : "—"}</td>
+                <td class="cell-wrap" style="font-size:11px">${(r.basis_keys || []).map((key) => {
+                  const row = relatedFindings.get(key);
+                  return row ? `<button type="button" class="cockpit-finding-link" data-cockpit-open="finding" data-finding-key="${escapeHtml(key)}">${escapeHtml(row.teaching?.title || row.title)}</button>` : "";
+                }).filter(Boolean).join(" ") || "—"}</td>
               </tr>`,
                     )
                     .join("")
@@ -599,11 +683,7 @@ async function renderCockpit() {
           </tbody>
         </table>
         </div>
-        ${whatToChange(sheet.what_to_change || [], { title: "What to change next" })}
-        ${callout(
-          "advanced",
-          "Recommendations name Session operations; they do not execute them. Full-dataset descriptive EDA after a split summarises observed rows and is not train-fitted transform evidence.",
-        )}`;
+        ${whatToChange(sheet.what_to_change || [], { title: "Changes to consider" })}`;
 
   const domainsBody = `
         <div class="domain-brief-grid">
@@ -734,9 +814,9 @@ async function renderCockpit() {
         <div class="kpi__note">${escapeHtml(kpis.readiness_note || "")}</div>
       </div>
       <div class="kpi">
-        <div class="kpi__label">Scope</div>
-        <div class="kpi__value om-mono">${escapeHtml(kpis.scope || "—")}</div>
-        <div class="kpi__note">${escapeHtml(kpis.scope_note || "")}</div>
+        <div class="kpi__label">${kpis.profile_scope ? "Dataset profile" : "Detailed analysis rows"}</div>
+        <div class="kpi__value om-mono">${escapeHtml(kpis.profile_scope || kpis.scope || "—")}</div>
+        <div class="kpi__note">${escapeHtml(kpis.profile_note || kpis.scope_note || "")}</div>
       </div>
       <div class="kpi">
         <div class="kpi__label">Completeness</div>
@@ -750,21 +830,20 @@ async function renderCockpit() {
       </div>
     </section>
 
-    <div class="adapt-strip" aria-label="Session-adaptive context">
-      <div class="adapt-strip__label">This session</div>
-      <div>${escapeHtml(sessionSentence)}</div>
+    <p class="lead">Open a finding to see what was measured and what to check next. Use Readiness gates for decisions that need more evidence or your judgment.</p>
+
+    <div class="adapt-strip" aria-label="Report details">
+      <div class="adapt-strip__label">Report details</div>
       <div class="adapt-strip__chips">
         ${adaptChips.map((chip) => `<span class="adapt-chip">${escapeHtml(chip)}</span>`).join("")}
       </div>
     </div>
 
-    ${(data.warnings || []).length
-      ? callout(
-          "warning",
-          (data.warnings || []).map((w) => String(w)).join(" · "),
-          { title: "Sampling / scope disclosures" },
-        )
-      : ""}
+    ${warnings.length ? `
+      <details class="sheet-details">
+        <summary>How this report was run</summary>
+        <ul>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("")}</ul>
+      </details>` : ""}
 
     ${sectionScaffold({ n: "01", title: "Findings register", meta: meta.register, bodyHtml: registerBody })}
     ${sectionScaffold({
@@ -781,22 +860,22 @@ async function renderCockpit() {
       bodyHtml: ledgerBody,
       id: "cockpit-section-ledger",
     })}
-    ${sectionScaffold({ n: "04", title: "Recommended sequence", meta: meta.sequence, bodyHtml: sequenceBody })}
-    ${sectionScaffold({ n: "05", title: "Domain briefs", meta: meta.domains, bodyHtml: domainsBody })}
-    ${sectionScaffold({ n: "06", title: "Figures", meta: meta.figures, bodyHtml: figuresBody })}
+    ${sectionScaffold({ n: "04", title: "Suggested next steps", meta: meta.sequence, bodyHtml: sequenceBody })}
+    ${sectionScaffold({ n: "05", title: "Explore the analysis boards", meta: meta.domains, bodyHtml: domainsBody })}
+    ${sectionScaffold({ n: "06", title: "Charts", meta: meta.figures, bodyHtml: figuresBody })}
     ${sectionScaffold({ n: "07", title: "Methods and limitations", meta: meta.methods, bodyHtml: methodsBody })}
-    ${sectionScaffold({ n: "08", title: "Skipped and degraded analyses", meta: meta.degraded, bodyHtml: degradedBody })}
+    ${sectionScaffold({ n: "08", title: "Analyses with limits or no results", meta: meta.degraded, bodyHtml: degradedBody })}
   `;
-  await mountCharts(main());
-  if (navigationId !== state.navigationId) return;
   wireConceptChips(main());
   wireLearnUi(main());
   wireCockpitSheet(main(), sheet, {
+    onOpenConcept: openConcept,
     onCloseSiblings: () => {
       closeGateDrawer();
       closeConcept();
     },
   });
+  void mountCharts(main());
 }
 
 /* ── Gates (EDA Sheet - Readiness Gates) ───────────────────────── */
@@ -811,10 +890,10 @@ async function renderGates() {
   const toggleMark = (id) => {
     if (state.gateSessionMarks[id]) {
       delete state.gateSessionMarks[id];
-      toast("Session mark cleared (still not saved anywhere)");
+      toast("Reminder removed");
     } else {
       state.gateSessionMarks[id] = true;
-      toast("Marked for this browser tab only — refresh clears it");
+      toast("Reminder added for this tab");
     }
     void renderGates();
   };
@@ -828,17 +907,20 @@ async function renderGates() {
       void renderGates();
     },
     onToggleMark: toggleMark,
-    onOpenConcept: (key) => openConcept(key),
+    onOpenConcept: (key, opener) => {
+      closeGateDrawer();
+      state.activeGateIdRef.current = null;
+      void openConcept(key, opener);
+    },
     onToast: toast,
     onChrome: ({ outstanding, total }) => {
       updateChrome({
-        kicker: `${engine} ${version} · second pass · ${outstanding} of ${total} gates outstanding`,
+        kicker: `${engine} ${version} · ${outstanding} of ${total} checks need attention`,
         title: "Readiness gates",
         actionsHtml: primaryNavActions("gates"),
       });
     },
   });
-  wireConceptChips(main());
 }
 
 /* ── Academy (EDA Sheet - Academy) ─────────────────────────────── */
@@ -846,9 +928,15 @@ async function renderGates() {
 async function renderAcademy(query) {
   const navigationId = state.navigationId;
   if (typeof query === "string") state.academyQuery = query;
+  if (!state.academyRequest) {
+    state.academyRequest = api("/api/domains/academy").catch((error) => {
+      state.academyRequest = null;
+      throw error;
+    });
+  }
   await renderAcademyView({
     main,
-    api,
+    academy: state.academyRequest,
     updateChrome,
     primaryNavActions,
     wireConceptChips,
@@ -862,9 +950,11 @@ async function renderAcademy(query) {
 
 function tableFromRows(rows, tableId) {
   if (!rows?.length) return `<div class="empty" style="margin:0">No tabular evidence in this section.</div>`;
+  boardTableRows.set(tableId, rows);
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   let sorted = [...rows];
-  if (state.sort.key && keys.includes(state.sort.key)) {
+  const sortedKey = state.sort.table === tableId ? state.sort.key : null;
+  if (sortedKey && keys.includes(sortedKey)) {
     sorted.sort((a, b) => {
       const av = a[state.sort.key];
       const bv = b[state.sort.key];
@@ -880,12 +970,13 @@ function tableFromRows(rows, tableId) {
     });
   }
   return `
-    <div class="table-wrap">
+    <div data-board-table>
+    <div class="table-wrap" role="region" aria-label="Scrollable results" tabindex="0">
       <table class="table table--fit" id="${tableId}">
         <thead><tr>${keys
           .map(
             (key) =>
-              `<th scope="col" data-sort-key="${escapeHtml(key)}">${escapeHtml(key.replaceAll("_", " "))}${key.endsWith("_rate") ? " (fraction)" : ""}</th>`,
+              `<th scope="col"${key === sortedKey ? ` aria-sort="${state.sort.dir === "asc" ? "ascending" : "descending"}"` : ""}><button class="board-sort" type="button" data-sort-key="${escapeHtml(key)}">${escapeHtml(key)}${key === sortedKey ? ` <span aria-hidden="true">${state.sort.dir === "asc" ? "↑" : "↓"}</span>` : ""}</button></th>`,
           )
           .join("")}</tr></thead>
         <tbody>${sorted
@@ -895,74 +986,192 @@ function tableFromRows(rows, tableId) {
               `<tr>${keys
                 .map(
                   (key) =>
-                    `<td class="cell-wrap">${escapeHtml(formatCell(row[key]))}</td>`,
+                    `<td class="cell-wrap">${escapeHtml(formatCell(row[key], key))}</td>`,
                 )
                 .join("")}</tr>`,
           )
           .join("")}</tbody>
       </table>
     </div>
-    <p class="sheet-note">Showing ${Math.min(sorted.length, 200)} of ${sorted.length} rows.</p>
+    ${sorted.length > 200 ? `<p class="sheet-note">Showing the first 200 of ${sorted.length.toLocaleString()} rows.</p>` : ""}
+    </div>
   `;
 }
 
-function formatCell(value) {
-  if (value == null) return "";
-  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toPrecision(4);
-  if (typeof value === "object") return JSON.stringify(value);
+function formatCell(value, label) {
+  if (value == null) return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") {
+    if (label.endsWith("(%)")) {
+      if (value > 0 && value < 0.1) return "<0.1%";
+      if (value < 100 && value > 99.9) return ">99.9%";
+      return value.toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%";
+    }
+    return Number.isInteger(value) ? value.toLocaleString() : String(Number(value.toPrecision(4)));
+  }
   return String(value);
 }
 
-function rowsFromSection(section) {
-  if (!section) return [];
-  if (Array.isArray(section)) return section.filter((item) => item && typeof item === "object");
-  if (typeof section !== "object") return [];
-  if (section.missing_rate_by_column) {
-    return Object.entries(section.missing_rate_by_column).map(([column, rate]) => ({
-      column, "Missing (%)": rate == null ? null : rate * 100,
-    }));
+const percent = (fraction) => fraction == null ? null : 100 * fraction;
+
+function analysisTables(domain, sections) {
+  const table = (id, title, rows, note = "") => ({ id, title, rows, note });
+  const readRows = (items, labels) => (items || []).map((row) => Object.fromEntries(
+    Object.entries(labels).map(([key, label]) => [label, row[key]]),
+  ));
+
+  if (domain === "quality") {
+    const q = sections.quality || {};
+    const flags = [
+      ["Constant", q.constant_columns], ["Nearly constant", q.quasi_constant_columns],
+      ["Possible identifier", q.id_like_columns], ["Many distinct categories", q.high_cardinality_columns],
+      ["Mixed value formats", q.mixed_type_suspect_columns],
+    ];
+    return [
+      table("missing-values", "Missing values by column", Object.entries(q.missing_rate_by_column || {})
+        .map(([column, rate]) => ({ Column: column, "Missing values": q.missing_by_column?.[column], "Missing share (%)": percent(rate) }))
+        .sort((a, b) => (b["Missing share (%)"] ?? -1) - (a["Missing share (%)"] ?? -1)),
+      "The share uses all report rows for each column."),
+      table("quality-flags", "Columns to review", flags.flatMap(([flag, columns]) => (columns || []).map(
+        (column) => ({ Column: typeof column === "string" ? column : column.column || column.name, Check: flag }),
+      ))),
+    ];
   }
-  if (section.summary) return rowsFromSection(section.summary);
-  if (section.per_column && typeof section.per_column === "object" && !Array.isArray(section.per_column)) {
-    return Object.entries(section.per_column).map(([column, stats]) => {
-      if (stats && typeof stats === "object" && !Array.isArray(stats)) {
-        const flat = { column };
-        for (const [key, value] of Object.entries(stats)) {
-          if (key === "iqr_bounds" && Array.isArray(value) && value.length === 2) {
-            flat.iqr_lower = value[0];
-            flat.iqr_upper = value[1];
-          } else if (value == null || typeof value !== "object") {
-            flat[key] = value;
-          }
-        }
-        return flat;
-      }
-      return { column, value: stats };
-    });
+  if (domain === "features") {
+    const u = sections.univariate || {};
+    const entries = Object.entries(u.per_column || {});
+    return [
+      table("full-numeric", "Numeric summary for all rows", Object.entries(u.full_numeric_summary?.columns || {}).map(
+        ([column, stats]) => ({
+          Column: column, "Finite values": stats.count, Minimum: stats.min, Maximum: stats.max,
+          Mean: stats.mean, "Standard deviation": stats.std, "Estimated 5th percentile": stats.q05,
+          "Estimated median": stats.median, "Estimated 95th percentile": stats.q95,
+        }),
+      ), u.full_numeric_summary?.rows != null ? `Calculated across ${Number(u.full_numeric_summary.rows).toLocaleString()} rows in the report.` : ""),
+      table("numeric-profile", "Numeric column profiles", entries.filter(([, v]) => v.kind === "numeric").map(
+        ([column, v]) => ({
+          Column: column, "Values measured": v.count, Minimum: v.min, "25th percentile": v.q25,
+          Median: v.median, "75th percentile": v.q75, Maximum: v.max, Mean: v.mean, "Standard deviation": v.std,
+        }),
+      ), "These measurements use the rows selected for detailed analysis."),
+      table("categorical-profile", "Other column profiles", entries.filter(([, v]) => v.kind !== "numeric").map(
+        ([column, v]) => ({ Column: column, "Distinct values": v.nunique ?? v.n_unique, "Most frequent value": v.mode }),
+      )),
+      table("distribution-checks", "Distribution checks", entries.filter(([, v]) => v.kind === "numeric").map(
+        ([column, v]) => ({
+          Column: column, Skewness: v.skew, "Normality test": v.normality_method,
+          "Values tested": v.normality_sample_size,
+          "p-value": v.normality_pvalue, "Reason if unavailable": v.normality_reason,
+        }),
+      ), "A normality test compares the observed distribution with a normal distribution. Large samples can flag small departures."),
+    ];
   }
-  for (const key of [
-    "vif",
-    "numeric",
-    "categorical",
-    "flagged_columns",
-    "missing_rate_by_column",
-    "mutual_information_vs_target",
-  ]) {
-    if (key in section) {
-      const value = section[key];
-      if (Array.isArray(value)) return value.filter((item) => typeof item === "object");
-      if (value && typeof value === "object") {
-        return Object.entries(value).map(([k, v]) =>
-          typeof v === "object" && v && !Array.isArray(v) ? { column: k, ...v }
-            : key === "mutual_information_vs_target" ? { feature: k, "Mutual information (nats)": v }
-              : { metric: k, value: v },
-        );
-      }
-    }
+  if (domain === "relationships") {
+    const b = sections.bivariate || {};
+    const mi = b.mutual_information_vs_target || {};
+    return [
+      table("full-pearson", "Requested Pearson correlations across all report rows", readRows(b.full_pearson_pairs, {
+        left: "First column", right: "Second column", pearson: "Pearson correlation",
+        valid_pairs: "Paired values", scope_rows: "Rows checked",
+      }), "Each row used in a pair had a finite value in both columns."),
+      table("pearson-pairs", "Strongest Pearson correlations in the detailed analysis", readRows(b.top_abs_pearson_pairs, {
+        a: "First column", b: "Second column", corr: "Pearson correlation",
+      })),
+      table("categorical-pairs", "Associations between categories", readRows(b.categorical_pairs, {
+        a: "First column", b: "Second column", cramers_v: "Cramér’s V",
+      })),
+      table("target-association", "Mutual information with the target", (Array.isArray(mi)
+        ? mi.map((row) => [row.feature, row.mi])
+        : Object.entries(mi)).map(([feature, value]) => ({ Feature: feature, "Mutual information (nats)": value }))
+        .sort((a, b) => b["Mutual information (nats)"] - a["Mutual information (nats)"])),
+    ];
   }
-  return Object.entries(section)
-    .filter(([, v]) => typeof v !== "object" || v === null)
-    .map(([key, value]) => ({ metric: key.replaceAll("_", " "), value }));
+  if (domain === "multivariate") {
+    const m = sections.multivariate || {};
+    const pca = m.pca || {};
+    const vif = Array.isArray(m.vif) ? m.vif : Object.entries(m.vif || {}).map(([column, value]) => (
+      typeof value === "object" && value ? { column, ...value } : { column, vif: value }
+    ));
+    return [
+      table("variance-inflation", "Variance inflation by feature", readRows(vif, {
+        column: "Feature", vif: "Variance inflation factor", r2_other_features: "R² from other features",
+      })),
+      table("component-variance", "Variation captured by each principal component", (pca.explained_variance_ratio || []).map(
+        (share, i) => ({
+          Component: i + 1, "Variation captured (%)": percent(share),
+          "Total captured so far (%)": percent(pca.cumulative_explained_variance?.[i]),
+        }),
+      )),
+      table("correlation-groups", "Groups of related features", (m.correlation_clusters || []).map(
+        (columns, i) => ({ Group: i + 1, Features: columns.join(", ") }),
+      )),
+    ];
+  }
+  if (domain === "target") {
+    const target = sections.target || {};
+    const t = target.summary || {};
+    const d = sections.drift || {};
+    const classCounts = t.class_counts || {};
+    const tested = { column: "Column", train_n: "Training values", test_n: "Test values" };
+    return [
+      table("class-counts", "Observed class counts", Object.entries(classCounts).map(([label, count]) => ({
+        Class: label, "Labelled rows": count, "Share of usable labels (%)": percent(t.class_rates?.[label]),
+      })), target.class_scope_rows != null ? `Class counts cover ${Number(target.class_scope_rows).toLocaleString()} rows. Shares use rows with a recorded label.` : "Shares use rows with a recorded label."),
+      table("target-numeric", "Numeric outcome summary", Object.entries({
+        "Usable values": t.type === "regression_target" ? target.non_missing_target_rows : null,
+        Mean: t.mean, Median: t.median, "Standard deviation": t.std,
+      }).filter(([, value]) => value != null).map(([measure, value]) => ({ Measure: measure, Value: value }))),
+      table("target-correlations", "Numeric features and the outcome", readRows(target.top_numeric_associations, {
+        feature: "Feature", pearson: "Pearson correlation",
+      })),
+      table("target-comparisons", "Exploratory tests for the outcome",
+        readRows(target.numeric_separation_tests || target.categorical_effect_tests, {
+          feature: "Feature", pvalue: "p-value", qvalue_bh: "Adjusted p-value",
+        }), "Use adjusted results when reviewing multiple comparisons."),
+      table("numeric-drift", "Training and test distributions for numeric columns", readRows(d.numeric_drift, {
+        ...tested, ks_stat: "KS distance", qvalue_bh: "Adjusted p-value", flag: "Flagged for review",
+      })),
+      table("categorical-drift", "Training and test distributions for categorical columns", readRows(d.categorical_drift, {
+        ...tested, js_divergence: "Jensen–Shannon divergence", flag: "Flagged for review",
+      })),
+      table("drift-skipped", "Columns left out of the training and test comparison", Object.entries(d.skipped_columns || {})
+        .map(([column, reason]) => ({ Column: column, Reason: reason }))),
+    ];
+  }
+  if (domain === "outliers") {
+    const data = sections.outliers || {};
+    return [table("outlier-counts", "Flagged values and boundaries by column", Object.entries(data.per_column || {}).map(
+      ([column, details]) => ({
+        Column: column, "Values outside quartile fences": details.iqr_outlier_count,
+        "Share of analysed rows (%)": percent(details.iqr_outlier_rate),
+        "Lower quartile fence": details.iqr_bounds?.[0], "Upper quartile fence": details.iqr_bounds?.[1],
+        "Values more than 3 standard deviations from the mean": details.zscore_abs_gt_3,
+        "Share of measured values (%)": percent(details.zscore_abs_gt_3_rate),
+      }),
+    ), "The two rules can flag different values. Each flag is a reason to check the original record.")];
+  }
+  return [];
+}
+
+function renderBoardReading(guide) {
+  if (!guide) return "";
+  const lessons = (guide.concepts || []).map(({ key, title }) => conceptLink(key, title)).join("");
+  return `
+    <section class="gate-learn__section" data-board-reading>
+      <h2>What this report found</h2>
+      ${listHtml(guide.found)}
+      ${guide.scope ? `<p class="sheet-note">${escapeHtml(guide.scope)}</p>` : ""}
+      <h3>What to check next</h3>
+      ${paragraphsHtml(guide.next_check)}
+      <details class="gate-learn__details">
+        <summary>How to read this</summary>
+        <div class="gate-learn__details-body">
+          ${paragraphsHtml(guide.method)}
+          ${equationList(guide.equations)}
+          ${lessons ? `<div class="chip-row">${lessons}</div>` : ""}
+        </div>
+      </details>
+    </section>`;
 }
 
 async function renderDomain(domainKey) {
@@ -971,36 +1180,58 @@ async function renderDomain(domainKey) {
   if (navigationId !== state.navigationId) return;
   const domain = data.domain || {};
   updateChrome({
-    kicker: `BuildML · domain board · ${domain.key || domainKey}`,
+    kicker: "Exploratory data analysis",
     title: domain.title || domainKey,
     actionsHtml: primaryNavActions(domainKey),
   });
 
-  const sections = data.sections || {};
-  const tables = Object.entries(sections)
-    .map(([name, payload], index) => {
-      const rows = rowsFromSection(payload);
-      const n = String(index + 1).padStart(2, "0");
-      return `
-        <div class="spine">
-          <div class="spine__n">${n}</div>
-          <section>
-            <div class="spine__head"><h4>${escapeHtml(payload?.missing_rate_by_column ? "Missing values by column" : name.replaceAll("_", " "))}</h4></div>
-            ${tableFromRows(rows, `table-${name}`)}
-          </section>
-        </div>`;
-    })
-    .join("");
+  boardTableRows.clear();
+  const tables = analysisTables(domainKey, data.sections || {}).filter((table) => table.rows.length);
+  const guide = data.teaching?.reading_guide;
+  const search = tables.length > 0 && (domainKey === "quality" || domainKey === "features");
+  const query = () => state.profileColumnQueries[domainKey] || "";
+  const renderTables = () => {
+    const needle = query().trim().toLowerCase();
+    const matches = tables.map((table) => ({
+      ...table,
+      rows: needle ? table.rows.filter((row) => String(row.Column).toLowerCase().includes(needle)) : table.rows,
+    })).filter((table) => table.rows.length);
+    return matches.length ? matches.map((table) => `
+      <section class="board-evidence">
+        <h3>${escapeHtml(table.title)}</h3>
+        ${table.note ? `<p class="sheet-note">${escapeHtml(table.note)}</p>` : ""}
+        ${tableFromRows(table.rows, "table-" + table.id)}
+      </section>
+    `).join("") : '<p class="sheet-note" role="status">No columns match your search.</p>';
+  };
 
+  const chartIds = data.chart_ids || [];
   main().innerHTML = `
     <p class="lead">${escapeHtml(domain.short || "")}</p>
-    ${figureCards(data.chart_ids || [])}
-    ${tables || `<div class="empty">No domain tables.</div>`}
+    ${renderBoardReading(guide)}
+    ${tables.length ? `
+      <section class="board-results">
+        <h2>Results</h2>
+        ${search ? `
+          <label for="profile-column-query">Find a column</label>
+          <input type="search" class="input" id="profile-column-query" value="${escapeHtml(query())}" aria-controls="profile-column-results">
+        ` : ""}
+        <div id="profile-column-results">${renderTables()}</div>
+      </section>
+    ` : ""}
+    ${chartIds.length ? `<section class="board-results"><h2>Charts</h2>
+      ${figureCards(chartIds, { summarizeUnavailable: true, linkBoards: domainKey === "visuals" })}
+    </section>` : ""}
   `;
-  await mountCharts(main());
-  if (navigationId !== state.navigationId) return;
+  document.getElementById("profile-column-query")?.addEventListener("input", (event) => {
+    state.profileColumnQueries[domainKey] = event.target.value;
+    const results = document.getElementById("profile-column-results");
+    results.innerHTML = renderTables();
+    wireTableSort(results);
+  });
   wireConceptChips(main());
   wireTableSort(main());
+  void mountCharts(main());
 }
 
 /* ── Concept drawer ────────────────────────────────────────────── */
@@ -1019,42 +1250,59 @@ function listHtml(items) {
   return `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
 }
 
-function conceptSection(title, itemsOrText) {
-  if (!itemsOrText) return "";
-  if (Array.isArray(itemsOrText)) {
-    if (!itemsOrText.length) return "";
-    return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${listHtml(itemsOrText)}</div>`;
-  }
-  const text = String(itemsOrText).trim();
-  if (!text) return "";
-  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${paragraphsHtml(text)}</div>`;
+function noteTextKey(text) {
+  return String(text || "").trim().replace(/\s+/g, " ").replace(/\.$/, "");
 }
 
-async function openConcept(key) {
-  const data = await api(`/api/concepts/${encodeURIComponent(key)}`);
+function conceptSection(title, itemsOrText, seen, notationHtml = "") {
+  const isList = Array.isArray(itemsOrText);
+  const parts = isList ? itemsOrText : String(itemsOrText || "").split(/\n\n+/);
+  const unique = parts.filter((part) => {
+    const key = noteTextKey(part);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!unique.length && !notationHtml) return "";
+  const body = isList ? listHtml(unique) : paragraphsHtml(unique.join("\n\n"));
+  return `<div class="drawer-section"><h3>${escapeHtml(title)}</h3>${body}${notationHtml}</div>`;
+}
+
+let conceptOpener = null;
+let conceptRequest = 0;
+
+async function openConcept(key, opener) {
+  const request = ++conceptRequest;
+  let data;
+  try {
+    data = await api(`/api/concepts/${encodeURIComponent(key)}`);
+  } catch {
+    if (request === conceptRequest) toast("This concept note is unavailable in this report.");
+    return;
+  }
+  if (request !== conceptRequest) return;
+  if (opener && !opener.closest("#concept-drawer")) conceptOpener = opener;
   const note = data.concept || {};
   const drawer = document.getElementById("concept-drawer");
   const backdrop = document.getElementById("drawer-backdrop");
+  const seen = new Set([noteTextKey(note.summary)]);
+  const blocks = [
+    ["Definition", note.definition || note.details?.[0]],
+    ["Worked example", note.worked_example_pattern],
+    ["Intuition", note.intuition],
+    ["Formal idea", data.notation?.text ?? note.formal_idea, equationList(data.notation?.equations)],
+    ["Why it matters", note.why_it_matters],
+    ["How BuildML uses it", note.how_buildml_uses],
+    ["How to interpret outputs", note.interpretation_rules || note.interpretation],
+    ["Assumptions", note.assumptions],
+    ["Failure modes", note.failure_modes],
+    ["Anti-patterns", note.anti_patterns],
+    ["Details", !note.intuition && !note.formal_idea ? note.details : []],
+  ].map(([title, content, notationHtml]) => conceptSection(title, content, seen, notationHtml));
   document.getElementById("drawer-title").textContent = note.title || key;
   document.getElementById("drawer-body").innerHTML = `
-    <div class="drawer-section">
-      <p><strong>${escapeHtml(note.summary || "")}</strong></p>
-    </div>
-    ${conceptSection("Definition", note.definition || note.details?.slice?.(0, 1)?.[0])}
-    ${conceptSection("Intuition", note.intuition)}
-    ${conceptSection("Formal idea", note.formal_idea)}
-    ${conceptSection("Why it matters in ML workflows", note.why_it_matters)}
-    ${conceptSection("How BuildML uses it", note.how_buildml_uses)}
-    ${conceptSection("How to interpret outputs", note.interpretation_rules || note.interpretation)}
-    ${conceptSection("Assumptions", note.assumptions)}
-    ${conceptSection("Failure modes", note.failure_modes)}
-    ${conceptSection("Anti-patterns", note.anti_patterns)}
-    ${conceptSection("Worked example pattern", note.worked_example_pattern)}
-    ${
-      !note.intuition && !note.formal_idea && (note.details || []).length
-        ? `<div class="drawer-section"><h3>Details</h3>${listHtml(note.details)}</div>`
-        : ""
-    }
+    ${note.summary ? `<div class="drawer-section"><p><strong>${escapeHtml(note.summary)}</strong></p></div>` : ""}
+    ${blocks.join("")}
     <div class="drawer-section">
       <h3>Related concepts</h3>
       <div class="chip-row">${(data.related || [])
@@ -1066,23 +1314,37 @@ async function openConcept(key) {
     </div>
   `;
   drawer.classList.add("open");
+  drawer.inert = false;
   drawer.setAttribute("aria-hidden", "false");
+  drawer.setAttribute("role", "dialog");
+  drawer.setAttribute("aria-modal", "true");
+  drawer.setAttribute("aria-labelledby", "drawer-title");
   backdrop.hidden = false;
   document.body.style.overflow = "hidden";
   wireConceptChips(document.getElementById("drawer-body"));
+  document.getElementById("drawer-close")?.focus();
+  document.getElementById("app").inert = true;
 }
 
 function closeConcept() {
   const drawer = document.getElementById("concept-drawer");
+  conceptRequest++;
+  const wasOpen = drawer.classList.contains("open");
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
+  drawer.inert = true;
   document.getElementById("drawer-backdrop").hidden = true;
   document.body.style.overflow = "";
+  if (wasOpen) {
+    document.getElementById("app").inert = false;
+    if (conceptOpener?.isConnected) conceptOpener.focus();
+  }
+  conceptOpener = null;
 }
 
 function wireConceptChips(root) {
   root.querySelectorAll("[data-concept]").forEach((node) => {
-    node.addEventListener("click", () => openConcept(node.getAttribute("data-concept")));
+    node.addEventListener("click", () => void openConcept(node.getAttribute("data-concept"), node));
   });
   root.querySelectorAll("[data-expand-chart]").forEach((node) => {
     node.addEventListener("click", async () => {
@@ -1093,6 +1355,7 @@ function wireConceptChips(root) {
       document.getElementById("modal-title").textContent = fig?.layout?.title?.text || id;
       const host = document.getElementById("modal-figure");
       host.innerHTML = "";
+      showChartNote(document.getElementById("modal-chart-note"), fig?.layout);
       modal.showModal();
       if (fig && window.Plotly) {
         await window.Plotly.newPlot(
@@ -1107,23 +1370,37 @@ function wireConceptChips(root) {
 }
 
 function wireTableSort(root) {
-  root.querySelectorAll("th[data-sort-key]").forEach((th) => {
-    th.addEventListener("click", () => {
-      const key = th.getAttribute("data-sort-key");
-      if (state.sort.key === key) {
+  root.querySelectorAll("button[data-sort-key]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const table = button.closest("table");
+      const region = table.closest("[data-board-table]");
+      const key = button.dataset.sortKey;
+      const ids = [...document.querySelectorAll("th[aria-sort]")];
+      for (const sorted of ids) {
+        sorted.removeAttribute("aria-sort");
+        sorted.querySelector("[aria-hidden]")?.remove();
+      }
+      if (state.sort.table === table.id && state.sort.key === key) {
         state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc";
       } else {
+        state.sort.table = table.id;
         state.sort.key = key;
         state.sort.dir = "asc";
       }
-      navigate(state.route);
+      const restore = document.activeElement === button;
+      const scroll = table.parentElement.scrollLeft;
+      region.outerHTML = tableFromRows(boardTableRows.get(table.id), table.id);
+      const updated = document.getElementById(table.id);
+      updated.parentElement.scrollLeft = scroll;
+      wireTableSort(updated);
+      if (restore) updated.querySelector(`button[data-sort-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
     });
   });
 }
 
 /* ── Navigation / boot ─────────────────────────────────────────── */
 
-async function navigate(route) {
+async function navigate(route, { focus = false } = {}) {
   const navigationId = ++state.navigationId;
   state.route = route || "cockpit";
   renderBoardNav();
@@ -1140,6 +1417,11 @@ async function navigate(route) {
   } catch (error) {
     if (navigationId !== state.navigationId) return;
     main().innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+  }
+  if (navigationId !== state.navigationId) return;
+  if (focus) {
+    window.scrollTo(0, 0);
+    main().focus({ preventScroll: true });
   }
   hydrateIcons(document);
 }
@@ -1179,7 +1461,11 @@ async function boot() {
     // The keyboard skip link focuses the existing main element. It is an
     // in-page anchor, so keep the current board and its content in place.
     if (window.location.hash === "#main") return;
-    navigate(currentRoute());
+    closeGateDrawer();
+    closeCockpitDrawer();
+    closeConcept();
+    state.activeGateIdRef.current = null;
+    navigate(currentRoute(), { focus: true });
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;

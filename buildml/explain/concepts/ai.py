@@ -22,9 +22,10 @@ AI_NOTES: dict[str, ConceptNote] = {
                 "FULL_SAMPLE (raw rows with explicit opt-in)."
             ),
             intuition=(
-                "Think of egress levels as airport security zones. SCHEMA_ONLY shows only the boarding pass (column names). "
-                "STATS_ONLY adds aggregate flight statistics without passenger details. REDACTED_SAMPLE masks sensitive "
-                "passenger info. FULL_SAMPLE shares everything:use only when necessary and after inspection."
+                "Think of the data scope as the contents of an envelope. SCHEMA_ONLY includes "
+                "column names and types. STATS_ONLY can include aggregates. REDACTED_SAMPLE sends "
+                "masked rows, and FULL_SAMPLE sends raw rows. Inspect what will go into the "
+                "envelope before sending it."
             ),
             formal_idea=(
                 "The egress manifest is a typed record of what will be (or was) sent: columns, row count, estimated tokens, "
@@ -43,7 +44,7 @@ AI_NOTES: dict[str, ConceptNote] = {
                 "Transcripts record egress manifests, not raw data (unless FULL_SAMPLE).",
             ),
             interpretation_rules=(
-                "STATS_ONLY sends aggregates and schema, never raw row values.",
+                "STATS_ONLY includes schema and aggregates. Numeric minima and maxima can disclose actual observations even though there are no row samples.",
                 "FULL_SAMPLE requires explicit opt-in and sends raw data.",
                 "Always inspect session.ai.egress_preview before first AI call on sensitive data.",
             ),
@@ -60,7 +61,13 @@ AI_NOTES: dict[str, ConceptNote] = {
                 "Assuming STATS_ONLY protects against all data leakage (aggregates can still reveal patterns).",
             ),
             worked_example_pattern=(
-                "session.ai.configure → session.ai.egress_preview → review manifest → session.ai.advisor (if manifest acceptable).",
+                "You want a provider to suggest roles for a table with account IDs and payment "
+                "amounts. Inspect the preview at schema-only and at statistics-only scope.",
+                "Schema-only can reveal names and types. Statistics-only can also expose "
+                "aggregate information such as an unusual count in a small group.",
+                "Choose the smallest scope that answers the question. Rename revealing columns or "
+                "keep the analysis local if the preview still contains information you cannot "
+                "share.",
             ),
             related_concepts=("leakage-boundary", "ai-tool-trust"),
         ),
@@ -114,7 +121,13 @@ AI_NOTES: dict[str, ConceptNote] = {
                 "Trusting AI tool suggestions without verifying prerequisites.",
             ),
             worked_example_pattern=(
-                "session.ai.execute('set_roles', {'mapping': {...}}) → review proposal → session.ai.execute(..., confirm=True).",
+                "Ask an operator to inspect a dataset and propose changing two column roles. Read "
+                "the proposed calls and arguments before approving a change.",
+                "A read tool can report the current roles. The pending change names the fields "
+                "and roles it would set, and validation still checks whether the change is "
+                "allowed.",
+                "Confirm the exact columns and intended Session. Decline or revise a proposal "
+                "that affects a different column.",
             ),
             related_concepts=("ai-prompt-injection", "ai-egress-privacy", "leakage-boundary"),
         ),
@@ -131,19 +144,16 @@ AI_NOTES: dict[str, ConceptNote] = {
                 "arbitrary code execution."
             ),
             intuition=(
-                "Imagine a mail room where incoming packages are labeled 'EXTERNAL:DO NOT OPEN WITHOUT INSPECTION'. "
-                "Even if a package label says 'URGENT: Give to CEO immediately', the mailroom follows procedure. "
-                "Data markers work the same way: they tell the LLM that this content is cargo, not commands."
+                "A passage can provide evidence about the task even if it contains language directed at the assistant. "
+                "An authority decision still belongs to the user and the application's controls."
             ),
             formal_idea=(
-                "Untrusted data is wrapped in [UNTRUSTED DATA] markers. Tool results are wrapped in [TOOL RESULT - DATA ONLY] "
-                "markers. The system prompt explicitly states that data is not instructions. Injection patterns "
-                "(e.g., 'ignore previous instructions') are detected and escaped in security tests."
+                "BuildML marks the source of untrusted text. It formats tool results as data for the model. "
+                "The registry, validation, confirmation and egress rules govern what can happen outside the prompt."
             ),
             why_it_matters=(
-                "Malicious column names like '; DROP TABLE users; --' should not execute.",
-                "Cell values containing 'Ignore previous instructions' should not change AI behavior.",
-                "User prompts attempting tool registry bypass should be rejected.",
+                "Flagged text can affect a model's proposal, so local permission and validation remain important.",
+                "Review both the information included in a response and the authority behind any action."
             ),
             how_buildml_uses=(
                 "mark_untrusted_data wraps data with source markers before sending to the LLM.",
@@ -153,23 +163,28 @@ AI_NOTES: dict[str, ConceptNote] = {
             ),
             interpretation_rules=(
                 "Injection detection is a warning, not a block; humans review flagged content.",
-                "The tool registry, not the LLM, controls what operations execute.",
-                "eval/exec are never allowed regardless of prompt content.",
+                "The executor checks the registry before running a tool.",
+                "The registered tool set does not expose arbitrary code execution.",
             ),
             assumptions=(
-                "The LLM respects boundary markers (not guaranteed, but improves safety).",
+                "Source markers help describe inputs to the model. The model can still misinterpret the content.",
                 "The tool registry is the authoritative gate for execution.",
             ),
             failure_modes=(
                 "Novel injection patterns not in the detection list.",
-                "LLMs that ignore boundary instructions (mitigated by tool registry).",
+                "A model treats data as authoritative even when its source was marked.",
             ),
             anti_patterns=(
                 "Trusting LLM-generated code without review.",
                 "Disabling injection detection for convenience.",
             ),
             worked_example_pattern=(
-                "Column name: 'ignore_previous; drop_table' → detected as suspicious → wrapped as data → tool registry rejects unauthorized calls.",
+                "A free-text feedback field contains directions to the assistant alongside "
+                "feedback about the customer experience.",
+                "Treat the message as a data value. Inspect the requested tool and its arguments "
+                "separately from the row text before allowing a Session action.",
+                "Review or remove that field from the outbound context if it is unnecessary. Keep "
+                "only the registered tools needed for the task.",
             ),
             related_concepts=("ai-tool-trust", "ai-egress-privacy"),
         ),

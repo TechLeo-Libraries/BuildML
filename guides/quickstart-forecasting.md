@@ -5,12 +5,16 @@ pip install buildml
 # ETS / ARIMA: pip install "buildml[timeseries]"
 ```
 
-You need a `time` role and `time_split` (or a chronological `inject_split`).
-Random, stratified, and group splits are refused. Fit is train-only.
-Default method is `auto`: ETS if statsmodels is installed, otherwise `lag_ridge`.
+Use `session.forecast` to predict later values from earlier observations.
+Give the date column the `time` role and use `time_split()` so the model
+trains on earlier rows. If you already have chronological partitions,
+pass them to `inject_split()`.
 
-This is not the analysis path. Stationarity and decompose live on
-`session.timeseries.*` and do not fit a forecaster.
+`method="auto"` uses exponential smoothing (ETS) when statsmodels is
+installed and `lag_ridge` otherwise. Use `forecast.evaluate()` to compare
+predictions with known values. Use `forecast.generate()` to predict values
+beyond a chosen origin. For trend and seasonality in an existing series,
+start with `session.timeseries.analyze()`.
 
 [Forecasting deep](forecasting-deep.md) ·
 Runnable example: [`examples/forecast_lag_loop.py`](../examples/forecast_lag_loop.py) ·

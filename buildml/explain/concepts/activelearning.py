@@ -45,7 +45,13 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
             ),
             anti_patterns=("Calling the test set 'the unlabeled pool'.",),
             worked_example_pattern=(
-                "After split, blank a fraction of train targets, session.active_learning.fit, session.active_learning.suggest_query.",
+                "Set aside 100 labeled inspection photos for test. In training, label 50 photos "
+                "and leave 450 targets missing to form the query pool.",
+                "A batch of 20 suggestions should identify unlabeled training rows. After "
+                "labeling those rows, the labeled training set grows to 70 and the pool shrinks "
+                "to 430.",
+                "Measure progress on the same evaluation protocol and keep the test labels out of "
+                "query selection.",
             ),
             related_concepts=("activelearning-human-labels", "semisupervised-label-missingness"),
         ),
@@ -81,7 +87,12 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting session.active_learning.suggest_query to return labels.",),
             anti_patterns=("Shipping a silent oracle that reads holdout truths in production code.",),
             worked_example_pattern=(
-                "q = session.active_learning.suggest_query(batch_size=5); session.active_learning.label_rows(indices=q.indices, labels=human_labels).",
+                "Ask an inspector to label three suggested images. Two labels are confirmed, "
+                "clear and damaged, and the third image needs a second opinion.",
+                "Apply the two confirmed labels to their original row IDs. The unresolved image "
+                "stays in the pool and the model can refit on the two new labels.",
+                "Record the disagreement and settle it before adding the third label. Treat the "
+                "query score as a reason to review the image.",
             ),
             related_concepts=("activelearning-train-pool", "activelearning-uncertainty"),
         ),
@@ -99,15 +110,15 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
                 "Torch BALD uses MC-dropout disagreement; mc_dropout uses predictive entropy."
             ),
             intuition=(
-                "Ask about the examples the model is least sure of: or where a "
-                "committee of clones argue the loudest."
+                "Ask for labels where the fitted model is uncertain or where "
+                "several fitted estimators disagree."
             ),
             formal_idea=(
                 "LC: 1-max p; margin: -(p_(1)-p_(2)); entropy: -∑ p log p; "
                 "QBC: vote entropy; EMC-lite: ||x||(1-p_max)."
             ),
             why_it_matters=(
-                "Strategy choice changes which rows burn the annotation budget.",
+                "The selection strategy determines which cases reviewers spend their time on.",
             ),
             how_buildml_uses=(
                 "session.active_learning.fit(strategy=...); session.active_learning.suggest_query(...).",
@@ -120,7 +131,13 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Using committee strategy without a fitted committee_.",),
             anti_patterns=("Random sampling while claiming uncertainty sampling.",),
             worked_example_pattern=(
-                "session.active_learning.fit(strategy='entropy') → session.active_learning.suggest_query(batch_size=10).",
+                "Compare two unlabeled images. A binary classifier gives its leading class "
+                "probabilities of 0.51 for one and 0.96 for the other.",
+                "The first image ranks as more uncertain. If the top ten queries are nearly "
+                "identical views of that image, ten labels may teach the model little beyond the "
+                "first.",
+                "Inspect the batch for duplicates. Compare uncertainty sampling with a diversity "
+                "strategy at the same labeling budget.",
             ),
             related_concepts=("activelearning-human-labels", "activelearning-bundle-boundary"),
         ),
@@ -135,14 +152,14 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
                 "not the ActiveLearningPlan weights."
             ),
             intuition=(
-                "Saving the notebook resume is not the same as saving the learner "
-                "and its labeling ledger."
+                "Preserve the fitted learner alongside the data snapshot "
+                "and the matching annotation history."
             ),
             formal_idea=(
-                "Artifacts are complementary: checkpoint_load ↛ active learner; "
-                "session.active_learning.load_bundle ↛ dataset rows."
+                "A Session checkpoint restores the dataset and split. "
+                "The active-learning bundle restores the annotation plan for those rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Restore the labeling ledger before making another query so you can see which examples already have labels.",),
             how_buildml_uses=(
                 "session.active_learning.save_bundle / session.active_learning.load_bundle.",
             ),
@@ -151,7 +168,12 @@ ACTIVELEARNING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting checkpoint_load to restore ActiveLearningPlan.",),
             anti_patterns=("Treating semisupervised bundles as active-learning plans.",),
             worked_example_pattern=(
-                "session.active_learning.save_bundle(path); other.active_learning.load_bundle(path).",
+                "Save the active-learning bundle before ending a labeling session, and save the "
+                "Session checkpoint for the corresponding data and split.",
+                "After loading both, confirm which rows were labeled, which remain in the pool, "
+                "and how many queries are left in the budget.",
+                "Resume on the matching dataset and row order. Compare the next suggested IDs "
+                "with the saved run before accepting new labels.",
             ),
             related_concepts=("activelearning-train-pool", "semisupervised-bundle-boundary"),
         ),

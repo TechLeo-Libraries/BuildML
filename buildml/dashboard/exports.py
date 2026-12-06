@@ -17,8 +17,10 @@ _CSV_BUILDERS = {
     "missing_rates": lambda report: _rows_missing(report),
     "quality_flags": lambda report: _rows_quality_flags(report),
     "univariate_numeric": lambda report: _rows_univariate_numeric(report),
+    "full_numeric_summary": lambda report: _rows_full_numeric_summary(report),
     "univariate_categorical": lambda report: _rows_univariate_categorical(report),
     "correlations": lambda report: _rows_correlations(report),
+    "full_pearson_pairs": lambda report: (report.get("bivariate") or {}).get("full_pearson_pairs") or [],
     "spearman": lambda report: _rows_spearman(report),
     "cramers_v": lambda report: _rows_cramers(report),
     "mutual_information": lambda report: _rows_mi(report),
@@ -1064,6 +1066,19 @@ def _univariate_per_column(report: dict[str, Any]) -> dict[str, Any]:
     if isinstance(per_column, dict):
         return per_column
     return {}
+
+
+def _rows_full_numeric_summary(report: dict[str, Any]) -> list[dict[str, Any]]:
+    full_summary = (report.get("univariate") or {}).get("full_numeric_summary") or {}
+    return [
+        {
+            "column": name,
+            "scope_rows": full_summary.get("rows"),
+            "percentiles": full_summary.get("percentiles"),
+            **values,
+        }
+        for name, values in (full_summary.get("columns") or {}).items()
+    ]
 
 
 def _rows_univariate_numeric(report: dict[str, Any]) -> list[dict[str, Any]]:

@@ -1,5 +1,6 @@
 """Dashboard launch handles own only the server they started."""
 
+import json
 import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,8 +22,11 @@ def reports():
     pytest.importorskip("uvicorn")
     pytest.importorskip("jinja2")
     return [
-        Session.ingest(pd.DataFrame({name: [1, 2, 4, 8]})).eda(include_plots=False, show=False)
-        for name in ("original_measure", "replacement_measure")
+        Session.ingest(pd.DataFrame({name: values})).eda(include_plots=False, show=False)
+        for name, values in (
+            ("original_measure", [1, None, 4, 8]),
+            ("replacement_measure", [1, None, None, 8, 10]),
+        )
     ]
 
 
@@ -54,6 +58,20 @@ def test_old_handle_cannot_clear_replacement_state(reports, stop_before_replacem
         )
         try:
             assert "Replacement studio" in _home(second.url)
+            for app, name, missing, rows in (
+                (first, "original_measure", 1, 4),
+                (second, "replacement_measure", 2, 5),
+            ):
+                if app is first and stop_before_replacement:
+                    continue
+                assert app.title in _home(app.url)
+                gates = json.loads(_home(app.url + "api/gates"))
+                evidence = next(gate["evidence"] for gate in gates["rows"] if gate["id"] == "01.2")
+                assert name in evidence
+                academy = json.loads(_home(app.url + "api/domains/academy"))
+                lesson = next(lesson for lesson in academy["concepts"] if lesson["slug"] == "missing-data")
+                assert f"{missing} cells missing" in lesson["session"]
+                assert academy["adaptivity"]["rows"] == rows
             first.stop()
             assert not first.is_running
             assert second.is_running

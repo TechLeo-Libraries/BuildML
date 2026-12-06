@@ -137,18 +137,18 @@ METALEARNING_BEGINNER: dict[str, BeginnerLayer] = _index(
     _layer(
         "metalearning-warm-start",
         plain=(
-            "Warm start trains one ordinary model on all your tasks pooled together, then uses it as a starting point. For a new task, it copies that model and refits it on the handful of examples you have: compare its speed and held-out performance with a model fitted from scratch on the same support set."
+            "BuildML pools training tasks, then copies the fitted classifier and refits it on one task's support data. The default classifiers reset their parameters at refit. Compare with a fresh classifier on the same support and query rows if you want to measure a transfer benefit."
         ),
         analogy=(
-            "Hiring someone with ten years in the industry rather than a new graduate. They still need a "
-            "week to learn your specifics, but the week is enough."
+            "Copying a worksheet preserves its current values. A calculation that fills every cell from scratch "
+            "can still give the same answer as a new worksheet."
         ),
         steps=(
             "Fit a logistic or SGD classifier on all training tasks pooled together: that is the meta-initialization.",
             "For a new task, clone it.",
             "Refit the clone on that task's small support set.",
             "Predict with the adapted clone.",
-            "The pooled starting point carries what is common across tasks; the refit captures what is specific.",
+            "Check whether the estimator reused its fitted parameters before attributing a query result to the pooled fit.",
         ),
         use=(
             "When tasks share a lot of structure and differ mainly in emphasis.",
@@ -161,7 +161,7 @@ METALEARNING_BEGINNER: dict[str, BeginnerLayer] = _index(
         myths=(
             (
                 "Warm start is MAML.",
-                "MAML explicitly optimizes the initialization so that adaptation works well. Warm start just uses a pooled fit as the starting point. They use different training objectives.",
+                "MAML trains the initialization using post-adaptation query loss. This method fits a pooled classifier and then refits a copy using task support.",
             ),
             (
                 "Pooled pretraining always beats per-task training.",

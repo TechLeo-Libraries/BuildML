@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from buildml.core.errors import BuildMLError, MissingExtraError, ValidationError
-from buildml.dashboard.state import DashboardState, clear_state, set_state
+from buildml.dashboard.state import DashboardState
 from buildml.eda.report import EDAReport
 
 
@@ -129,8 +129,8 @@ def launch_eda_app(
     the report, which includes column names, distributions, and example values.
     Local-only binding is the entire protection.
 
-    **One dashboard per process.** State is process-global, so a second launch
-    replaces the first one's data.
+    Each dashboard serves its own report. To keep two dashboards open, give
+    them different ports.
 
     **State is cleared on stop**, releasing the report and its figures.
 
@@ -178,7 +178,7 @@ def launch_eda_app(
         title=title,
         session_meta=session_meta or {},
     )
-    app = create_app()
+    app = create_app(state)
     config = uvicorn.Config(
         app,
         host=host,
@@ -188,7 +188,6 @@ def launch_eda_app(
     )
     server = uvicorn.Server(config)
     url = f"http://{host}:{port}/"
-    set_state(state)
 
     if blocking:
         try:
@@ -200,7 +199,7 @@ def launch_eda_app(
                 ).start()
             server.run()
         finally:
-            clear_state(expected=state)
+            app.state.dashboard = None
         return EDAAppHandle(
             host=host,
             port=port,
@@ -218,7 +217,7 @@ def launch_eda_app(
         except BaseException as exc:  # noqa: BLE001 - surface bind failures to waiter
             error_box.append(exc)
         finally:
-            clear_state(expected=state)
+            app.state.dashboard = None
 
     thread = threading.Thread(target=_run, name="buildml-eda-app", daemon=True)
     try:
@@ -228,7 +227,8 @@ def launch_eda_app(
         server.should_exit = True
         if thread.is_alive():
             thread.join(timeout=2)
-        clear_state(expected=state)
+        if not thread.is_alive():
+            app.state.dashboard = None
         raise
     if open_browser:
         webbrowser.open(url)

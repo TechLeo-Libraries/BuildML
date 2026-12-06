@@ -260,6 +260,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Prefer reduce_dimensions components when present.",
                 True,
             ),
+            _p("torch_epochs", "int", "Number of training epochs for the Torch hybrid method."),
+            _p("device", "str", "Device used to train the Torch hybrid method."),
         ),
         inputs=("Train partition + rules / induction config.",),
         outputs=("NeuroSymbolicPlan + NeuroSymbolicFitResult.",),

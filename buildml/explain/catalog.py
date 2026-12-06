@@ -15,6 +15,7 @@ descriptions remain editable in overlays).
 
 from __future__ import annotations
 
+from ast import literal_eval
 from dataclasses import replace
 from typing import Any
 
@@ -23,16 +24,24 @@ from buildml.explain.schemas import OperationSpec, ParameterSpec
 from buildml.explain.sync import load_operation_index
 
 
-def _parameter_from_index(item: dict[str, Any]) -> ParameterSpec:
+def _parameter_from_index(item: dict[str, Any], authored: ParameterSpec | None) -> ParameterSpec:
+    """Use the signature for required flags and defaults, with prose from the overlay."""
+    required = bool(item["required"])
+    default = item["default"]
+    if default is not None:
+        try:
+            default = literal_eval(default)
+        except (ValueError, SyntaxError):
+            # Some defaults are named objects. Keep their signature spelling.
+            pass
+    if authored is not None:
+        return replace(authored, required=required, default=default)
     return ParameterSpec(
         name=str(item["name"]),
         type_name=str(item.get("annotation") or "Any"),
-        description=(
-            f"Session.{item['name']} argument "
-            "(auto-filled from operation_index; overlay may supply richer prose)."
-        ),
-        required=bool(item.get("required")),
-        default=item.get("default"),
+        description="See the method reference for how to use this argument.",
+        required=required,
+        default=default,
     )
 
 
@@ -48,16 +57,12 @@ def _merge_index_parameters(spec: OperationSpec) -> OperationSpec:
         name = str(item["name"])
         if name in {"self", "cls"}:
             continue
-        existing = documented.get(name)
-        merged.append(existing if existing is not None else _parameter_from_index(item))
+        merged.append(_parameter_from_index(item, documented.get(name)))
     for name, item in documented.items():
         if name not in {entry.name for entry in merged}:
             merged.append(item)
-    if tuple(item.name for item in merged) == tuple(item.name for item in spec.parameters) and all(
-        documented.get(item.name) is item for item in merged if item.name in documented
-    ):
-        return spec
-    return replace(spec, parameters=tuple(merged))
+    parameters = tuple(merged)
+    return spec if parameters == spec.parameters else replace(spec, parameters=parameters)
 
 
 _RAW_OPERATIONS: tuple[OperationSpec, ...] = _OPERATIONS
