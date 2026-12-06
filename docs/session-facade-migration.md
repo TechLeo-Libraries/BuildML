@@ -65,7 +65,7 @@ print(reference["docstring"])
 
 The description tells you what the audit measures. Use the reference
 documentation when choosing the grouping columns or reading the report.
-Development builds also include `reference["signature"]` for the arguments
+Read `reference["signature"]` for the arguments
 and their defaults, and `reference["catalog"]["parameters"]` for what
 each argument does.
 
@@ -97,11 +97,9 @@ For an empty Session, the prerequisites tell you to load the data, create
 a split, and fit a classifier. The risk note reminds you to choose the
 decision threshold before looking at the test results.
 
-When you write code, call `session.fairness.evaluate()`. When you look
-up the method, `describe_method()` and `explain()` also accept
-`fairness.evaluate` and `evaluate_fairness`. In 2.7.0, use
-`session.learn("evaluate_fairness")` to read about the method.
-Development builds also accept `session.learn("fairness.evaluate")`.
+Call `session.fairness.evaluate()` to run the audit. Use `fairness.evaluate`
+or `evaluate_fairness` to look up the method in `describe_method()`,
+`explain()`, or `learn()`.
 
 The [fairness walkthrough](fairness-deep.rst) uses these methods to read
 a report with similar selection rates and different error rates.

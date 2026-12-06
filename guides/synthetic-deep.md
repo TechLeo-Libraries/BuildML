@@ -104,7 +104,7 @@ for the gap.
 | Backend | Extra | Methods |
 | --- | --- | --- |
 | `native` | none (`smote` needs `imbalanced`) | `bootstrap`, `gaussian_copula`, `smote` |
-| `sdv` | `synthetic-industry` with `sdv<2` on BuildML 2.7.0 | `ctgan`, `tvae`, `copulagan` |
+| `sdv` | `synthetic-industry` with `sdv<2` | `ctgan`, `tvae`, `copulagan` |
 
 **bootstrap**: resample train rows, optional `smooth_sigma` noise.
 
@@ -129,7 +129,7 @@ so a deliberately conditioned sample may trigger distribution warnings.
 300), `batch_size` (default 500). Small train sets (n < 100) may
 underfit; disclosures warn. Not DP.
 
-For the BuildML 2.7.0 example below, install the SDV 1.x environment
+For the example below, install the SDV 1.x environment
 shown in the [synthetic data quickstart](quickstart-synthetic.md#generate-rows-with-sdv-and-ctgan).
 
 ```python

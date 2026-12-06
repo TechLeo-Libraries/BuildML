@@ -296,9 +296,9 @@ Here the primer tells you to fit a model first and describes when its
 importance scores need care. Read `primer.glossary` for unfamiliar terms
 or `primer.mini_example` for an example call.
 
-On development builds, use `level="advanced"` and read
-`explanation.specification` when you need the full parameter list,
-assumptions, failure modes, and guidance on interpreting the result.
+Use `level="advanced"` and read `explanation.specification` for the full
+parameter list, assumptions, failure modes, and guidance on interpreting
+the result.
 The cross-validation example below shows how to use those fields.
 
 ### `learn`: the concept behind the call
@@ -352,9 +352,9 @@ print(concept.assumptions)
 print(concept.interpretation_rules)
 ```
 
-In 2.7.0, use `session.learn("cv_score", level="advanced").operation`
-for the operation primer. The following example uses the full
-`specification` available in development builds.
+Use the operation primer for the steps at a glance. The advanced
+`specification` explains what each argument changes and which forms of
+leakage to watch for.
 
 ```python
 from buildml import Session

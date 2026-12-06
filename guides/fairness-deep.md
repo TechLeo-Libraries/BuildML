@@ -132,9 +132,8 @@ partition with the classifier held fixed. If the audit leads you to
 choose a different model or threshold, make the choice on validation
 data and use a fresh holdout for the final assessment.
 
-In 2.7.0, `session.learn("evaluate_fairness").operation` gives you an
-operation lesson. In development builds, you can also read the
-group-disparity lesson for the formulas and how to interpret them.
+Use `session.learn("fairness.evaluate").operation` for the method lesson.
+Read the group-disparity concept for the formulas and how to interpret them.
 
 ```python
 from buildml import Session
