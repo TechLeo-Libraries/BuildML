@@ -364,6 +364,31 @@ def test_academy_view_module_wired() -> None:
     assert 'data-academy-mode' in view_js
     assert "catalog" in view_js
 
+def test_primary_equations_explain_inputs_in_lessons_and_notes() -> None:
+    from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
+    from buildml.explain.concepts import CONCEPT_NOTES
+
+    payload = build_academy_payload({})
+    equations = [equation for lesson in LESSON_EQUATIONS.values() for equation in lesson]
+    for key in CONCEPT_NOTES:
+        notation = note_notation(key)
+        if notation:
+            equations.extend(notation["equations"])
+    assert equations and all(equation["terms"] for equation in equations)
+    assert all(term and definition for equation in equations for term, definition in equation["terms"])
+
+    lesson = next(item for item in payload["concepts"] if item["slug"] == "outlier-screens")
+    first = lesson["sections"]["calculation"]["equations"][0]
+    assert "25th percentile" in dict(first["terms"])["Q₁"]
+    note = note_notation("outlier-handling")
+    assert note is not None
+    _, fences, zscore = note["equations"]
+    assert "1.5" in dict(fences["terms"])["k"]
+    assert "training mean" in dict(zscore["terms"])["μ̂"]
+    assert "number of values" in dict(zscore["terms"])["σ̂"]
+    assert "defaults to 3" in dict(zscore["terms"])["τ"]
+
+
 def test_worked_teaching_guides_have_runnable_examples_and_equations(capsys) -> None:
     from buildml.dashboard.academy_curriculum import all_lessons
     from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS

@@ -236,12 +236,15 @@ function mathNode(value) {
 /** Render the lesson's typed equations using native, offline MathML. */
 export function equationList(equations = []) {
   if (!equations.length) return "";
-  return `<div class="lesson-equations">${equations.map(({ label, spoken, expression }) => `
+  return `<div class="lesson-equations">${equations.map(({ label, spoken, expression, terms }) => `
     <figure class="lesson-equation">
       <figcaption>${escapeHtml(label)}</figcaption>
       <div class="lesson-equation__math">
         <math display="block" aria-label="${escapeHtml(spoken)}">${mathNode(expression)}</math>
       </div>
       <p>${escapeHtml(spoken)}</p>
+      ${terms?.length ? `<dl class="lesson-equation__terms" aria-label="Formula inputs and result">
+        ${terms.map(([term, explanation]) => `<div><dt>${escapeHtml(term)}</dt> <dd>${escapeHtml(explanation)}</dd></div>`).join("")}
+      </dl>` : ""}
     </figure>`).join("")}</div>`;
 }

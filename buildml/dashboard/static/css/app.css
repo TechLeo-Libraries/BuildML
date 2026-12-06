@@ -774,6 +774,16 @@ h1, h2, h3, h4, h5, h6 {
 .cockpit-register-row {
   cursor: pointer;
 }
+.cockpit-finding-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .cockpit-register-row:hover,
 .cockpit-register-row:focus-visible {
   background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg));
@@ -1672,6 +1682,10 @@ h1, h2, h3, h4, h5, h6 {
   font-family: math, "Cambria Math", serif;
 }
 .lesson-equation p { font-size: 13px; line-height: 1.5; }
+.lesson-equation__terms { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
+.lesson-equation__terms > div + div { margin-top: 6px; }
+.lesson-equation__terms dt { display: inline; font-weight: 700; margin-inline-end: 4px; }
+.lesson-equation__terms dd { display: inline; margin: 0; }
 .academy-entry .lesson-points li > p { margin-top: 2px; }
 .lesson-points .lesson-equations { margin: 8px 0 0; }
 .academy-entry .lesson-case__result p { margin: 4px 0 0; }

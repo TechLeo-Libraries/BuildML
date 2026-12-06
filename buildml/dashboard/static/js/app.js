@@ -516,9 +516,9 @@ async function renderCockpit() {
           <thead>
             <tr>
               <th class="col-sev">Sev</th>
-              <th class="col-key">Key</th>
-              <th class="col-detail">Detail</th>
-              <th class="col-evidence">Evidence</th>
+              <th class="col-key">Finding</th>
+              <th class="col-detail">What the report found</th>
+              <th class="col-evidence">Affected columns</th>
               <th class="col-concept">Concept</th>
             </tr>
           </thead>
@@ -543,21 +543,19 @@ async function renderCockpit() {
                         : "";
                       return `
               <tr id="${escapeHtml(row.anchor || "")}" class="cockpit-register-row"
-                  data-finding-key="${escapeHtml(row.key || "")}" tabindex="0" role="button"
-                  title="Open finding teaching sidebar">
+                  data-finding-key="${escapeHtml(row.key || "")}">
                 <td class="col-sev">${sevTag(row)}</td>
-                <td class="om-mono cell-wrap cell-wrap--key" style="font-size:12px">${escapeHtml(row.key)}</td>
+                <td class="cell-wrap cell-wrap--key">
+                  <button type="button" class="cockpit-finding-link" data-cockpit-open="finding"
+                    data-finding-key="${escapeHtml(row.key || "")}">${escapeHtml(row.teaching?.title || row.title)}</button>
+                </td>
                 <td class="cell-wrap cell-wrap--prose">
-                  ${escapeHtml(row.detail)}
-                  ${(row.caveats || []).length
-                    ? `<div class="sheet-note sheet-note--inline">${escapeHtml((row.caveats || []).join(" · "))}</div>`
-                    : ""}
+                  ${escapeHtml(row.teaching?.means || row.detail)}
                 </td>
                 <td class="cell-wrap cell-wrap--evidence">
-                  ${chips}
-                  <div class="om-mono text-muted" style="font-size:11px">${escapeHtml(row.evidence)}</div>
+                  ${chips || "—"}
                 </td>
-                <td class="cell-wrap cell-wrap--concept">${conceptLink(row.concept_key || row.concept, row.concept)}</td>
+                <td class="cell-wrap cell-wrap--concept">${conceptLink(row.concept_key || row.concept, row.concept_title || row.concept)}</td>
               </tr>`;
                     })
                     .join("")
@@ -810,6 +808,7 @@ async function renderCockpit() {
   wireConceptChips(main());
   wireLearnUi(main());
   wireCockpitSheet(main(), sheet, {
+    onOpenConcept: openConcept,
     onCloseSiblings: () => {
       closeGateDrawer();
       closeConcept();

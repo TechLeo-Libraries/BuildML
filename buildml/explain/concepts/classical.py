@@ -1583,59 +1583,52 @@ CLASSICAL_NOTES: dict[str, ConceptNote] = {
         _note(
             key="outlier-handling",
             title="Outlier handling",
-            summary="Outlier fences are heuristic screens; learn them on train and choose detect, cap, or drop deliberately.",
+            summary="Learn boundaries from training data. Review the values outside them before deciding what to keep, cap or remove.",
             definition=(
-                "Fit a rule for flagging unusual numeric values on train, such as a fence based "
-                "on the interquartile range. The chosen policy determines whether values outside "
-                "the bounds are flagged, capped, or removed from eligible rows."
+                "A fence is a boundary for a numeric column. Values below the lower fence or above "
+                "the upper one are flagged for review."
             ),
             intuition=(
-                "A few extreme ages or incomes can dominate means and distance models. Fences ask which points "
-                "look unusual under a simple rule. Unusual is not the same as wrong."
+                "A temperature spike could be a sensor fault or a real event. The fence tells you where to look. "
+                "Compare the reading with the instrument log to find out what happened."
             ),
             formal_idea=(
-                "For train sample x_j, IQR fences use q1 − k·IQR and q3 + k·IQR. Z-score fences use "
-                "μ̂ ± τ·σ̂. Cap replaces x with clip(x; L, U). Drop removes rows with any flagged column. "
-                "Parameters (L, U) must be θ̂ = fit(train)."
+                "The interquartile range measures the spread of the middle half of the values. IQR fences extend "
+                "that spread at the quartiles. Standard deviation fences start at the mean. Both rules use boundaries "
+                "learned from the training rows."
             ),
             why_it_matters=(
-                "Scale-sensitive models can overweight extremes that are measurement errors.",
-                "Dropping rows changes effective sample size and can bias evaluation if holdouts are culled casually.",
-                "Domain-valid rare events must not be deleted just because a fence fired.",
+                "A large measurement error can pull an average or dominate a distance calculation.",
+                "Removing difficult test cases can make evaluation look better than performance on future cases.",
+                "A rare event may be exactly what the model needs to learn about.",
             ),
             how_buildml_uses=(
-                "Session.handle_outliers(...) fits fences on train and supports detect, cap, and drop actions.",
-                "Drop rebuilds SplitPlan membership so partitions stay disjoint after row removal.",
-                "Structured PreprocessResult records flagged counts, fences, and limitations.",
-                "EDA outlier boards remain screening evidence and do not mutate the dataset.",
+                "Use session.preprocess.handle_outliers(...) to fit the fences on training rows. Detect reports flags and keeps the values. Cap replaces flagged values with the nearest boundary.",
+                "Drop removes rows with a flag in any checked column. BuildML updates the split so the remaining rows stay in their original partitions.",
+                "Read the fitted boundaries and flag counts in the preprocessing result. The EDA outlier board reports unusual values for inspection.",
             ),
             interpretation_rules=(
-                "Treat fence hits as review flags unless a contamination mechanism is known.",
-                "Prefer detect or cap when row membership must stay aligned with an external key.",
-                "If drop removes most of a class or an entire partition, widen fences or stop.",
+                "Compare flagged readings with original records and with other readings from the same source.",
+                "Use detection if you need to review the cases before changing their values. Cap preserves rows if you have a reason to limit their magnitude.",
+                "If many rows from one class or partition are flagged, investigate that pattern before removing any.",
             ),
             assumptions=(
-                "Feature distributions are roughly unimodal enough for IQR/z-score heuristics.",
-                "Train support represents the scoring domain's typical range.",
-                "Missing values were handled or are acceptable for the chosen numeric coercion.",
+                "The training measurements reflect the usual conditions at prediction time.",
+                "A single interval is meaningful for the group being checked. Different machines or sites may have different normal ranges.",
             ),
             failure_modes=(
-                "Fitting fences on full data so holdout extremes define training bounds.",
-                "Dropping test rows to improve a published metric.",
-                "Applying the same fence to multimodal mixtures without segment review.",
+                "Using holdout measurements to set the training boundaries.",
+                "Removing valid events from the test set and then treating the result as performance on all future cases.",
+                "Using the same boundary for groups with different measurement ranges.",
             ),
             anti_patterns=(
-                "Deleting every flagged point by default.",
-                "Reporting 'outliers removed' without method, partition, and counts.",
-                "Using IsolationForest labels from EDA as silent row filters without a plan.",
+                "Deleting every flagged reading.",
+                "Reporting a removal without saying which rule, partition or number of rows it involved.",
             ),
             worked_example_pattern=(
-                "Fit IQR fences to train values with Q1 = 10 and Q3 = 14. Using 1.5 times the IQR "
-                "gives an upper fence of 20.",
-                "A holdout value of 23 crosses that fence. Capping changes it to 20 if that "
-                "policy was chosen and applied, while detection keeps 23 and flags it.",
-                "Review the flagged records for faults or valid extremes. Choose the policy on "
-                "training and validation evidence and reuse the same fences at score time.",
+                "The training sensor readings have a first quartile of 10 and a third quartile of 18. The spread between them is 8. Using a multiplier of 1.5 gives a lower fence of −2 and an upper fence of 30.",
+                "A held-out reading of 34 crosses the upper fence. Detection reports the flag and keeps 34. Capping would change it to 30.",
+                "Check the sensor log before choosing how to handle the reading. Choose the policy using training and validation evidence, then use the same boundaries for new cases.",
             ),
             related_concepts=("leakage-boundary", "diagnostic-uncertainty", "feature-scaling"),
         ),

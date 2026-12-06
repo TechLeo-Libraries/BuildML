@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TypeAlias, TypedDict
 
+from buildml.dashboard.academy_curriculum.equation_terms import EQUATION_TERMS, Terms
+
 Math: TypeAlias = "str | tuple[Math, ...]"
 
 
@@ -11,6 +13,7 @@ class Equation(TypedDict):
     label: str
     spoken: str
     expression: Math
+    terms: Terms
 
 
 class NoteNotation(TypedDict):
@@ -55,7 +58,12 @@ def root(part: Math) -> Math:
 
 
 def equation(label: str, spoken: str, *parts: Math) -> Equation:
-    return {"label": label, "spoken": spoken, "expression": row(*parts)}
+    return {
+        "label": label,
+        "spoken": spoken,
+        "expression": row(*parts),
+        "terms": EQUATION_TERMS.get(label, ()),
+    }
 
 
 PRECISION = equation(
