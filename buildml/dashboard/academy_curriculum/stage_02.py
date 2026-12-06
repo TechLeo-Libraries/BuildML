@@ -139,15 +139,21 @@ def _core() -> list[LessonSpec]:
             formula="r = cov(x,y) / (sigma_x sigma_y)",
             calculation=lambda ctx: _corr_calc(ctx),
             session_evidence=lambda ctx: _corr_calc(ctx),
-            example_code=demo_example(lambda ctx: with_starter(
-                ctx,
-                "report = session.eda(include_plots=False, show=False)",
-                "pairs = report.to_dict().get(\"bivariate\", {}).get(\"top_abs_pearson_pairs\", [])",
-                "print(pairs[:5])",
-                'session.learn("feature-selection", level="beginner")',
-                "# Compare mentally with Spearman heatmaps on the Relationships board.",
-            )),
-            what_to_change=("Use a correlation threshold to identify pairs for review, then compare feature choices on validation data."),
+            example_code=lambda _ctx: code_block(
+                "import pandas as pd",
+                "from buildml import Session",
+                "",
+                'frame = pd.DataFrame({"celsius": [0, 10, 20, 30]})',
+                'frame["fahrenheit"] = frame["celsius"] * 9 / 5 + 32',
+                "session = Session.ingest(frame)",
+                'report = session.eda(pearson_pairs=[("celsius", "fahrenheit")], max_plots=0)',
+                'pair = report.bivariate["full_pearson_pairs"][0]',
+                'print(f"Pearson {pair[\'pearson\']:.2f} across {pair[\'valid_pairs\']} rows")',
+            ),
+            what_to_change=(
+                "Replace celsius and fahrenheit with two numeric columns. Check the number of valid pairs before reading the correlation. "
+                "Use training rows if the result will guide feature choices."
+            ),
             pitfalls=(
                 "Reading near-zero Pearson as 'no relationship'.",
                 "Dropping pairs mechanically without measurement-quality judgement.",

@@ -26,6 +26,7 @@ from buildml.explain.concepts.cbr import CBR_NOTES
 from buildml.explain.concepts.classical import CLASSICAL_NOTES
 from buildml.explain.concepts.dl import DL_NOTES
 from buildml.explain.concepts.ensemble import ENSEMBLE_NOTES
+from buildml.explain.concepts.fairness import FAIRNESS_NOTES
 from buildml.explain.concepts.federated import FEDERATED_NOTES
 from buildml.explain.concepts.forecasting import FORECASTING_NOTES
 from buildml.explain.concepts.graph import GRAPH_NOTES
@@ -58,6 +59,7 @@ _TECHNICAL_NOTES: dict[str, ConceptNote] = {
     **AI_NOTES,
     **UNSUPERVISED_NOTES,
     **ENSEMBLE_NOTES,
+    **FAIRNESS_NOTES,
     **AUTOML_NOTES,
     **FORECASTING_NOTES,
     **ANOMALY_NOTES,

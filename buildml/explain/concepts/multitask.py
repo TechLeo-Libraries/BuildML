@@ -12,7 +12,7 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
         _note(
             key="multitask-multi-output",
             title="Multi-output / multi-task on shared features",
-            summary="Sklearn MultiOutput/Chain, industry GBDT multi-target, or torch shared-trunk multi-head: not a deep MTL research platform.",
+            summary="Predict multiple named targets using independent models, a chain or a shared neural representation.",
             definition=(
                 "Multi-task learning in BuildML fits multiple targets that share "
                 "the same feature matrix. Backends: sklearn MultiOutput/Chain "
@@ -22,9 +22,7 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Session.fit remains single-target."
             ),
             intuition=(
-                "One practice binder with several answer columns graded by "
-                "related but separate rubrics: not a research lab inventing "
-                "new shared neural heads."
+                "Several targets can depend on the same inputs. Compare the error and units for each output before choosing the fitting design."
             ),
             formal_idea=(
                 "Ŷ = f_θ(X) with Y ∈ R^{n×T} (or label codes); θ from "
@@ -42,16 +40,21 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Read n_tasks, target_columns, method, task, and disclosures.",
                 "session.multitask.evaluate reports per_task_metrics plus unweighted means.",
             ),
-            assumptions=("At least two same-type targets; numeric non-null features.",),
+            assumptions=("Use at least two targets and finite prepared features. Match target types to the selected backend and method.",),
             failure_modes=(
                 "Passing a single target and expecting classical fit semantics.",
-                "Mixing continuous regression with categorical classification targets.",
+                "Mixing target types with a backend that requires all outputs to share a task type.",
             ),
             anti_patterns=(
                 "Claiming deep multi-head MTL from sklearn MultiOutput wrappers.",
             ),
             worked_example_pattern=(
-                "session.multitask.fit(method='multi_output') → session.multitask.evaluate('validation').",
+                "Use one product feature table to predict price and expected return rate. Compare "
+                "separate output models with a shared-trunk candidate.",
+                "A shared model may improve one target while harming the other. A single "
+                "aggregate can hide that tradeoff when targets have different units.",
+                "Report an appropriate score for each target. Retain sharing only if its tradeoff "
+                "meets the declared objectives.",
             ),
             related_concepts=("multitask-chain", "multitask-target-roles", "leakage-boundary"),
         ),
@@ -84,7 +87,12 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Passing order= that is not a permutation of targets.",),
             anti_patterns=("Using chains for independent targets without checking whether dependence exists.",),
             worked_example_pattern=(
-                "session.multitask.fit(method='classifier_chain', order=['t1', 't2']).",
+                "Predict repair category and whether a second visit is needed. Put repair "
+                "category first in the chain.",
+                "The later model can use the earlier target's prediction at inference. If that "
+                "first prediction is wrong, the error can carry through the chain.",
+                "Compare both orders and independent models on the same holdout. Use only values "
+                "that will be available at prediction time.",
             ),
             related_concepts=("multitask-multi-output", "multitask-target-roles"),
         ),
@@ -117,7 +125,12 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Calling session.multitask.fit with only one target role.",),
             anti_patterns=("Expecting Session.fit to auto-switch into multi-output mode.",),
             worked_example_pattern=(
-                "set_roles({'x': 'feature', 't1': 'target', 't2': 'target'})",
+                "Mark separate 7-day and 30-day outcomes as targets for a multitask fit, using "
+                "only measurements collected at the prediction date.",
+                "The targets should appear in the multi-output result and stay out of the input "
+                "feature matrix. A single-target fit requires a separate target choice.",
+                "Inspect the feature list and order of predictions before scoring. Check the "
+                "error metric for each horizon separately.",
             ),
             related_concepts=("multitask-multi-output", "multitask-bundle-boundary"),
         ),
@@ -138,14 +151,19 @@ MULTITASK_NOTES: dict[str, ConceptNote] = {
                 "Artifacts are complementary: checkpoint_load ↛ multitask learner; "
                 "session.multitask.load_bundle ↛ dataset rows."
             ),
-            why_it_matters=("Mixing artifacts causes silent missing-learner failures.",),
+            why_it_matters=("Keep the target names with the fitted model so each restored prediction is read against the right outcome.",),
             how_buildml_uses=("session.multitask.save_bundle / session.multitask.load_bundle.",),
             interpretation_rules=("Read meta.json format buildml.multitask_bundle.v1.",),
             assumptions=("Feature contract and target columns still match at load time.",),
             failure_modes=("Expecting checkpoint_load to restore MultiTaskPlan.",),
             anti_patterns=("Treating online or classical pipeline bundles as multi-task plans.",),
             worked_example_pattern=(
-                "session.multitask.save_bundle(path); other.multitask.load_bundle(path).",
+                "Save a multi-output model that predicts delivery delay and refund status. Reload "
+                "it and score a fixed input batch.",
+                "Check the task names and order along with predictions and any class mapping. A "
+                "correct value in the wrong output column can break a downstream consumer.",
+                "Keep a named output contract and compare one result per task before replacing a "
+                "serving bundle.",
             ),
             related_concepts=("multitask-multi-output", "online-bundle-boundary"),
         ),

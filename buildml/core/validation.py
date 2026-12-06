@@ -13,6 +13,7 @@ buildml.core.types.ColumnRole : The roles being validated.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from numbers import Integral
 from typing import Any
@@ -21,6 +22,29 @@ from buildml.core.errors import ValidationError
 from buildml.core.types import ColumnRole
 
 _VALID_ROLES = {role.value for role in ColumnRole}
+
+
+def validate_unique_column_names(columns: Iterable[Any]) -> None:
+    """Check the string names used by schemas and report fields.
+
+    Labels such as the integer ``1`` and the string ``"1"`` would both appear
+    under the same name in a schema. Catch that collision before using names
+    to look up columns.
+
+    Parameters
+    ----------
+    columns:
+        Original column labels in source order.
+
+    Raises
+    ------
+    ValueError
+        If any labels lead to the same string name.
+    """
+    counts = Counter(map(str, columns))
+    duplicates = ", ".join(repr(name) for name, count in counts.items() if count > 1)
+    if duplicates:
+        raise ValueError(f"Column names must be unique. Rename these duplicates: {duplicates}.")
 
 
 def validate_role_name(role: str | ColumnRole) -> ColumnRole:

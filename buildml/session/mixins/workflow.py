@@ -156,39 +156,41 @@ class WorkflowSessionMixin:
         moment: Literal["before", "after"] = "before",
         level: str = "beginner",
     ) -> Any:
-        """Ask what an operation does, in plain language, at any point.
+        """Check what an operation needs or read its latest recorded run.
 
-        Session facade over :func:`buildml.session.workflow_ops.explain`. See that function for parameter descriptions, exceptions, usage notes, and examples.
+        Use ``moment="before"`` to check the current Session's prerequisites.
+        Use ``moment="after"`` to read the arguments and summary of the last run.
 
         Returns
         -------
         object
-            An explanation record for the named operation, or the full workflow
-            tuple when ``operation`` is ``None``. Operation explanations carry a
-            ``beginner`` primer alongside the expert sections.
+            An explanation for the named operation. Advanced explanations
+            include the method specification. Omit the operation to see the
+            workflow steps and their status.
 
         See Also
         --------
         :func:`buildml.session.workflow_ops.explain`
-            Canonical documentation for parameters, raises, and examples.
+            Parameters and a worked example.
         """
         return workflow_ops.explain(self, operation=operation, moment=moment, level=level)
 
     def learn(self, topic: str | None = None, *, level: str = "beginner") -> Any:
-        """Teach a concept, an operation, or a term: and say what to read first.
+        """Read about a concept, a Session operation, or a glossary term.
 
-        Session facade over :func:`buildml.session.workflow_ops.learn`. See that function for parameter descriptions, exceptions, usage notes, and examples.
+        Call without a topic for suggestions on where to start.
 
         Returns
         -------
         ~buildml.explain.academy.LearningBrief
-            The material for the topic, plus ``read_first`` and ``read_next``
-            concept notes giving a reading order rather than an index.
+            The lesson, with ``read_first`` for background and ``read_next``
+            for related topics. Advanced operation lessons include the
+            method specification.
 
         See Also
         --------
         :func:`buildml.session.workflow_ops.learn`
-            Canonical documentation for parameters, raises, and examples.
+            Parameters and a worked example.
         """
         return workflow_ops.learn(self, topic=topic, level=level)
 
@@ -221,15 +223,17 @@ class WorkflowSessionMixin:
 
     @staticmethod
     def describe_method(name: str) -> dict[str, Any]:
-        """Describe one Session method (catalog, capability route, or docstring).
+        """Look up a Session method's purpose and preferred path.
 
-        Additive discoverability helper. Prefer :meth:`explain` for full teaching
-        overlays when the operation is catalogued.
+        You can call this on the Session class without loading data. Use
+        :meth:`explain` on a Session to check what an operation needs
+        at that point in your workflow.
 
         Returns
         -------
         dict[str, Any]
-            Summary, preferred_path, stability_tier, and teaching pointers.
+            The method summary, preferred path, stability tier, and
+            signature when available.
 
         See Also
         --------

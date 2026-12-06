@@ -90,9 +90,32 @@ def _chart_has_trace(figure: dict) -> bool:
     return False
 
 
+def test_board_readings_distinguish_unavailable_and_measured_counts() -> None:
+    absent = build_teaching_studios({})
+    assert "This report has no missing-value count." in absent["quality"]["reading_guide"]["found"]
+    assert "This report has no prediction target." in absent["target"]["reading_guide"]["found"]
+
+    frame = pd.DataFrame({"reading": [0.0, 1.0, 2.0, None] * 10, "measured": [0, 1, 1, 0] * 10})
+    session = Session.ingest(frame).set_roles({"measured": "target"})
+    report = session.eda(include_plots=False, show=False, sample_rows=12).to_dict()
+    studios = build_teaching_studios(report)
+    quality = studios["quality"]["reading_guide"]["found"]
+    assert "The quality check found 10 missing cells." in quality
+    assert "Missing-value counts include all 40 rows in this report." in quality
+    target = studios["target"]["reading_guide"]
+    assert "“measured” has 2 observed classes across 12 labelled rows." in target["found"]
+    assert "12 of 40 rows" in target["scope"]
+    assert "There is no training and test comparison because this report has no split." in target["found"]
+    assert "12 of 40 rows" in studios["features"]["reading_guide"]["scope"]
+
+
 def test_teaching_studios_include_worked_dataset_values() -> None:
     report = _session().eda(include_plots=False, show=False)
     studios = build_teaching_studios(report.to_dict())
+    boards = set(studios) - {"cockpit"}
+    assert all(studios[key]["reading_guide"]["found"] for key in boards)
+    assert all(studios[key]["reading_guide"]["next_check"] for key in boards)
+    assert all(studios[key]["reading_guide"]["concepts"] for key in boards)
     for key in (
         "cockpit",
         "quality",
@@ -483,7 +506,7 @@ def test_fastapi_routes_and_launch_smoke() -> None:
         assert 'from "./cockpit_view.js"' in js.text
         gates_js = client.get("/static/js/gates_view.js")
         assert gates_js.status_code == 200
-        assert "Mark for this session" in gates_js.text
+        assert "Add reminder" in gates_js.text
         assert 'from "./learn_ui.js"' in gates_js.text
         cockpit_js = client.get("/static/js/cockpit_view.js")
         assert cockpit_js.status_code == 200

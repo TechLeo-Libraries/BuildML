@@ -23,24 +23,26 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
     _operation(
         "fit_forecast",
         OperationKind.MODEL,
-        "Fit a classical forecaster on the train partition and store a ForecastPlan.",
+        "Fit a forecaster on the train partition and store a ForecastPlan.",
         "Learn lag/baseline structure without using future holdout targets as features.",
         "Classical forecasting fit step.",
         (
             "Require a temporal SplitPlan (time_split or chronological inject_split).",
             "Refuse random/stratified/group splits as leakage.",
             "Order train by the time-role column; build lag features from past targets only.",
-            "Fit naive/seasonal_naive/drift/mean baselines or lag_ridge/lag_hgb models.",
+            "Fit a baseline, lag model, or an optional statistical or neural forecaster.",
         ),
         parameters=(
             _p(
                 "method",
-                "naive | seasonal_naive | drift | mean | lag_ridge | lag_hgb",
-                "Forecast algorithm.",
+                "auto | naive | seasonal_naive | drift | mean | lag_ridge | lag_hgb | "
+                "arima | auto_arima | ets | sarimax | prophet | nbeats",
+                "Forecast algorithm. Check session.forecast.capability_matrix() for "
+                "available backends and supported exogenous inputs.",
                 "lag_ridge",
             ),
             _p("horizon", "int", "Default generate horizon stored on the plan.", 1),
-            _p("lags", "list[int] | None", "Positive lag orders.", [1, 2, 3, 7]),
+            _p("lags", "list[int] | tuple[int, ...] | None", "Positive lag orders. Omit to use 1, 2, 3, and 7 for lag models."),
             _p("seasonal_period", "int | None", "Season length for seasonal_naive."),
             _p("exog_columns", "list[str] | None", "Optional numeric exogenous columns."),
             _p("target_column", "str | None", "Override; defaults to the target role."),
@@ -50,6 +52,10 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("max_iter", "int", "HGB max_iter for lag_hgb.", 100),
             _p("max_depth", "int | None", "HGB max_depth for lag_hgb.", 3),
             _p("learning_rate", "float", "HGB learning_rate for lag_hgb.", 0.1),
+            _p("order", "tuple[int, int, int] | None", "ARIMA or SARIMAX autoregressive, differencing, and moving-average orders (p, d, q)."),
+            _p("seasonal_order", "tuple[int, int, int, int] | None", "SARIMAX seasonal orders (P, D, Q) and seasonal period s."),
+            _p("nbeats_input_size", "int", "Number of past observations in the N-BEATS input window.", 24),
+            _p("nbeats_horizon", "int | None", "Override the horizon used to train N-BEATS."),
         ),
         inputs=(
             "Session with target + time roles and a chronological SplitPlan.",

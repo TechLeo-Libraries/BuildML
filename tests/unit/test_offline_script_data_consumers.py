@@ -176,6 +176,11 @@ def test_inline_application_modules_roundtrip_to_packaged_sources():
 
     bundle = build_offline_bundle({"overview": {"n_rows": 0, "n_columns": 0}})
     actual, module, _ = _embedded_bundle(render_offline_html(bundle))
+    academy = actual["domains"]["academy"]
+    assert any("entries" not in stage for stage in academy["stages"])
+    for stage in academy["stages"]:
+        if "entries" not in stage:
+            stage["entries"] = [lesson for lesson in academy["concepts"] if lesson["stage"] == stage["key"]]
     assert actual == bundle
     root = Path(offline.__file__).parent / "static" / "js"
     assets = {

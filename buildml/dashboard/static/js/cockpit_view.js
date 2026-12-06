@@ -41,12 +41,12 @@ function detailsSection(title, bodyHtml, open = false) {
 function calculationHtml(calc) {
   if (!calc) return "";
   const lines = [
-    { label: "formula", value: calc.formula || "" },
+    calc.formula || "",
     ...Object.entries(calc.inputs || {}).map(([key, value]) => ({
-      label: key,
-      value: typeof value === "object" ? JSON.stringify(value) : String(value),
+      label: key.replaceAll("_", " "),
+      value: value == null ? "Unavailable" : String(value),
     })),
-    { label: "result", value: calc.result || "" },
+    { label: "Result", value: calc.result || "" },
     calc.reading || "",
   ];
   return calcBlock(calc.label || "Calculation (this session)", lines);
@@ -57,10 +57,7 @@ function changeItems(worked) {
 }
 
 function flexibleItems(worked) {
-  return (worked.flexible || []).map((change) => ({
-    change,
-    why: "Optional — adapt to your protocol or install extras.",
-  }));
+  return (worked.flexible || []).map((change) => ({ change }));
 }
 
 function kindLabel(kind) {
@@ -345,16 +342,49 @@ export function renderLedgerBody(ledger, purpose = {}, glossary = {}) {
     <div class="ledger-grid ledger-grid--cards">${groups}</div>`;
 }
 
-export function renderRegisterEnhancements(root) {
-  if (!root) return;
-  root.querySelectorAll("tr[data-finding-key]").forEach((row) => {
-    row.classList.add("cockpit-register-row");
-    row.setAttribute("tabindex", "0");
-    row.setAttribute("role", "button");
-  });
+function renderFinding(teaching) {
+  const observations = teaching.observations || [];
+  const columns = teaching.affected_columns || [];
+  const worked = teaching.worked_example;
+  const hasReading = teaching.measurement_notes?.length || teaching.limitations?.length || teaching.concept_key;
+  return `
+    <div class="gate-drawer__sticky">
+      <div class="gate-drawer__sticky-top">
+        <h2 id="cockpit-drawer-title" class="gate-drawer__title">${escapeHtml(teaching.title)}</h2>
+        <button type="button" class="btn btn-ghost" data-cockpit-drawer-close aria-label="Close finding">Close</button>
+      </div>
+    </div>
+    <div class="gate-drawer__scroll">
+      <section class="gate-learn__section">
+        <h3>What the report found</h3>
+        ${paragraphsHtml(teaching.means)}
+        ${listHtml(observations)}
+        ${!observations.length && columns.length ? `<p>Affected columns</p>${listHtml(columns)}` : ""}
+      </section>
+      ${teaching.next_checks?.length ? `
+        <section class="gate-learn__section">
+          <h3>What to check next</h3>
+          ${listHtml(teaching.next_checks)}
+        </section>` : ""}
+      ${hasReading ? detailsSection("How to read this result", `
+        ${(teaching.measurement_notes || []).map(paragraphsHtml).join("")}
+        ${(teaching.limitations || []).map(paragraphsHtml).join("")}
+        ${teaching.concept_key ? `<button type="button" class="om-chip" data-finding-concept="${escapeHtml(teaching.concept_key)}">Read about ${escapeHtml(teaching.concept_title || "this concept")}</button>` : ""}
+      `) : ""}
+      ${worked?.code ? detailsSection("Check this in Python", `
+        ${paragraphsHtml(worked.summary)}
+        ${codeBlock(worked.code, { label: "Python", lang: "python", copyable: true })}
+      `) : ""}
+      ${detailsSection("Report details", `
+        <p>Severity <strong>${escapeHtml(teaching.severity === "info" ? "Informational" : teaching.severity)}</strong></p>
+        <p>Finding ID <code>${escapeHtml(teaching.key)}</code></p>
+      `)}
+    </div>
+  `;
 }
 
 function renderCockpitDrawerBody(teaching) {
+  if (teaching.kind === "finding") return renderFinding(teaching);
   const levels = teaching.levels || {};
   const worked = teaching.worked_example || {};
   const kind = teaching.kind || "cockpit";
@@ -384,7 +414,7 @@ function renderCockpitDrawerBody(teaching) {
           <div class="om-mono om-kick">${escapeHtml(kindLabel(kind))} · ${escapeHtml(
             teaching.key || "",
           )}</div>
-          <h2 class="gate-drawer__title">${escapeHtml(title)}</h2>
+          <h2 id="cockpit-drawer-title" class="gate-drawer__title">${escapeHtml(title)}</h2>
         </div>
         <button type="button" class="btn btn-ghost" data-cockpit-drawer-close aria-label="Close cockpit panel">Close</button>
       </div>
@@ -401,19 +431,12 @@ function renderCockpitDrawerBody(teaching) {
             : ""
         }
       </div>
-      ${callout(
-        "warning",
-        teaching.session_note ||
-          "Readings stay in this browser tab only. BuildML never saves cockpit judgments.",
-        { title: "Session-local only" },
-      )}
     </div>
 
     <div class="gate-drawer__scroll">
       <section class="gate-learn__section">
         <h3>What it means</h3>
         ${paragraphsHtml(teaching.means || teaching.beginner || "")}
-        ${callout("tip", levels.beginner || teaching.beginner || "", { title: "Beginner" })}
       </section>
 
       <section class="gate-learn__section">
@@ -435,45 +458,41 @@ function renderCockpitDrawerBody(teaching) {
           : ""
       }
 
-      ${detailsSection(
-        "Beginner → advanced",
-        `
-          ${callout("tip", levels.beginner || "", { title: "Beginner" })}
-          ${callout("evidence", levels.intermediate || "", { title: "Intermediate" })}
-          ${callout("advanced", levels.advanced || "", { title: "Advanced" })}
-        `,
-        false,
-      )}
+      ${teaching.next_checks?.length ? `<section class="gate-learn__section">
+        <h3>What to check next</h3>
+        ${listHtml(teaching.next_checks)}
+      </section>` : ""}
 
-      <section class="gate-learn__section">
-        <h3>Worked BuildML example</h3>
+      ${kind === "assumption" && levels.advanced ? detailsSection("Technical context", paragraphsHtml(levels.advanced)) : ""}
+      ${worked.code ? detailsSection("Check this in Python", `
         <p>${escapeHtml(worked.summary || "")}</p>
         ${codeBlock(worked.code || "", {
-          label: "BuildML Session example",
+          label: "Python",
           lang: "python",
           copyable: true,
         })}
-        ${whatToChange(changeItems(worked), { title: "Change these" })}
-        ${whatToChange(flexibleItems(worked), { title: "Flexible areas" })}
+        ${whatToChange(changeItems(worked), { title: "Change for your data" })}
+        ${whatToChange(flexibleItems(worked), { title: "Options" })}
         ${
           worked.reading
             ? callout("advanced", worked.reading, { title: "Reading the example" })
             : ""
         }
-      </section>
-
-      <section class="gate-learn__section">
-        <h3>Next checks</h3>
-        ${listHtml(teaching.next_checks || []) || '<p class="text-muted">No follow-ups listed.</p>'}
-      </section>
+      `) : ""}
     </div>
   `;
 }
 
+let cockpitOpener = null;
+
 export function closeCockpitDrawer() {
   const drawer = document.getElementById("cockpit-drawer");
   const backdrop = document.getElementById("cockpit-drawer-backdrop");
-  if (!drawer) return;
+  if (!drawer?.classList.contains("open")) return;
+  document.getElementById("app").inert = false;
+  if (cockpitOpener?.isConnected) cockpitOpener.focus();
+  cockpitOpener = null;
+  drawer.inert = true;
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
   if (backdrop) backdrop.hidden = true;
@@ -484,7 +503,7 @@ export function closeCockpitDrawer() {
   }
 }
 
-export function openCockpitDrawer(teaching, opts = {}) {
+export function openCockpitDrawer(teaching, opts = {}, opener = null) {
   const drawer = document.getElementById("cockpit-drawer");
   const backdrop = document.getElementById("cockpit-drawer-backdrop");
   if (!drawer || !teaching) return;
@@ -495,11 +514,24 @@ export function openCockpitDrawer(teaching, opts = {}) {
   const template = document.createElement("template");
   template.innerHTML = renderCockpitDrawerBody(teaching);
   drawer.replaceChildren(template.content);
+  cockpitOpener = opener;
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
+  drawer.inert = false;
+  drawer.setAttribute("role", "dialog");
+  drawer.setAttribute("aria-modal", "true");
+  drawer.setAttribute("aria-labelledby", "cockpit-drawer-title");
   if (backdrop) backdrop.hidden = false;
   document.body.style.overflow = "hidden";
   wireLearnUi(drawer);
+  drawer.querySelector("[data-cockpit-drawer-close]")?.focus();
+  document.getElementById("app").inert = true;
+  drawer.querySelector("[data-finding-concept]")?.addEventListener("click", (event) => {
+    const key = event.currentTarget.dataset.findingConcept;
+    const trigger = cockpitOpener;
+    closeCockpitDrawer();
+    opts.onOpenConcept?.(key, trigger);
+  });
   drawer.querySelectorAll("[data-cockpit-drawer-close]").forEach((node) => {
     node.addEventListener("click", () => closeCockpitDrawer());
   });
@@ -619,7 +651,7 @@ export function wireCockpitSheet(root, sheet, opts = {}) {
       }
       // Also open teaching for the group (Gates-quality deep dive).
       const group = (sheet.ledger || []).find((g) => g.key === key);
-      if (group?.teaching) openCockpitDrawer(group.teaching, opts);
+      if (group?.teaching) openCockpitDrawer(group.teaching, opts, btn);
     });
   });
 
@@ -632,7 +664,7 @@ export function wireCockpitSheet(root, sheet, opts = {}) {
       ledgerK: node.getAttribute("data-ledger-k"),
       ledgerV: node.getAttribute("data-ledger-v"),
     });
-    if (teaching) openCockpitDrawer(teaching, opts);
+    if (teaching) openCockpitDrawer(teaching, opts, node);
   };
 
   root.querySelectorAll("[data-cockpit-open]").forEach((node) => {
@@ -642,7 +674,7 @@ export function wireCockpitSheet(root, sheet, opts = {}) {
       openFromDataset(node);
     });
     node.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
+      if (node.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         openFromDataset(node);
       }
@@ -655,21 +687,16 @@ export function wireCockpitSheet(root, sheet, opts = {}) {
   });
 
   root.querySelectorAll("tr[data-finding-key]").forEach((row) => {
+    const trigger = row.querySelector('[data-cockpit-open="finding"]');
     const open = () => {
       const teaching = resolveTeaching(sheet, "finding", {
         findingKey: row.getAttribute("data-finding-key"),
       });
-      if (teaching) openCockpitDrawer(teaching, opts);
+      if (teaching) openCockpitDrawer(teaching, opts, trigger);
     };
     row.addEventListener("click", (event) => {
       if (event.target.closest("[data-concept], a, button")) return;
       open();
-    });
-    row.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        open();
-      }
     });
   });
 }

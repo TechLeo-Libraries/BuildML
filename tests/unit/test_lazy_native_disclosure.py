@@ -39,7 +39,9 @@ def test_walkthrough_engine_status_pandas() -> None:
 @pytest.mark.skipif(EngineName.POLARS not in available_engines(), reason="polars not installed")
 def test_walkthrough_and_eda_disclose_lazy_native(tmp_path: Path) -> None:
     path = tmp_path / "lazy.csv"
-    _frame().to_csv(path, index=False)
+    frame = _frame()
+    frame.loc[:9, "b"] = float("nan")
+    frame.to_csv(path, index=False)
     session = Session.ingest(path, engine="polars", mode="lazy").set_roles(
         {"a": "feature", "b": "feature", "y": "target"}
     )
@@ -50,16 +52,16 @@ def test_walkthrough_and_eda_disclose_lazy_native(tmp_path: Path) -> None:
     assert "has_lazy_native" in html
     assert "Engine and lazy-native status" in html
 
-    eda = session.eda(include_plots=False)
-    overview = eda.to_dict()["overview"]
+    report = session.eda(include_plots=False, sample_rows=8).to_dict()
+    overview = report["overview"]
     assert overview["has_lazy_native"] is True
     assert overview["has_native"] is True
-    assert overview["engine_disclosures"]
-    assert any(
-        "collect-on-promote" in note.lower() for note in overview["engine_disclosures"]
-    )
+    assert any("EDA loads the selected data into pandas" in note for note in overview["engine_disclosures"])
+    assert overview["analysis_rows"] == 8
+    assert overview["n_rows"] == len(frame)
+    assert report["quality"]["missing_cell_count"] == int(frame.isna().sum().sum()) == 10
 
-    studios = build_teaching_studios(eda.to_dict())
+    studios = build_teaching_studios(report)
     cockpit = studios["cockpit"]
     assert cockpit["worked_example"]["values"]["has_lazy_native"] is True
     assert any("has_lazy_native" in line for line in cockpit["interpretation"])

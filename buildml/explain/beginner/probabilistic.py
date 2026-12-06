@@ -198,13 +198,13 @@ PROBABILISTIC_BEGINNER: dict[str, BeginnerLayer] = _index(
         steps=(
             "Carve a calibration slice out of the training rows: never from validation or test.",
             "Fit your model on the remaining training rows.",
-            "Measure the absolute residuals on the calibration slice.",
-            "Take the quantile of those residuals matching your desired coverage.",
-            "The interval is the prediction plus and minus that quantile; for classification, it is the set of classes whose scores clear the corresponding cut-off.",
+            "For regression, score each calibration row with the absolute prediction error. For classification, subtract the probability of the true label from one.",
+            "Sort the scores and select the cutoff for your coverage target.",
+            "Add and subtract the cutoff from the regression prediction to get an interval. For classification, include labels with scores at or below the cutoff.",
         ),
         use=(
             "When you can justify exchangeability and need a marginal coverage target with its assumptions stated.",
-            "On top of any model, including gradient boosting and neural networks that have no native uncertainty.",
+            "When the regression model supplies point predictions or the classifier supplies probabilities.",
         ),
         avoid=(
             "With a tiny calibration slice, quantiles are coarse and uncertain; 40 residuals permit a 95th-percentile estimate but provide limited tail information.",

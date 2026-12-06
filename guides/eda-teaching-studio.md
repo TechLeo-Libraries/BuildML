@@ -67,6 +67,50 @@ held-out rows when a split exists.
 
 ---
 
+## Profile a large Parquet file
+
+Install `buildml[duckdb,dashboard]` to use a lazy DuckDB source and open the
+report in the EDA app. The example assumes a file with numeric
+`temperature` and `pressure` columns and a `site` column.
+
+```python
+from buildml import Session
+
+session = Session.ingest("measurements.parquet", engine="duckdb", mode="lazy")
+report = session.eda(
+    pearson_pairs=[("temperature", "pressure")],
+    sample_by="site",
+    export_html="artifacts/measurement_eda.html",
+)
+
+print(report.bivariate["full_pearson_pairs"])
+print(report.overview["analysis_coverage"])
+```
+
+For supported column types in a session without a split, DuckDB scans every
+row for missing values and numeric summaries. The Feature profiles board
+marks percentiles as estimates from that scan. The Relationships board shows
+the requested Pearson correlation and how many rows had two finite values.
+That check includes columns outside the detailed chart selection.
+
+BuildML sizes the detail sample using the selected columns and their estimated
+cost. Use `sample_rows` to set the size yourself. Omit `sample_by` for a
+random draw. Use it when you need small groups to appear in the sample, and
+read the resulting sample proportions alongside the full-data counts.
+For a numeric target, the full profile determines whether EDA treats it as
+continuous or as class labels. Feature comparisons still use the detail sample.
+
+BuildML may defer the duplicate check on large tables. Pass
+`check_duplicates=True` when you need an exact count. Both the cockpit and
+readiness gates show when the check was deferred.
+
+Open the saved HTML file to see the same results offline. For a live view,
+open the report with `session.eda_app(report=report)`. When a split already
+exists, keep using `partition="train"` for model-development decisions.
+Those partitioned reports continue to use the pandas analysis path.
+
+---
+
 ## Use case: offline HTML (studio vs research)
 
 ```python
@@ -211,14 +255,15 @@ print(summary.unresolved_risks)
 walkthrough = session.walkthrough(export_html="artifacts/workflow.html")
 ```
 
-`available` means the operation's API prerequisites are satisfied. Choose
-operations according to your data and analysis goal. `explain(..., moment="after")` joins catalog text to the latest
-recorded call. `dry_run` does not append history.
+`available` means the Session meets the operation's listed prerequisites.
+Use the explanation to decide whether the operation suits your data.
+`dry_run()` previews the steps without adding them to your history.
 
 ### Reading levels
 
-Every explanation is written at three levels. `beginner` is the default
-and assumes no prior machine-learning vocabulary.
+Start with `beginner` for the purpose, an analogy, and the steps to run
+the operation. Use `intermediate` if you know the terms and want more
+parameter details and pitfalls.
 
 ```python
 import pandas as pd
@@ -239,33 +284,30 @@ session = (
     .split(test_size=0.25, validation_size=0.25, stratify=True, random_state=0)
 )
 
-primer = session.explain("feature_importance").beginner
-print(primer.plain_summary)          # what this is, in ordinary words
-print(primer.analogy)                # the intuition
-primer.steps                         # what happens, in order
-primer.prerequisites_in_plain_words  # what must be true first, and how to get there
-primer.key_parameters                # parameter meanings, effects, and typical values
-primer.common_pitfalls               # how this goes wrong
-primer.glossary                      # the jargon this answer used, defined
-primer.mini_example                  # an example of the operation
-
-session.explain("feature_importance", level="advanced")  # a more detailed technical explanation
+explanation = session.explain("feature_importance")
+primer = explanation.beginner
+print(primer.plain_summary)
+print(explanation.prerequisite_status)
+for pitfall in primer.common_pitfalls:
+    print(pitfall)
 ```
 
-The reading level changes the explanation's detail: assumptions,
-leakage risks, and failure modes are present at every level. `advanced`
-drops the analogy and the in-line glossary and widens the parameter and
-pitfall lists.
+Here the primer tells you to fit a model first and describes when its
+importance scores need care. Read `primer.glossary` for unfamiliar terms
+or `primer.mini_example` for an example call.
+
+On development builds, use `level="advanced"` and read
+`explanation.specification` when you need the full parameter list,
+assumptions, failure modes, and guidance on interpreting the result.
+The cross-validation example below shows how to use those fields.
 
 ### `learn`: the concept behind the call
 
-Use the question you have to choose the call.
-
 | Question | Call | Start with |
 | --- | --- | --- |
-| What is the preferred API for splitting? | `Session.describe_method("split")` | `reference["preferred_path"]` and `reference["stability_tier"]` |
-| What happens when I split this Session? | `session.explain("split", moment="before")` | `explanation.beginner.plain_summary` and `explanation.prerequisite_chain` |
-| Why does splitting help prevent leakage? | `session.learn("leakage")` | `lesson.concept.plain_summary` and `lesson.read_next` |
+| What does the split method take and return? | `Session.describe_method("split")` | `reference["docstring"]` for the method reference |
+| What happens when I split this Session? | `session.explain("split", moment="before")` | `explanation.beginner.steps` and `explanation.prerequisite_chain` |
+| Why does splitting help prevent leakage? | `session.learn("leakage")` | `lesson.concept.definition` and `lesson.concept.worked_example_pattern` |
 
 `learn()` works with an empty Session. Give it a concept key, an operation
 name, or a term from the glossary. Use `kind` to tell which result you got.
@@ -274,25 +316,114 @@ name, or a term from the glossary. Use `kind` to tell which result you got.
 from buildml import Session
 
 session = Session()
-index = session.learn()
-print([note.title for note in index.read_first])
-
 lesson = session.learn("leakage")
-print(lesson.kind)  # concept
-print(lesson.concept.plain_summary)
-print(lesson.concept.check_yourself)
-print([note.title for note in lesson.read_next])
+print(lesson.concept.definition)
+for step in lesson.concept.worked_example_pattern:
+    print(step)
 
 operation_lesson = session.learn("split", level="intermediate")
-print(operation_lesson.kind)  # operation
-print(operation_lesson.operation.plain_summary)
+for step in operation_lesson.operation.steps:
+    print(step)
 ```
 
-A concept lesson can point to topics to read first, follow-up topics, and
-BuildML operations that put the concept into practice. The reading level
-changes the detail of an operation primer. Concept notes have the same
-content at all three levels. The app's Concept academy uses the same
-teaching material and can show related values from the open report.
+The leakage lesson shows where information can cross a split. The split
+primer walks through how BuildML divides the rows. Call `session.learn()`
+for topics to start with, or read `lesson.read_next` for related lessons.
+Concept notes include both the introduction and the technical material
+at every level. The app's Concept Academy uses the same notes and can
+show examples from your open report.
+
+### Choose cross-validation folds
+
+Choose folds that reflect how your model will see new data. If one account
+has several rows, keep those rows together in grouped folds. For a time
+series, put each evaluation window after its training window. Use the
+same rule for the final holdout. For example, if you want to predict for
+new accounts, set whole accounts aside with `group_split()` before using
+grouped cross-validation on the training accounts.
+
+```python
+from buildml import Session
+
+session = Session()
+concept = session.learn("cross-validation").concept
+print(concept.formal_idea)
+print(concept.assumptions)
+print(concept.interpretation_rules)
+```
+
+In 2.7.0, use `session.learn("cv_score", level="advanced").operation`
+for the operation primer. The following example uses the full
+`specification` available in development builds.
+
+```python
+from buildml import Session
+
+session = Session()
+lesson = session.learn("classical.cv_score", level="advanced")
+for parameter in lesson.specification.parameters:
+    print(parameter.name, parameter.description)
+
+before = session.explain("classical.cv_score", level="advanced")
+print(before.prerequisite_status)
+print(before.specification.leakage_risks)
+```
+
+#### Compare two models on the same folds
+
+Here each account has five rows. Set aside whole accounts for the final
+test, then use the same three training folds to compare two tree depths.
+Balanced accuracy averages recall across the classes, so each class
+contributes equally to the score.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+
+from buildml import Session
+
+rng = np.random.default_rng(21)
+account = np.repeat(np.arange(24), 5)
+signal = rng.normal(size=len(account))
+target = (signal + rng.normal(scale=0.9, size=len(account)) > 0).astype(int)
+frame = pd.DataFrame({"account": account, "signal": signal, "target": target})
+
+session = (
+    Session.ingest(frame)
+    .set_roles({"account": "group", "signal": "feature", "target": "target"})
+    .group_split(test_size=0.25, random_state=0)
+)
+metric = "balanced_accuracy"
+options = {"cv": 3, "cv_strategy": "group", "scoring_metric": metric}
+shallow = session.cv_score(DecisionTreeClassifier(max_depth=1, random_state=0), **options)
+deep = session.cv_score(DecisionTreeClassifier(max_depth=4, random_state=0), **options)
+
+for left, right in zip(shallow.folds, deep.folds, strict=True):
+    shallow_score = left.metrics[metric]
+    deep_score = right.metrics[metric]
+    print(left.fold, round(shallow_score, 3), round(deep_score, 3))
+
+after = session.explain("cv_score", moment="after")
+print(after.parameters["cv_strategy"], after.result_summary["mean"])
+```
+
+In this run, the shallower tree scored about 0.692 on average and the
+deeper tree scored about 0.659. The shallower tree led on two folds
+and tied on the third. If you had to choose between the two, the simpler
+tree is a reasonable choice. Fit it on the full training partition
+and score it once on the accounts set aside for test.
+
+Compare the scores fold by fold to see where the difference comes from.
+Fold standard deviation measures variation across the folds. The fits
+share training rows, so an uncertainty interval for the mean needs to
+account for that dependence. If you tune many model settings and want
+an estimate of the entire selection procedure, read about
+[`nested_cv_score()`](leakage-cv-recipes.md#nested-cv-with-preprocessing-parameters).
+
+`session.explain("cv_score", moment="after")` describes the most recent
+run. Here that is the deeper tree. Read both result objects to compare
+the candidates. Before any run, the explanation has `sequence=None`.
 
 ---
 

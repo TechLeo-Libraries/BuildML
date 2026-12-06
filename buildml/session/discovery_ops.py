@@ -149,11 +149,12 @@ def list_capabilities(
 
 
 def describe_method(name: str, session_type: type | None = None) -> dict[str, Any]:
-    """Describe one Session method via catalog, capability routing, or docstring.
+    """Look up a Session method's name, arguments, and purpose.
 
     Accepts flat names (``evaluate_fairness``) or facade-style names
-    (``fairness.evaluate`` / ``session.fairness.evaluate``) and always reports
-    the preferred facade path plus whether the flat alias is deprecated.
+    (``fairness.evaluate`` or ``session.fairness.evaluate``). For a method
+    grouped under a namespace, the reference shows which path to use in
+    new code and whether the older name is deprecated.
 
     Parameters
     ----------
@@ -166,8 +167,10 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
     Returns
     -------
     dict[str, Any]
-        Summary, domain tags, preferred_path, stability_tier, related capability
-        matrix, and teaching pointers.
+        Python signature, summary, preferred path, stability tier, and
+        capability matrix name when available. For catalogued methods,
+        ``catalog`` includes parameters, inputs, and outputs. The ``explain``
+        and ``learn`` keys contain example calls for catalogued methods.
 
     Raises
     ------
@@ -177,9 +180,11 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
     """
     if not name or not str(name).strip():
         raise ValidationError("describe_method requires a non-empty operation name.")
+    requested = str(name).strip()
+    if requested.startswith("_"):
+        raise ValidationError(f"Unknown Session method {requested!r}. Use a public Session method.")
     from buildml.session.facade_registry import resolve_operation_name
 
-    requested = str(name).strip()
     preferred_from_facade, facade_meta_early = _resolve_facade_style_name(requested)
     facade_meta: dict[str, Any] | None
     if facade_meta_early is not None:
@@ -208,6 +213,10 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
             "purpose": spec.purpose,
             "definition": spec.definition,
             "pipeline_role": spec.pipeline_role,
+            "parameters": [item.to_dict() for item in spec.parameters],
+            "inputs": list(spec.inputs),
+            "outputs": list(spec.outputs),
+            "result_reading": list(spec.result_reading),
             "assumptions": list(spec.assumptions),
             "leakage_risks": list(spec.leakage_risks),
             "when_to_use": list(spec.when_to_use),
@@ -216,22 +225,22 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
     except KeyError:
         catalog_payload = None
 
-    docstring_summary: str | None = None
-    if session_type is not None and hasattr(session_type, op_name):
-        method = getattr(session_type, op_name)
-        docstring_summary = inspect.getdoc(method)
-
-    if catalog_payload is None and docstring_summary is None and matrix_op is None:
-        # Last resort: inspect live Session class.
+    if session_type is None:
         from buildml.session.session import Session as _Session
 
-        if hasattr(_Session, op_name):
-            docstring_summary = inspect.getdoc(getattr(_Session, op_name))
-        else:
+        session_type = _Session
+    method = getattr(session_type, op_name, None)
+    if callable(method):
+        docstring_summary = inspect.getdoc(method)
+        signature = str(inspect.signature(method))
+    else:
+        if catalog_payload is None and matrix_op is None:
             raise ValidationError(
                 f"Unknown Session method {requested!r}. "
                 "Use Session.list_capabilities() or session.workflow() to browse."
             )
+        docstring_summary = None
+        signature = None
 
     domain = None
     if matrix_op is not None:
@@ -254,6 +263,7 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
     payload: dict[str, Any] = {
         "name": op_name,
         "requested": requested,
+        "signature": signature,
         "summary": str(summary),
         "domain": domain,
         "capability_matrix_operation": matrix_op,
@@ -267,8 +277,8 @@ def describe_method(name: str, session_type: type | None = None) -> dict[str, An
         "flat_deprecated": bool(
             facade_meta["warn_flat"] if facade_meta is not None else False
         ),
-        "explain": f'session.explain("{op_name}")',
-        "learn": f'session.learn("{op_name}")',
+        "explain": f'session.explain("{op_name}")' if catalog_payload is not None else None,
+        "learn": f'session.learn("{op_name}")' if catalog_payload is not None else None,
         "maturity_hint": _DOMAIN_MATURITY_HINTS.get(str(domain)) if domain else None,
         "catalog": catalog_payload,
         "docstring": docstring_summary,

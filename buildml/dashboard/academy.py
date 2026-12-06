@@ -19,12 +19,103 @@ from buildml.dashboard.academy_curriculum import (
     curriculum_by_slug,
     readiness_slugs,
 )
+from buildml.dashboard.academy_curriculum.active_learning_guides import ACTIVE_LEARNING_LESSONS
+from buildml.dashboard.academy_curriculum.ai_boundary_guides import AI_BOUNDARY_LESSONS
+from buildml.dashboard.academy_curriculum.anomaly_guides import ANOMALY_LESSONS
+from buildml.dashboard.academy_curriculum.anomaly_method_guides import ANOMALY_METHOD_LESSONS
+from buildml.dashboard.academy_curriculum.automl_guides import AUTOML_LESSONS
+from buildml.dashboard.academy_curriculum.cbr_guides import CBR_LESSONS
+from buildml.dashboard.academy_curriculum.ensemble_guides import ENSEMBLE_LESSONS
+from buildml.dashboard.academy_curriculum.equations import LESSON_EQUATIONS, note_notation
+from buildml.dashboard.academy_curriculum.evaluation_guides import EVALUATION_LESSONS
+from buildml.dashboard.academy_curriculum.federated_guides import FEDERATED_LESSONS
+from buildml.dashboard.academy_curriculum.forecast_guides import FORECAST_LESSONS
+from buildml.dashboard.academy_curriculum.forecast_model_guides import FORECAST_MODEL_LESSONS
+from buildml.dashboard.academy_curriculum.framing_guides import FRAMING_LESSONS
+from buildml.dashboard.academy_curriculum.graph_guides import GRAPH_LESSONS
+from buildml.dashboard.academy_curriculum.imitation_guides import IMITATION_LESSONS
+from buildml.dashboard.academy_curriculum.interpretation_guides import INTERPRETATION_LESSONS
+from buildml.dashboard.academy_curriculum.knowledge_graph_guides import KNOWLEDGE_GRAPH_LESSONS
+from buildml.dashboard.academy_curriculum.lesson_guides import LESSON_GUIDES
+from buildml.dashboard.academy_curriculum.metalearning_guides import METALEARNING_LESSONS
+from buildml.dashboard.academy_curriculum.multitask_guides import MULTITASK_LESSONS
+from buildml.dashboard.academy_curriculum.nlp_corpus_guides import NLP_CORPUS_LESSONS
+from buildml.dashboard.academy_curriculum.nlp_representation_guides import (
+    NLP_REPRESENTATION_LESSONS,
+)
+from buildml.dashboard.academy_curriculum.online_guides import ONLINE_LESSONS
+from buildml.dashboard.academy_curriculum.plain_explanations import PLAIN_EXPLANATIONS
+from buildml.dashboard.academy_curriculum.probabilistic_guides import PROBABILISTIC_LESSONS
+from buildml.dashboard.academy_curriculum.quality_guides import QUALITY_LESSONS
+from buildml.dashboard.academy_curriculum.rag_guides import RAG_LESSONS
+from buildml.dashboard.academy_curriculum.ranker_workflow_guides import RANKER_WORKFLOW_LESSONS
+from buildml.dashboard.academy_curriculum.ranking_guides import RANKING_LESSONS
+from buildml.dashboard.academy_curriculum.readiness_cases import (
+    EXAMPLE_ADAPTATIONS,
+    EXAMPLE_EXTRAS,
+    QUICK_EXAMPLES,
+    READINESS_CASES,
+)
+from buildml.dashboard.academy_curriculum.recommender_guides import RECOMMENDER_LESSONS
+from buildml.dashboard.academy_curriculum.relationship_guides import RELATIONSHIP_LESSONS
+from buildml.dashboard.academy_curriculum.rl_policy_guides import RL_POLICY_LESSONS
+from buildml.dashboard.academy_curriculum.rl_value_guides import RL_VALUE_LESSONS
+from buildml.dashboard.academy_curriculum.selfsupervised_guides import SELF_SUPERVISED_LESSONS
+from buildml.dashboard.academy_curriculum.semisupervised_guides import SEMI_SUPERVISED_LESSONS
+from buildml.dashboard.academy_curriculum.symbolic_guides import SYMBOLIC_LESSONS
+from buildml.dashboard.academy_curriculum.synthetic_guides import SYNTHETIC_LESSONS
+from buildml.dashboard.academy_curriculum.tda_guides import TDA_LESSONS
+from buildml.dashboard.academy_curriculum.timeseries_guides import TIMESERIES_LESSONS
+from buildml.dashboard.academy_curriculum.validation_guides import VALIDATION_LESSONS
+from buildml.dashboard.academy_curriculum.worked_equations import WORKED_EQUATIONS
+from buildml.dashboard.adapt import scope_phrase
 from buildml.dashboard.gates import (
     CONCEPT_ALIASES,
     FINDING_CONCEPT_SLUG,
     resolve_concept_key,
 )
+from buildml.dashboard.serialize import json_safe
 from buildml.explain.concepts import CONCEPT_NOTES
+
+REVIEWED_LESSONS = {
+    **FRAMING_LESSONS,
+    **QUALITY_LESSONS,
+    **RELATIONSHIP_LESSONS,
+    **VALIDATION_LESSONS,
+    **EVALUATION_LESSONS,
+    **ANOMALY_LESSONS,
+    **ANOMALY_METHOD_LESSONS,
+    **ENSEMBLE_LESSONS,
+    **PROBABILISTIC_LESSONS,
+    **INTERPRETATION_LESSONS,
+    **FORECAST_LESSONS,
+    **FORECAST_MODEL_LESSONS,
+    **TIMESERIES_LESSONS,
+    **SEMI_SUPERVISED_LESSONS,
+    **SELF_SUPERVISED_LESSONS,
+    **ACTIVE_LEARNING_LESSONS,
+    **ONLINE_LESSONS,
+    **MULTITASK_LESSONS,
+    **FEDERATED_LESSONS,
+    **METALEARNING_LESSONS,
+    **IMITATION_LESSONS,
+    **RL_POLICY_LESSONS,
+    **RL_VALUE_LESSONS,
+    **RAG_LESSONS,
+    **RECOMMENDER_LESSONS,
+    **RANKING_LESSONS,
+    **KNOWLEDGE_GRAPH_LESSONS,
+    **GRAPH_LESSONS,
+    **NLP_CORPUS_LESSONS,
+    **NLP_REPRESENTATION_LESSONS,
+    **SYNTHETIC_LESSONS,
+    **SYMBOLIC_LESSONS,
+    **TDA_LESSONS,
+    **AUTOML_LESSONS,
+    **RANKER_WORKFLOW_LESSONS,
+    **CBR_LESSONS,
+    **AI_BOUNDARY_LESSONS,
+}
 
 
 def academy_stages() -> list[dict[str, Any]]:
@@ -153,18 +244,31 @@ def _build_curriculum_entry(
     readiness: frozenset[str],
 ) -> dict[str, Any]:
     cite_count = int(cite_counts.get(lesson.slug, 0))
-    if cite_count == 0 and lesson.concept_key:
-        cite_count = int(cite_counts.get(lesson.concept_key, 0))
     concept_key = lesson.concept_key
     if concept_key is None:
         concept_key = resolve_concept_key(lesson.slug)
     note = _note_fields(concept_key)
+    linked_note = CONCEPT_NOTES.get(concept_key) if concept_key else None
+    concept_link = (
+        {"key": concept_key, "title": linked_note.title, "related": concept_key != lesson.slug}
+        if linked_note
+        else None
+    )
+    if concept_key != lesson.slug:
+        note["worked_example_pattern"] = list(READINESS_CASES.get(lesson.slug, ()))
 
     plain = list(lesson.plain)
     technical = list(lesson.technical)
     prose = [*plain, *technical]
 
     session_line = _safe_call(lesson.session_evidence, ctx)
+    target_context = ctx.get("target")
+    if (
+        isinstance(target_context, dict)
+        and target_context.get("labeledRows") == 0
+        and (lesson.stage == 4 or lesson.slug in {"target-definition", "stratification"})
+    ):
+        session_line = f"“{target_context['name']}” is the target column. This report found no usable outcome values for scoring."
     calculation = _safe_call(lesson.calculation, ctx)
     example = _safe_call(lesson.example_code, ctx)
     decide = _safe_call(lesson.decide, ctx)
@@ -172,31 +276,50 @@ def _build_curriculum_entry(
     pitfalls = _safe_list(lesson.pitfalls, ctx)
     what_to_change = _safe_list(lesson.what_to_change, ctx)
     why = list(lesson.why) or list(note["why_it_matters"][:4])
+    reviewed = REVIEWED_LESSONS.get(lesson.slug)
+    quick_intro, quick_code = (
+        reviewed.quick_example if reviewed else QUICK_EXAMPLES.get(lesson.slug, ("", ""))
+    )
+    guide = reviewed.guide if reviewed else LESSON_GUIDES.get(lesson.slug)
+    plain_words = PLAIN_EXPLANATIONS.get(lesson.slug, ())
+    equations = (reviewed.equations if reviewed else ()) or LESSON_EQUATIONS.get(lesson.slug, ())
+    worked_equations = (
+        reviewed.worked_equations if reviewed else WORKED_EQUATIONS.get(lesson.slug, ())
+    )
 
-    if not session_line:
+    if not session_line and cite_count:
         session_line = (
-            f"Cited by {cite_count} finding(s) on this session's report."
-            if cite_count
-            else "Reference teaching for this stage - not triggered by a finding here."
+            "One finding links to this lesson."
+            if cite_count == 1
+            else f"{cite_count} findings link to this lesson."
         )
 
     is_readiness = lesson.slug in readiness
-    is_catalog = bool(concept_key and concept_key in CONCEPT_NOTES)
+    is_catalog = concept_key == lesson.slug and linked_note is not None
     tags = list(lesson.tags or ())
     if is_readiness and "readiness" not in tags:
         tags.append("readiness")
     if is_catalog and "catalog" not in tags:
         tags.append("catalog")
+    adaptation_title = "When to use it"
+    if lesson.slug in EXAMPLE_ADAPTATIONS:
+        what_to_change = list(EXAMPLE_ADAPTATIONS[lesson.slug])
+        adaptation_title = "What to change for your data"
+    elif is_readiness:
+        adaptation_title = "What to change for your data"
 
     search_bits = [
         lesson.slug,
         lesson.title,
         *plain,
+        *plain_words,
         *technical,
         *why,
         session_line,
         calculation,
         example,
+        quick_intro,
+        quick_code,
         decide,
         *read,
         *pitfalls,
@@ -205,6 +328,8 @@ def _build_curriculum_entry(
         *tags,
         note["summary"],
         note["definition"],
+        *note["worked_example_pattern"],
+        *(guide.values() if guide else ()),
     ]
 
     return {
@@ -219,18 +344,28 @@ def _build_curriculum_entry(
         "uncited": cite_count == 0,
         "cite_count": cite_count,
         "concept_key": concept_key,
+        "concept_link": concept_link,
         "sections": {
+            "plain_words": list(plain_words),
             "what_it_means": plain,
             "technical_depth": technical,
             "why_it_matters": why,
             "calculation": {
                 "formula": lesson.formula,
+                "equations": json_safe(equations),
+                "steps": json_safe(worked_equations),
                 "walkthrough": calculation,
             },
+            "guide": json_safe(guide),
+            "notation": json_safe(note_notation(concept_key)) if is_catalog else None,
             "worked_example": {
                 "language": "python",
                 "code": example,
+                "quick_intro": quick_intro,
+                "quick_code": quick_code,
+                "extra": EXAMPLE_EXTRAS.get(lesson.slug),
                 "what_to_change": what_to_change,
+                "adaptation_title": adaptation_title,
             },
             "pitfalls": pitfalls,
             "evidence": {
@@ -242,7 +377,7 @@ def _build_curriculum_entry(
         },
         "summary": plain[0] if plain else note["summary"],
         "prose": prose,
-        "session": session_line,
+        "session": session_line or "Background reading for this report.",
         "decide": decide,
         "has_decide": bool(decide),
         "read": read,
@@ -328,8 +463,11 @@ def build_academy_payload(report: dict[str, Any]) -> dict[str, Any]:
         "adaptivity": {
             "task": ctx.get("task"),
             "target": target.get("name") if target else None,
+            "target_observations": target.get("labeledRows") if target else None,
+            "target_scope_rows": (target.get("classScopeRows") or target.get("scopeRows")) if target else None,
             "rows": ctx.get("rows"),
             "columns": ctx.get("colCount"),
+            "scope": scope_phrase(report),
             "eligible_features": ctx.get("eligible"),
             "has_mi": bool(ctx.get("analyzers", {}).get("mi")),
             "has_vif": bool(ctx.get("analyzers", {}).get("vif")),

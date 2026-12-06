@@ -501,6 +501,7 @@ class BeforeOperationExplanation(SerializableSchema):
     likely_state_changes: tuple[str, ...]
     concept_notes: tuple[ConceptNote, ...]
     beginner: OperationPrimer | None = None
+    specification: OperationSpec | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -519,6 +520,7 @@ class AfterOperationExplanation(SerializableSchema):
     next_valid_choices: tuple[str, ...]
     concept_notes: tuple[ConceptNote, ...]
     beginner: OperationPrimer | None = None
+    specification: OperationSpec | None = None
 
 
 @dataclass(frozen=True, slots=True)

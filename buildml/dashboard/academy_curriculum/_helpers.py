@@ -87,6 +87,33 @@ def is_regression(ctx: dict[str, Any]) -> bool:
     return isinstance(target, dict) and str(target.get("task") or "") == "regression"
 
 
+def class_count_scope(target: dict[str, Any]) -> str:
+    """Describe the labelled rows represented by the reported class counts.
+
+    Include the size and source of the measured population when available.
+    This gives the reader context for the number of usable labels.
+
+    Parameters
+    ----------
+    target : dict[str, Any]
+        Target evidence from the Academy or gate context.
+
+    Returns
+    -------
+    str
+        Sentence identifying the labelled rows and their measured scope.
+    """
+    count = int(target.get("labeledRows") or 0)
+    measured = target.get("classScopeRows")
+    source = target.get("classScopeSource")
+    base = f"Class counts cover {fmt_n(count)} labelled {plural(count, 'row')}"
+    if isinstance(measured, int) and measured > count:
+        base += f" out of {fmt_n(measured)} rows checked"
+    if source:
+        base += f" in {source}"
+    return base + "."
+
+
 def first_numeric(ctx: dict[str, Any], fallback: str = "<numeric_column>") -> str:
     rows = ctx.get("numeric") or []
     if rows:
@@ -198,7 +225,22 @@ def demo_example(example: Callable[[dict[str, Any]], str] | str, *, task: str | 
 
 
 def build_academy_context(report: dict[str, Any]) -> dict[str, Any]:
-    """Session-adaptive context for Academy binders (extends gate context)."""
+    """Prepare report evidence for the Academy lessons.
+
+    Extend the readiness gate context with the columns, measurements and
+    findings used by the lesson examples. Use the roles recorded in the report
+    when proposing features for an example.
+
+    Parameters
+    ----------
+    report : dict[str, Any]
+        Serialized EDA report underlying the Live or Offline App.
+
+    Returns
+    -------
+    dict[str, Any]
+        Normalized evidence for lesson examples and dataset-specific guidance.
+    """
     ctx = dict(build_gate_context(report))
     overview = report.get("overview") or {}
     quality = report.get("quality") or {}
@@ -248,6 +290,15 @@ def build_academy_context(report: dict[str, Any]) -> dict[str, Any]:
     if quality_columns is None and overview.get("columns") is not None:
         quality_columns = len(overview["columns"])
     ctx["qualityColumns"] = quality_columns
+    target_context = ctx.get("target")
+    raw_target = report.get("target") or {}
+    if isinstance(target_context, dict) and isinstance(raw_target, dict) and target_context["task"] == "classification":
+        measured = raw_target.get("class_scope_rows", raw_target.get("n_rows"))
+        target_context["classScopeRows"] = measured
+        if isinstance(measured, int) and isinstance(ctx["qualityRows"], int):
+            target_context["classScopeSource"] = (
+                "the detail sample" if measured < ctx["qualityRows"] else "the full report"
+            )
     quality_score = quality.get("completeness_score")
     try:
         completeness = float(quality_score) if quality_score is not None else None

@@ -131,9 +131,8 @@ UNSUPERVISED_BEGINNER: dict[str, BeginnerLayer] = _index(
     _layer(
         "cluster-kmeans-vs-density",
         plain=(
-            "K-means and GMM look for round, compact groups around centers. DBSCAN and HDBSCAN grow "
-            "clusters from local density and can leave sparse points unlabeled as noise. Pick the family "
-            "that matches your geometry, not whichever method is the default."
+            "K-means groups points around centers. Gaussian mixtures can describe overlapping groups "
+            "with different shapes. DBSCAN and HDBSCAN connect dense regions and can leave sparse points unassigned."
         ),
         analogy=(
             "K-means is assigning everyone to the nearest city on a map. DBSCAN is finding crowded "
@@ -161,25 +160,21 @@ UNSUPERVISED_BEGINNER: dict[str, BeginnerLayer] = _index(
             ),
             (
                 "HDBSCAN always beats k-means.",
-                "It wins on messy geometry; k-means is simpler and faster on round blobs.",
+                "Compare the assignments on data that resembles the points you will group later.",
             ),
         ),
         example=(
             'import pandas as pd',
-            'from sklearn.datasets import make_classification',
-            'from sklearn.tree import DecisionTreeClassifier',
+            'from sklearn.datasets import make_moons',
             'from buildml import Session',
-            'X, y = make_classification(n_samples=80, n_features=4, n_informative=3, n_redundant=0, random_state=42)',
-            'frame = pd.DataFrame(X, columns=["age", "income", "spend", "visits"])',
-            'frame["target"] = y',
-            'session = Session.ingest(frame).set_roles({"target": "target"})',
-            'session.split(test_size=0.2, validation_size=0.2, stratify=True, random_state=42)',
-            'from sklearn.linear_model import LogisticRegression, SGDClassifier',
-            'from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier',
-            '# Install HDBSCAN first: pip install "buildml[unsupervised]"',
-            "session.unsupervised.fit(method='hdbscan', hdbscan_min_cluster_size=5)",
-            "session.unsupervised.assign(partition='validation')",
-            "session.unsupervised.evaluate(partition='validation')",
+            '',
+            'points, _ = make_moons(n_samples=160, noise=0.06, random_state=0)',
+            'frame = pd.DataFrame(points, columns=["x", "y"])',
+            'session = Session.ingest(frame).split(test_size=0.25, random_state=0)',
+            'centres = session.unsupervised.fit(method="kmeans", n_clusters=2)',
+            'density = session.unsupervised.fit(method="dbscan", eps=0.25, min_samples=4)',
+            'print("K-means cluster sizes", centres.cluster_sizes)',
+            'print("DBSCAN cluster sizes", density.cluster_sizes)',
         ),
         check=(
             "Does your chosen method match how the points actually look in 2D/3D plots?",
