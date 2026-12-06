@@ -162,7 +162,21 @@ class _GateDef:
 
 
 def resolve_concept_key(slug: str) -> str | None:
-    """Map a readiness curriculum slug to a BuildML concept key, if taught."""
+    """Find the catalog note linked to a readiness topic.
+
+    Try the topic slug directly, then look for a known alias. This lets a
+    readiness lesson link to a concept note under a different name.
+
+    Parameters
+    ----------
+    slug : str
+        Readiness topic slug from the curriculum.
+
+    Returns
+    -------
+    str or None
+        Registered concept key, or None when the topic has no linked note.
+    """
     if slug in CONCEPT_NOTES:
         return slug
     alias = CONCEPT_ALIASES.get(slug)
@@ -172,10 +186,20 @@ def resolve_concept_key(slug: str) -> str | None:
 
 
 def build_gates_payload(report: dict[str, Any]) -> dict[str, Any]:
-    """Compute readiness gates for the Industry EDA App Gates board.
+    """Compute the readiness checks shown in the EDA App.
 
-    Returns rows, counts, and stage groups. Does not accept or return any
-    human decision marks - those stay in the browser for the open App session.
+    Evaluate each check using the measured report scope and attach evidence
+    and teaching links. The browser manages reminders for the open tab.
+
+    Parameters
+    ----------
+    report : dict[str, Any]
+        Serialized EDA report containing the measurements and findings.
+
+    Returns
+    -------
+    dict[str, Any]
+        Readiness rows, status counts, explanatory text and stage groups.
     """
     ctx = build_gate_context(report)
     partial_detail = ctx["sampled"] or ctx["analysisColumns"] < ctx["colCount"]
@@ -297,7 +321,22 @@ def _coalesce(*values: Any) -> Any:
 
 
 def build_gate_context(report: dict[str, Any]) -> dict[str, Any]:
-    """Flatten an EDA report dict into the resolver context used by gate rules."""
+    """Prepare the measurements used to evaluate readiness checks.
+
+    Gather role, target, quality and split evidence from the report. Preserve
+    the distinction between detailed and full-report measurements so each
+    rule can explain what it checked.
+
+    Parameters
+    ----------
+    report : dict[str, Any]
+        Serialized EDA report from the selected dataset or partition.
+
+    Returns
+    -------
+    dict[str, Any]
+        Measurements and scope metadata used by gate rules and Academy lessons.
+    """
     overview = report.get("overview") or {}
     quality = report.get("quality") or {}
     univariate = report.get("univariate") or {}

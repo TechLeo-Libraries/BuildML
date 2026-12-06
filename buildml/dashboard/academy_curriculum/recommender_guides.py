@@ -108,7 +108,7 @@ print(f"Similarity: {similarity:.2f}")""",
             (
                 ("Repair guide", "1", "0", "3"),
                 ("Checklist", "0", "1", "1"),
-                ("User profile", "0.75", "0.25", "—"),
+                ("User profile", "0.75", "0.25", "Not applicable"),
             ),
             "A new repair-heavy candidate in the known catalog has greater cosine alignment to this profile than a routine-heavy one. Confirm that the profile features reflect what the user wants next.",
         ),

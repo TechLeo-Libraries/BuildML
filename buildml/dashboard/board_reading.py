@@ -261,6 +261,21 @@ def _visuals(report: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def build_board_readings(report: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Explain the results on each EDA analysis board.
+
+    Read the measurements and their scope from a finished report. The Live App
+    and exported HTML both use these explanations alongside the original tables.
+
+    Parameters
+    ----------
+    report : Mapping[str, Any]
+        Serialized EDA report. Missing sections produce an unavailable result.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        Findings, scope, next checks and teaching references keyed by board.
+    """
     readers = {
         "quality": _quality, "features": _features, "relationships": _relationships,
         "multivariate": _multivariate, "target": _target, "outliers": _outliers, "visuals": _visuals,

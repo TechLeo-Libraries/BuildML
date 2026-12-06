@@ -10,6 +10,8 @@ Math: TypeAlias = "str | tuple[Math, ...]"
 
 
 class Equation(TypedDict):
+    """Store an equation with text and input definitions for the reader."""
+
     label: str
     spoken: str
     expression: Math
@@ -17,6 +19,8 @@ class Equation(TypedDict):
 
 
 class NoteNotation(TypedDict):
+    """Store the explanatory text and equations shown in a concept note."""
+
     text: str
     equations: tuple[Equation, ...]
 
@@ -1964,7 +1968,21 @@ _EXTRA_NOTE_NOTATION: dict[str, NoteNotation] = {
 
 
 def note_notation(key: str | None) -> NoteNotation | None:
-    """Return a note's display notation without changing its text API."""
+    """Find the structured notation for a concept note.
+
+    The dashboard uses the structured expressions to render MathML. The
+    Python concept note can still be read as text.
+
+    Parameters
+    ----------
+    key : str or None
+        Concept note key. Pass None when the lesson has no linked note.
+
+    Returns
+    -------
+    NoteNotation or None
+        Explanatory text and equations when display notation is available.
+    """
     if key is not None and key in _EXTRA_NOTE_NOTATION:
         return _EXTRA_NOTE_NOTATION[key]
     if key is None or key not in _NOTE_FORMAL_TEXT:

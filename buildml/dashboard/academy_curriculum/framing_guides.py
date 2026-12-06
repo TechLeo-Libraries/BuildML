@@ -419,8 +419,8 @@ print(f"Audit coverage: {sum(total for total, _ in requests.values()) / 100:.0%}
             ("Machine", "Days observed", "Failure day", "Label"),
             (
                 ("A", "30", "8", "Positive"),
-                ("B", "30", "—", "Negative"),
-                ("C", "12", "—", "Unresolved"),
+                ("B", "30", "No failure", "Negative"),
+                ("C", "12", "None observed", "Unresolved"),
                 ("D", "12", "7", "Positive"),
             ),
             "Three labels are known. Machine C has too little follow-up to call it negative. Machine D's failure is observed inside the window, so its positive label is known.",

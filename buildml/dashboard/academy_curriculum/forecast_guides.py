@@ -109,8 +109,8 @@ print("Eligible:", [name for name, hour in released.items() if hour <= origin])"
             "Daily demand is 10, 14, 12 and 17 from Monday through Thursday. Build lag-one and lag-two features for a one-day-ahead training row.",
             ("Target day", "Lag one", "Lag two", "Demand"),
             (
-                ("Monday", "—", "—", "10"),
-                ("Tuesday", "10", "—", "14"),
+                ("Monday", "Unavailable", "Unavailable", "10"),
+                ("Tuesday", "10", "Unavailable", "14"),
                 ("Wednesday", "14", "10", "12"),
                 ("Thursday", "12", "14", "17"),
             ),

@@ -14,7 +14,7 @@ ANOMALY_LESSONS = {
             "A new high vibration reading remains unusual against the old reference",
             "Vibration readings from four commissioning runs define the reference. Use absolute distance from the training median as a simple anomaly score. Score two later readings.",
             ("Partition", "Readings", "Median used", "Later scores"),
-            (("Commissioning", "9, 10, 10, 11", "10", "—"), ("Later", "11, 18", "10", "1, 8")),
+            (("Commissioning", "9, 10, 10, 11", "10", "Reference only"), ("Later", "11, 18", "10", "1, 8")),
             "The later reading of 18 is eight units from the reference. If you recompute the median using only the new pair, both scores become 3.5 and you lose the distinction.",
         ),
         walkthrough=(

@@ -45,7 +45,16 @@ def _handcrafted_lessons() -> list[LessonSpec]:
 
 
 def all_lessons() -> list[LessonSpec]:
-    """Union of handcrafted readiness lessons and every remaining CONCEPT_NOTES lesson."""
+    """Assemble the full Academy lesson list.
+
+    Start with the lessons in the readiness stages, then add each catalog
+    concept without a matching lesson. Each slug appears once.
+
+    Returns
+    -------
+    list[LessonSpec]
+        Lesson definitions ordered by stage, then lesson order and slug.
+    """
     handcrafted = _handcrafted_lessons()
     handcrafted_slugs = {lesson.slug for lesson in handcrafted}
     catalog = note_lessons(exclude_slugs=handcrafted_slugs)
@@ -60,15 +69,42 @@ def all_lessons() -> list[LessonSpec]:
 
 
 def curriculum_by_slug() -> dict[str, LessonSpec]:
+    """Index Academy lesson definitions by slug.
+
+    Use the index to resolve a lesson link without scanning the stage lists.
+
+    Returns
+    -------
+    dict[str, LessonSpec]
+        A lesson definition for each slug in the assembled curriculum.
+    """
     return {lesson.slug: lesson for lesson in all_lessons()}
 
 
 def curriculum_slugs() -> frozenset[str]:
+    """Return the navigable Academy lesson slugs.
+
+    This set includes the readiness lessons and the rest of the concept catalog.
+
+    Returns
+    -------
+    frozenset[str]
+        Slugs that resolve to a lesson in the current curriculum.
+    """
     return frozenset(curriculum_by_slug())
 
 
 def readiness_slugs() -> frozenset[str]:
-    """Handcrafted readiness + gap slugs (stages 00-05 spine)."""
+    """Return the slugs taught along the readiness path.
+
+    Include both the main readiness lessons and the lessons that fill gaps in
+    stages 0 through 5.
+
+    Returns
+    -------
+    frozenset[str]
+        Slugs supplied by lessons written for the readiness stages.
+    """
     return frozenset(lesson.slug for lesson in _handcrafted_lessons())
 
 

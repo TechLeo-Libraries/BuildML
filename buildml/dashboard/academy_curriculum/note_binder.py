@@ -212,7 +212,26 @@ def _what_to_change(note: Any) -> list[str]:
 
 
 def lesson_from_note(key: str) -> LessonSpec:
-    """Build one full Academy lesson from a CONCEPT_NOTES key."""
+    """Build an Academy lesson from a catalog note.
+
+    Place the note in the curriculum and attach the sections that adapt its
+    examples and evidence to the current report when the lesson is opened.
+
+    Parameters
+    ----------
+    key : str
+        Key of the registered concept note to teach.
+
+    Returns
+    -------
+    LessonSpec
+        Lesson definition used to build the Academy view.
+
+    Raises
+    ------
+    KeyError
+        The key does not identify a registered concept note.
+    """
     note = CONCEPT_NOTES[key]
     stage = stage_for_concept(key)
     tags = (
@@ -250,7 +269,22 @@ def lesson_from_note(key: str) -> LessonSpec:
 
 
 def note_lessons(*, exclude_slugs: set[str] | frozenset[str] | None = None) -> list[LessonSpec]:
-    """Lessons for every CONCEPT_NOTES key not already authored under exclude_slugs."""
+    """Build Academy lessons for the remaining catalog concepts.
+
+    Skip slugs already taught by a lesson in the readiness stages. The
+    resulting definitions can be combined with the readiness lessons.
+
+    Parameters
+    ----------
+    exclude_slugs : set[str] or frozenset[str] or None
+        Lesson slugs that already have a definition. By default, include
+        every catalog concept.
+
+    Returns
+    -------
+    list[LessonSpec]
+        Lesson definitions sorted by stage, lesson order and slug.
+    """
     skip = set(exclude_slugs or ())
     out = [lesson_from_note(key) for key in sorted(CONCEPT_NOTES) if key not in skip]
     out.sort(key=lambda item: (item.stage, item.order, item.slug))
@@ -258,6 +292,16 @@ def note_lessons(*, exclude_slugs: set[str] | frozenset[str] | None = None) -> l
 
 
 def catalog_concept_count() -> int:
+    """Count the registered concepts used to build Academy lessons.
+
+    The count follows the underlying concept catalog. Use the lesson list to
+    count everything visible in the Academy, including readiness lessons.
+
+    Returns
+    -------
+    int
+        Number of entries in the concept note catalog.
+    """
     return len(CONCEPT_NOTES)
 
 

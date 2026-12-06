@@ -110,7 +110,21 @@ _PREFIX_STAGE: tuple[tuple[str, int], ...] = (
 
 
 def stage_for_concept(key: str) -> int:
-    """Return Academy stage 0–6 for a CONCEPT_NOTES key."""
+    """Place a catalog concept in an Academy stage.
+
+    Prefer explicit placements, then use the topic indicated by the concept
+    key. Concepts without an earlier placement go in the domain stage.
+
+    Parameters
+    ----------
+    key : str
+        Concept note key used by the Academy and its lesson links.
+
+    Returns
+    -------
+    int
+        Academy stage number from 0 through 6.
+    """
     if key in _STAGE_OVERRIDES:
         return _STAGE_OVERRIDES[key]
     for prefix, stage in _PREFIX_STAGE:

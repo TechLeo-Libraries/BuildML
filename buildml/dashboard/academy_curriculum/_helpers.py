@@ -88,7 +88,21 @@ def is_regression(ctx: dict[str, Any]) -> bool:
 
 
 def class_count_scope(target: dict[str, Any]) -> str:
-    """Describe the labelled rows represented by the reported class counts."""
+    """Describe the labelled rows represented by the reported class counts.
+
+    Include the size and source of the measured population when available.
+    This gives the reader context for the number of usable labels.
+
+    Parameters
+    ----------
+    target : dict[str, Any]
+        Target evidence from the Academy or gate context.
+
+    Returns
+    -------
+    str
+        Sentence identifying the labelled rows and their measured scope.
+    """
     count = int(target.get("labeledRows") or 0)
     measured = target.get("classScopeRows")
     source = target.get("classScopeSource")
@@ -211,7 +225,22 @@ def demo_example(example: Callable[[dict[str, Any]], str] | str, *, task: str | 
 
 
 def build_academy_context(report: dict[str, Any]) -> dict[str, Any]:
-    """Session-adaptive context for Academy binders (extends gate context)."""
+    """Prepare report evidence for the Academy lessons.
+
+    Extend the readiness gate context with the columns, measurements and
+    findings used by the lesson examples. Use the roles recorded in the report
+    when proposing features for an example.
+
+    Parameters
+    ----------
+    report : dict[str, Any]
+        Serialized EDA report underlying the Live or Offline App.
+
+    Returns
+    -------
+    dict[str, Any]
+        Normalized evidence for lesson examples and dataset-specific guidance.
+    """
     ctx = dict(build_gate_context(report))
     overview = report.get("overview") or {}
     quality = report.get("quality") or {}

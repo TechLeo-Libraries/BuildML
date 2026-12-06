@@ -1462,7 +1462,7 @@ print("Difference between changes:", new_change - old_change)""",
             "A fitted failure model scores 0.80 on a held-out set. Shuffle a feature and evaluate the same trained model using the same outcome and metric.",
             ("Comparison", "Score", "Drop from original"),
             (
-                ("Original", "0.80", "—"),
+                ("Original", "0.80", "Reference"),
                 ("Shuffle vibration", "0.62", "0.18"),
                 ("Shuffle pressure", "0.78", "0.02"),
             ),

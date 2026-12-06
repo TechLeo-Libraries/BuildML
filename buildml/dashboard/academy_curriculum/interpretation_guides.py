@@ -193,7 +193,7 @@ print("Profile changes:", [upper - lower for lower, upper in profiles])""",
             "The existing model uses vibration and a correlated sensor. Evaluate the same holdout under a permutation of vibration and after fitting a new recipe without vibration.",
             ("Comparison", "Evaluation score", "Difference from original"),
             (
-                ("Original recipe", "0.82", "—"),
+                ("Original recipe", "0.82", "Reference"),
                 ("Fixed model with shuffled vibration", "0.66", "−0.16"),
                 ("Refitted recipe without vibration", "0.81", "−0.01"),
             ),

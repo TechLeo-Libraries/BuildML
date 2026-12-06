@@ -17,7 +17,7 @@ LESSON_GUIDES: dict[str, LessonGuide] = {
             "orders were held out before choosing a fill rule. The dashes below mark measurements the lab did not record."
         ),
         "columns": ("Partition", "Measurement values", "Missing", "Rows"),
-        "rows": (("Training", "8, 12, —, 14", "1", "4"), ("Held out", "30, —", "1", "2")),
+        "rows": (("Training", "8, 12, missing, 14", "1", "4"), ("Held out", "30, missing", "1", "2")),
         "takeaway": "The fill value is 12 for both partitions. The held-out measurement of 30 stays out of the fit.",
         "walkthrough": (
             (

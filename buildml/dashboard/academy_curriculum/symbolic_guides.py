@@ -17,7 +17,7 @@ SYMBOLIC_LESSONS = {
             (
                 ("Receiving", "Confirmed shipment and fewer than five units", "20", "Wait"),
                 ("Low stock", "Fewer than five units", "10", "Review"),
-                ("Fallback", "No match", "—", "Keep"),
+                ("Fallback", "No match", "Not ranked", "Keep"),
             ),
             "For three units with a confirmed shipment, both rules match. Receiving takes priority, so the action is Wait. Check the action at exactly five units too.",
         ),
