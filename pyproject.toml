@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "buildml"
-version = "2.7.0"
+version = "2.8.0"
 description = "Prepare data, train models, and evaluate them in a BuildML Session."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -272,7 +272,7 @@ buildml-serve = "buildml.serving.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/TechLeo-Libraries/BuildML"
-Documentation = "https://buildml.readthedocs.io/en/v2.7.0/"
+Documentation = "https://buildml.readthedocs.io/en/v2.8.0/"
 
 [tool.setuptools]
 include-package-data = true

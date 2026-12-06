@@ -76,10 +76,10 @@ session.synthetic.save_bundle("artifacts/synthetic_demo_bundle")
 
 ## Generate rows with SDV and CTGAN
 
-Install BuildML 2.7.0 with SDV 1.x to run this example.
+Install the synthetic data extra with SDV 1.x to run this example.
 
 ```bash
-python -m pip install "buildml[synthetic-industry]==2.7.0" "sdv<2"
+python -m pip install "buildml[synthetic-industry]" "sdv<2"
 ```
 
 ```python

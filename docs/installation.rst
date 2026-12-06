@@ -67,7 +67,7 @@ installing BuildML 2.7.
      - ``buildml[imbalanced]``
      - imbalanced-learn
    * - Synthetic data with SDV
-     - ``buildml[synthetic-industry]`` with ``sdv<2`` on BuildML 2.7.0
+     - ``buildml[synthetic-industry]`` with ``sdv<2``
      - CTGAN, TVAE, and CopulaGAN. See :doc:`quickstart-synthetic` for the install command
    * - Excel input
      - ``buildml[excel]``

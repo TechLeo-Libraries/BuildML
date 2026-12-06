@@ -10,6 +10,46 @@ Each entry describes its release at the time it was prepared. Historical
 installation instructions, dependency limits, and validation counts may differ
 from the current release; use the installation guide for current requirements.
 
+## [2.8.0]
+
+### Upgrading from 2.7.0
+
+- Rename duplicate column names before ingesting data. Column labels that
+  would become the same name, such as `1` and `"1"`, now raise an error.
+- Open the EDA App again or export a fresh HTML report to use the updated
+  boards and lessons on your data.
+
+### Added
+
+- `learn()` and `explain()` provide the full operation specification at
+  the advanced level. `describe_method()` includes the method signature
+  and parameter descriptions where available. All three accept the same
+  facade names for cataloged methods. See the
+  [method discovery guide](docs/session-facade-migration.md).
+- Concept Academy lessons include worked examples, short Python exercises,
+  and definitions alongside formulas. Readiness Gates show the evidence
+  behind a check and what would help settle it.
+
+### Changed
+
+- Analysis boards start with what the report found, which data it used,
+  and what to check next. The Live App and downloaded Offline report use
+  the same tables, chart controls, and teaching material.
+- EDA can summarize supported lazy DuckDB sources without loading all
+  rows into memory first. Quality counts and requested full-report
+  Pearson correlations show their own scope alongside sampled diagnostics.
+- The guides include runnable examples for reading a fairness audit,
+  comparing models on the same cross-validation folds, and saving a model
+  that accepts raw test features.
+
+### Fixed
+
+- Concurrent Live Apps keep their report data separate. A failed report or
+  unavailable chart now has a message readers can act on.
+- Charts and Offline exports preserve column names. The target board
+  distinguishes a missing target assignment from an assigned target with
+  no usable labels.
+
 ## [2.7.0]
 
 ### Upgrading from 2.6.4
