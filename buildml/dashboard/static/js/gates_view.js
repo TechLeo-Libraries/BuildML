@@ -119,24 +119,17 @@ function renderGateDrawerBody(row, sessionMarks) {
 
     <div class="gate-drawer__scroll">
       <section class="gate-learn__section">
-        <h3>What this check asks</h3>
-        ${paragraphsHtml(teaching.beginner || row.question)}
-      </section>
-
-      <section class="gate-learn__section">
-        <h3>Why it matters</h3>
-        ${paragraphsHtml(teaching.why_before_modeling || "")}
-      </section>
-
-      <section class="gate-learn__section">
         <h3>What the report found</h3>
-        ${callout("evidence", teaching.how_derived || row.evidence || "", {
-          title: "From this report",
-        })}
-        <div class="gate-closes"><span class="om-kick" style="display:block;margin-bottom:2px">What would settle it</span>${escapeHtml(
-          teaching.closes_when || row.closes || "",
-        )}</div>
+        ${paragraphsHtml(teaching.how_derived || row.evidence || "")}
       </section>
+      <section class="gate-learn__section">
+        <h3>What to check next</h3>
+        ${paragraphsHtml(teaching.closes_when || row.closes || "")}
+        ${listHtml(teaching.next_checks || [])}
+      </section>
+
+      ${detailsSection("Why this check matters", paragraphsHtml(teaching.beginner || row.question)
+        + paragraphsHtml(teaching.why_before_modeling || ""))}
 
       ${
         teaching.calculation
@@ -156,8 +149,7 @@ function renderGateDrawerBody(row, sessionMarks) {
         false,
       )}
 
-      <section class="gate-learn__section">
-        <h3>Try it with your data</h3>
+      ${worked.code ? detailsSection("Check this in Python", `
         <p>${escapeHtml(worked.summary || "")}</p>
         ${codeBlock(worked.code || "", {
           label: "BuildML Session example",
@@ -171,7 +163,7 @@ function renderGateDrawerBody(row, sessionMarks) {
             ? callout("advanced", worked.reading, { title: "Reading the example" })
             : ""
         }
-      </section>
+      `) : ""}
 
       ${detailsSection(
         "What the status means",
@@ -189,11 +181,6 @@ function renderGateDrawerBody(row, sessionMarks) {
         `,
         false,
       )}
-
-      <section class="gate-learn__section">
-        <h3>Next checks</h3>
-        ${listHtml(teaching.next_checks || []) || '<p class="text-muted">No follow-ups listed.</p>'}
-      </section>
 
       ${
         (row.findings || []).length

@@ -159,12 +159,12 @@ function renderEntryFull(item, stage) {
           ${proseBlocks(what)}
         </div>
 
-        ${showEvidence ? `<p class="academy-session">${escapeHtml(showEvidence)}</p>` : ""}
+        ${showEvidence ? `<div class="academy-kicker-block"><span class="om-kick">From this report</span><p class="academy-session">${escapeHtml(showEvidence)}</p></div>` : ""}
         ${findingChips ? `<div class="chip-row" style="margin-top:var(--space-2)">${findingChips}</div>` : ""}
 
         ${
           decide
-            ? `<div class="academy-decide"><span class="om-kick" style="display:block;margin-bottom:2px">Decision to consider</span>${escapeHtml(decide)}</div>`
+            ? `<div class="academy-decide"><span class="om-kick" style="display:block;margin-bottom:2px">What to check in your data</span>${escapeHtml(decide)}</div>`
             : ""
         }
 
@@ -436,7 +436,7 @@ export async function renderAcademy(deps) {
       </details>`;
             })
             .join("")
-        : `<div class="empty">No concept matches the current filters.<div style="margin-top:var(--space-3)"><button type="button" class="btn btn-secondary om-mono" id="academy-reset-empty" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Clear filters</button></div></div>`
+        : `<div class="empty">No lessons match your search and filters.<div style="margin-top:var(--space-3)"><button type="button" class="btn btn-secondary om-mono" id="academy-reset-empty" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Clear filters</button></div></div>`
     }
   `;
 

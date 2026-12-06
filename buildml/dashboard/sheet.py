@@ -230,8 +230,7 @@ def build_recommendation_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
         operation = action.get("operation") if isinstance(action, dict) else None
         call = f"session.{operation}(...)" if operation else (item.get("api") or " - ")
         basis = item.get("based_on") or item.get("finding_key") or item.get("basis")
-        if isinstance(basis, list):
-            basis = ", ".join(str(b) for b in basis[:4])
+        basis_keys = [str(key) for key in basis[:4]] if isinstance(basis, (tuple, list)) else [str(basis)] if basis else []
         caveats = item.get("caveats") or []
         if isinstance(caveats, str):
             caveats = [caveats]
@@ -241,7 +240,8 @@ def build_recommendation_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "when": str(item.get("priority") or "next").upper(),
                 "title": item.get("title") or "",
                 "call": call,
-                "basis": str(basis or " - "),
+                "basis": ", ".join(basis_keys) or " - ",
+                "basis_keys": basis_keys,
                 "rationale": item.get("rationale") or "",
                 "caveats": [str(c) for c in caveats[:3]],
             }

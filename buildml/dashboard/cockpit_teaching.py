@@ -249,15 +249,12 @@ def _glossary_for(key: str) -> dict[str, str]:
 def ledger_purpose_copy() -> dict[str, str]:
     """Section 03 purpose blurb for the readiness sheet."""
     return {
-        "title": "Ledger - every computed number",
+        "title": "Report measurements",
         "purpose": (
-            "The ledger is the audit trail of computed EDA numbers for this frame. "
-            "Each group is a family of measured values (counts, rates, associations, "
-            "exclusions). Use the group links to move to a section of this sheet."
+            "Find the counts, rates and other measurements behind this report."
         ),
         "how_to_use": (
-            "Scan groups that match your risk, open a group to learn what the numbers mean, "
-            "then open a metric for its explanation and a Session example."
+            "Choose a group, then open a measurement to see what the number means and how to check it."
         ),
     }
 
@@ -267,13 +264,10 @@ def assumptions_purpose_copy() -> dict[str, str]:
     return {
         "title": "What each finding assumes",
         "purpose": (
-            "Every automated finding rests on assumptions - what the number means, "
-            "why it matters before modeling, and what to check next. This section "
-            "keeps those limitations alongside the findings they help explain."
+            "These notes explain what the measurements can tell you and where their limits are."
         ),
         "how_to_use": (
-            "Filter by theme, open a footnote for Means / Matters, then use the sidebar "
-            "for explanations at different levels and a runnable Session example using synthetic data."
+            "Choose a topic and open a note to see which evidence would help you interpret the result."
         ),
     }
 

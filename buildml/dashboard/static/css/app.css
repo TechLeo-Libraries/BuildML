@@ -784,6 +784,19 @@ h1, h2, h3, h4, h5, h6 {
   text-decoration: underline;
   cursor: pointer;
 }
+.board-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.board-sort:is(:hover, :focus-visible) { text-decoration: underline; }
+.board-results, .board-evidence { margin-top: var(--space-4); }
+[data-board-reading] { margin-block: var(--space-3) var(--space-4); }
+[data-board-reading] > p { max-width: 75ch; }
 .cockpit-register-row:hover,
 .cockpit-register-row:focus-visible {
   background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg));

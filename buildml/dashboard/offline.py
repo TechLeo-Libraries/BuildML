@@ -455,7 +455,7 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
     <main id="main" class="sheet-body" tabindex="-1"></main>
   </div>
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-  <aside id="concept-drawer" class="drawer" aria-hidden="true">
+  <aside id="concept-drawer" class="drawer" aria-hidden="true" inert>
     <div class="drawer-head">
       <h2 id="drawer-title">Concept</h2>
       <button type="button" class="btn btn-ghost" id="drawer-close" aria-label="Close concept">Close</button>
