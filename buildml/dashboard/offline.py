@@ -428,12 +428,6 @@ def render_offline_html(bundle: dict[str, Any]) -> str:
       .replaceAll("#buildml-cockpit-view", cockpitViewUrl);
     const appUrl = URL.createObjectURL(new Blob([rewritten], {{ type: "text/javascript" }}));
     window.__BUILDML_OFFLINE__ = {payload};
-    const academy = window.__BUILDML_OFFLINE__.domains?.academy;
-    if (academy?.concepts) {{
-      for (const stage of academy.stages || []) {{
-        stage.entries ??= academy.concepts.filter((lesson) => lesson.stage === stage.key);
-      }}
-    }}
     await import(appUrl);
   </script>
 </head>

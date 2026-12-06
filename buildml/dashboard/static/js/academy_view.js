@@ -323,10 +323,12 @@ export async function renderAcademy(deps) {
   });
 
   const filterOpts = { mode, picked, needle };
+  const concepts = data.concepts || [];
   const stages = (data.stages || [])
     .map((stage) => ({
       ...stage,
-      entries: (stage.entries || []).filter((item) => passesFilters(item, filterOpts)),
+      entries: (stage.entries ?? concepts.filter((lesson) => lesson.stage === stage.key))
+        .filter((item) => passesFilters(item, filterOpts)),
     }))
     .filter((stage) => stage.entries.length);
 

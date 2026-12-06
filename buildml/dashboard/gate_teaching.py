@@ -687,7 +687,11 @@ _CURRICULUM: dict[str, dict[str, Any]] = {
     },
     "04.4": {
         "beginner": "Choose when a score should trigger action using the costs of the two mistakes and the number of cases people can review.",
-        "why": "Moving the decision line changes who receives an alert. Check what happens on separate validation data before committing to it.",
+        "why": (
+            "Moving the decision threshold changes who receives an alert. The cost formula assumes calibrated probabilities. "
+            "For example, among cases scored near 20%, the event should occur about one time in five. "
+            "Compare costs and alert volume on separate validation data before choosing a threshold."
+        ),
         "levels": _levels(
             "Estimate relative costs C_FP and C_FN.",
             "Tune threshold on validation; freeze for test.",

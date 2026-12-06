@@ -65,11 +65,11 @@ def test_catalog_example_is_complete_and_executes(key):
 
 
 @pytest.mark.parametrize(("key", "expected"), [
-    ("missing-data", "1 missing out of 4"),
-    ("duplicate-records", "1"),
+    ("missing-data", "12.0\n[30.0, 12.0]"),
+    ("duplicate-records", "Exact copies: 1\nExtra rows by key: 2"),
     ("correlation", "1.0"),
-    ("mi-vs-correlation", "0.0"),
-    ("group-structure", "set()"),
+    ("mi-vs-correlation", "Pearson: 0.00\nMI: 1.52 bits"),
+    ("group-structure", "Shared devices: ['B', 'C']\nShared devices: []"),
     ("outlier-screens", "30.0 True"),
     ("confusion-matrix", "Precision 0.60, recall 0.80"),
     ("thresholds-and-costs", "A 30\nB 28"),
