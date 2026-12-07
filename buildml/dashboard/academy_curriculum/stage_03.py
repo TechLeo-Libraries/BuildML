@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from buildml.dashboard.academy_curriculum._factory import L, rows_blurb, with_starter
 from buildml.dashboard.academy_curriculum._helpers import (
+    class_count_scope,
     code_block,
     demo_example,
     first_feature,
@@ -447,21 +448,24 @@ def _additions() -> list[LessonSpec]:
             technical=("session.nested_cv_score separates inner selection from outer evaluation."),
             why=("Tuning on the same CV you report optimistically biases the metric."),
             formula=None,
-            calculation=lambda ctx: (
-                f"n={fmt_n(ctx.get('rows'))}: nested CV separates tuning from evaluation and requires additional model fits."
+            calculation=(
+                "The Python example tries two tree depths on two inner folds for each of three outer folds. "
+                "That gives 12 inner fits. The chosen setting is refit and scored on each outer fold."
             ),
-            session_evidence=lambda ctx: rows_blurb(ctx),
+            session_evidence="Nested cross-validation uses the training partition. Check the split plan before estimating fold sizes.",
             example_code=demo_example(lambda ctx: with_starter(
                 ctx,
-                "from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor",
+                "from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor",
                 "",
-                "est = RandomForestClassifier(random_state=0) if "
-                f"{is_classification(ctx)} else RandomForestRegressor(random_state=0)",
+                "est = DecisionTreeClassifier(random_state=0) if "
+                f"{is_classification(ctx)} else DecisionTreeRegressor(random_state=0)",
                 "result = session.nested_cv_score(",
                 "    est,",
-                "    param_grid={\"n_estimators\": [50, 100], \"max_depth\": [3, 6]},  # <-- change",
+                '    param_grid={"max_depth": [2, 4]},',
+                "    outer_cv=3,",
+                "    inner_cv=2,",
                 ")",
-                "print(result)",
+                'print("Mean scores on the outer folds", result.mean_metrics)',
             )),
             what_to_change=("Set param grids narrowly; escalate compute only when needed."),
             pitfalls=("Reporting inner-CV best scores as final performance."),
@@ -474,21 +478,28 @@ def _additions() -> list[LessonSpec]:
             order=120,
             concept_key="diagnostic-uncertainty",
             tags=("sample size",),
-            plain=("Small n makes every metric noisy. Fancy models do not create information."),
-            technical=("With rare positives, effective sample size is the minority count, not n."),
-            why=("Underpowered comparisons crown lucky winners."),
+            plain=("A metric based on a few cases can change sharply when one prediction changes."),
+            technical=("Recall depends on how many observed positives reach the holdout. Repeated rows within a group can also reduce the amount of independent evidence."),
+            why=("A small performance difference may fall within the variation you would see from one sample to another."),
             formula=None,
             calculation=lambda ctx: _power_calc(ctx),
             session_evidence=lambda ctx: _power_calc(ctx),
-            example_code=demo_example(lambda ctx: with_starter(
-                ctx,
-                'session.learn("diagnostic-uncertainty", level="intermediate")',
-                "# Prefer simpler models + nested CV when minority counts are tiny.",
-            )),
-            what_to_change=("Compute minority class counts; set minimums before complex search."),
-            pitfalls=("Claiming 0.01 AUC gains on 40 positives."),
-            decide="State the effective sample size that justifies your model complexity.",
-            read_steps=("Count positives / unique groups.", "Match model capacity to n."),
+            example_code=lambda _ctx: code_block(
+                "import pandas as pd",
+                "from buildml import Session",
+                "",
+                'frame = pd.DataFrame({"outcome": [0] * 90 + [1] * 10})',
+                'session = Session.ingest(frame).set_roles({"outcome": "target"})',
+                "session = session.split(test_size=0.2, stratify=True, random_state=0)",
+                "test_rows = list(session.split_plan.test_indices)",
+                "test = frame.iloc[test_rows]",
+                'print(test["outcome"].value_counts())',
+            ),
+            what_to_change=("Use your target and the proposed holdout size. Split whole groups when you expect to score new groups."),
+            pitfalls=("A large total row count can hide the small number of records that determine a rare-event metric."),
+            decide="Choose the smallest improvement worth acting on, then plan a holdout with enough evidence to detect it.",
+            read_steps=("Count the cases that determine the metric. For recall, count the observed positives.",
+                        "Check whether repeated observations share a person, machine, or time period."),
         ),
         L(
             slug="multiple-comparisons",
@@ -595,8 +606,9 @@ def _strat_calc(ctx: dict) -> str:
     total = sum(int(c.get("count") or 0) for c in classes) or 1
     rare = min(classes, key=lambda c: int(c.get("count") or 0))
     return (
-        f"Class mix on analysed rows; rarest '{rare.get('label')}' at "
-        f"{fmt_pct(int(rare.get('count') or 0) / total)} - stratify so holdouts can contain it."
+        f"{class_count_scope(target)} The rarest class, “{rare.get('label')}”, "
+        f"accounts for {fmt_pct(int(rare.get('count') or 0) / total)}. "
+        "Check how many examples a stratified holdout would contain."
     )
 
 
@@ -629,7 +641,11 @@ def _power_calc(ctx: dict) -> str:
     if is_classification(ctx) and isinstance(target, dict) and target.get("classes"):
         counts = [int(c.get("count") or 0) for c in target["classes"]]
         return (
-            f"n={fmt_n(ctx.get('rows'))}; class counts={counts}; "
-            f"minority={fmt_n(min(counts) if counts else 0)} (effective sample for rare-event models)."
+            f"{class_count_scope(target)} The smallest class has {fmt_n(min(counts))} observations. "
+            "Check how many reach the holdout. For repeated or time-linked observations, "
+            "also count the independent groups or time blocks the study can compare."
         )
-    return f"n={fmt_n(ctx.get('rows'))}; eligible features={fmt_n(ctx.get('eligible'))}."
+    return (
+        f"The report covers {fmt_n(ctx.get('qualityRows'))} rows. "
+        "For a power calculation, estimate how many independent observations the planned comparison will have."
+    )

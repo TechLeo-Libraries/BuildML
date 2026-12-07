@@ -94,6 +94,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 "Prefer reduce_dimensions components when present.",
                 True,
             ),
+            _p("torch_epochs", "int", "Number of training epochs for the Torch embedding backend."),
+            _p("device", "str", "Device used to train the Torch case embedding."),
         ),
         inputs=("Train partition features + target solutions.",),
         outputs=("CbrPlan + CbrFitResult.",),

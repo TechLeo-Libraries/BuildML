@@ -5,11 +5,13 @@ pip install buildml
 # ALS / BPR: pip install "buildml[recommenders-industry]"
 ```
 
-`user_column` and `item_column` are required; they are not inferred. Fit
-is train-only. `feedback="explicit"` with `method=None` is item kNN on
-sklearn, even when `implicit` is installed. `feedback="implicit"` with
-`method=None` picks ALS when `buildml[recommenders-industry]` imported,
-otherwise sklearn NMF. Text retrieval, learning to rank, and EDA recommendations have separate APIs.
+Use `session.recommender` to suggest items from a user's past interactions.
+Supply the user and item columns, then fit on training rows. For explicit
+feedback such as ratings, the default uses scikit-learn item kNN to find
+similar items. For implicit feedback such as clicks, BuildML picks ALS
+when its optional backend is installed and uses scikit-learn NMF otherwise.
+If you already have candidate items and relevance judgments for a query,
+use `session.ranking`.
 
 [Recommenders deep](recommenders-deep.md) ·
 Runnable example: [`examples/recommender_item_knn_loop.py`](../examples/recommender_item_knn_loop.py) ·

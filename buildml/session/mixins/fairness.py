@@ -51,20 +51,27 @@ class FairnessSessionMixin:
         random_state: int | None = 0,
         include_scores: bool = True,
     ) -> FairnessReport:
-        """Report group disparity metrics on a holdout partition.
+        """Compare a fitted binary classifier's decisions and errors by group.
 
-        Prefer ``session.fairness.evaluate(...)``. Session facade over
-        :func:`buildml.session.fairness_ops.evaluate_fairness_op`.
+        Call ``session.fairness.evaluate(...)`` after fitting the classifier.
+        Set ``positive_label`` to the class that counts as a positive decision,
+        such as ``"approved"``. The default partition is ``"test"``.
 
-        ``sensitive_column`` may be a single column or a sequence of columns
-        for intersectional group keys. Set ``bootstrap_samples > 1`` for
-        disclosed stability bands.
+        Pass one grouping column in ``sensitive_column`` or several to
+        compare each combination of their values. Set ``bootstrap_samples``
+        to an integer of at least two for resampling intervals.
 
         Returns
         -------
         FairnessReport
-            Selection rates, demographic parity, disparate impact, equalized
-            odds, optional classical per-group metrics and stability bands.
+            Group counts, selection rates, true and false positive rates,
+            differences between group rates, and optional classification
+            metrics and resampling intervals.
+
+        See Also
+        --------
+        :func:`buildml.session.fairness_ops.evaluate_fairness_op`
+            Parameters, validation rules, and options for resampling.
         """
         return cast(
             "FairnessReport",

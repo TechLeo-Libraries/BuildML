@@ -105,6 +105,30 @@ def test_enrich_is_idempotent_enough() -> None:
     sheet = build_cockpit_sheet(report)
     again = enrich_cockpit_sheet(sheet, report)
     assert again["ledger"][0]["teaching"]["key"] == sheet["ledger"][0]["teaching"]["key"]
+    assert again["register"] == sheet["register"]
+
+
+def test_finding_drawer_leads_with_full_report_measurements_and_a_direct_check(capsys) -> None:
+    frame = pd.DataFrame({"reading": range(120), 'probe "8"': [None] * 3 + [1] * 117})
+    report = Session.ingest(frame).eda(include_plots=False, show=False, sample_rows=30).to_dict()
+    registry = build_cockpit_sheet(report)["register"]
+    finding = next(row for row in registry if row["key"] == "quality.completeness")["teaching"]
+
+    assert finding["title"] == "Missing values"
+    assert "3 of 240 cells" in finding["means"]
+    assert "98.75%" in finding["means"]
+    assert finding["observations"] == ['“probe "8"” is missing a value in 2.5% of rows.']
+    assert "all 120 rows and 2 columns" in finding["measurement_notes"][0]
+    assert "original records" in finding["next_checks"][0]
+    assert finding["concept_key"] == "missing-data"
+    assert "session_note" not in finding and "levels" not in finding
+    exec(finding["worked_example"]["code"], {"frame": frame})
+    assert 'probe "8"    3' in capsys.readouterr().out
+
+    clean = Session.ingest(frame.fillna(1)).eda(include_plots=False, show=False).to_dict()
+    finding = next(row for row in build_cockpit_sheet(clean)["register"] if row["key"] == "quality.completeness")["teaching"]
+    assert finding["means"] == "No missing values in the report's 240 cells."
+    assert not finding["next_checks"] and not finding["limitations"]
 
 
 def test_app_js_never_routes_ledger_hashes_to_domains() -> None:

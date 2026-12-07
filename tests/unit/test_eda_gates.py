@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -13,6 +14,7 @@ from buildml.dashboard.academy import build_academy_payload
 from buildml.dashboard.gate_teaching import STATUS_MEANINGS, build_gate_teaching
 from buildml.dashboard.gates import GATE_STATUS_LABELS, build_gate_context, build_gates_payload
 from buildml.eda.industry_tokens import INDUSTRY_ACCENT, INDUSTRY_ROOT_CSS
+from buildml.explain.concepts import CONCEPT_NOTES
 
 pytest.importorskip("fastapi")
 
@@ -177,8 +179,8 @@ def test_gate_teaching_builder_marks_are_ephemeral_language() -> None:
             teaching["worked_example"]["code"],
         ]
     ).lower()
-    assert "never" in blob or "tab" in blob
-    assert "persist" in blob or "save" in blob
+    assert "tab" in blob and "refresh" in blob
+    assert "report status stays the same" in blob
     assert teaching["completeness"]["persistence_claimed"] is False
 
 
@@ -195,8 +197,8 @@ def test_gate_context_reads_report_quality() -> None:
 def test_academy_stages_and_cited_flags() -> None:
     report = _session().eda(include_plots=False, show=False).to_dict()
     academy = build_academy_payload(report)
-    assert academy["concept_count"] >= 204
-    assert academy.get("catalog_count") == 204
+    assert academy["concept_count"] >= len(CONCEPT_NOTES)
+    assert academy.get("catalog_count") == len(CONCEPT_NOTES)
     assert academy.get("extended_count", 0) == 0
     assert academy["stages"]
     assert any(stage["key"] == 0 for stage in academy["stages"])
@@ -249,7 +251,7 @@ def test_app_js_keeps_gate_marks_in_memory_only() -> None:
     assert "gateSessionMarks" in app_js
     assert "from \"./gates_view.js\"" in app_js
     assert "renderGatesView" in app_js
-    assert "Mark for this session" in gates_js
+    assert "Add reminder" in gates_js
     assert "openGateDrawer" in gates_js
     assert "from \"./learn_ui.js\"" in gates_js
     assert "localStorage.setItem" in app_js  # theme only
@@ -272,3 +274,70 @@ def test_gates_view_and_css_wired_in_templates() -> None:
     assert "gates_view.js" in offline
     assert "gates.css" in offline
     assert "gate-drawer" in offline
+
+
+def test_gates_distinguish_full_quality_and_partial_detail() -> None:
+    rng = np.random.default_rng(9)
+    frame = pd.DataFrame(rng.normal(size=(120, 6)), columns=list("abcdef"))
+    frame.loc[[3, 7, 99], "f"] = np.nan
+    session = Session.ingest(frame)
+    report = session.eda(include_plots=False, show=False, sample_rows=30, max_columns=3).to_dict()
+    payload = build_gates_payload(report)
+    gates = {row["id"]: row for row in payload["rows"]}
+
+    assert "30 of 120 rows and 3 of 6 columns" in payload["report_scope"]
+    assert gates["01.2"]["teaching"]["calculation"]["inputs"]["missing_cells"] == 3
+    assert gates["01.2"]["teaching"]["calculation"]["inputs"]["rows_in_report"] == 120
+    assert gates["02.1"]["status"] == "open"
+    assert "30 of 120 rows" in gates["02.1"]["evidence"]
+    assert gates["03.11"]["status"] == "open"
+    assert "no train/test" in gates["03.11"]["evidence"]
+
+
+def test_missing_outcomes_are_distinct_from_an_unlabelled_report() -> None:
+    frame = pd.DataFrame({"measurement": range(20), "outcome": [None] * 20})
+    no_target = Session.ingest(frame).eda(include_plots=False, show=False).to_dict()
+    missing_target = (
+        Session.ingest(frame)
+        .set_roles({"outcome": "target"})
+        .eda(include_plots=False, show=False)
+        .to_dict()
+    )
+    for report, expected in ((no_target, "na"), (missing_target, "open")):
+        gates = {row["id"]: row for row in build_gates_payload(report)["rows"]}
+        assert gates["04.1"]["status"] == expected
+    academy = build_academy_payload(missing_target)
+    assert academy["adaptivity"]["target_observations"] == 0
+    lesson = next(c for c in academy["concepts"] if c["slug"] == "class-imbalance")
+    assert "no usable outcome values" in lesson["sections"]["evidence"]["session"]
+
+
+def test_examples_preserve_quoted_names_and_choose_group_split(capsys) -> None:
+    frame = pd.DataFrame(
+        {
+            'pressure "bar"': [None, *range(1, 24)],
+            "site's name": ["east", "west", "north"] * 8,
+            'needs "review"': [0, 1] * 12,
+        }
+    )
+    report = (
+        Session.ingest(frame)
+        .set_roles({"site's name": "group", 'needs "review"': "target"})
+        .eda(include_plots=False, show=False)
+        .to_dict()
+    )
+    gates = {row["id"]: row for row in build_gates_payload(report)["rows"]}
+    for row in gates.values():
+        compile(row["teaching"]["worked_example"]["code"], row["id"], "exec")
+
+    missing = gates["01.2"]["teaching"]["worked_example"]["code"]
+    exec(missing, {"frame": frame.copy()})
+    assert 'pressure "bar"' in capsys.readouterr().out
+
+    namespace = {"frame": frame.copy()}
+    split = gates["03.1"]["teaching"]["worked_example"]["code"]
+    exec(split, namespace)
+    prepared = namespace["session"]
+    train_groups = set(prepared.partition("train")["site's name"])
+    test_groups = set(prepared.partition("test")["site's name"])
+    assert train_groups and test_groups and train_groups.isdisjoint(test_groups)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from buildml.session import eda_ops
@@ -25,6 +26,9 @@ class EdaSessionMixin:
         show: bool = False,
         sample_rows: int | None = None,
         max_columns: int = 100,
+        pearson_pairs: Sequence[tuple[str, str]] | None = None,
+        sample_by: str | None = None,
+        check_duplicates: bool | None = None,
         max_plots: int = 36,
         export_html: str | Path | None = None,
         export_figures: str | Path | None = None,
@@ -53,6 +57,9 @@ class EdaSessionMixin:
             show=show,
             sample_rows=sample_rows,
             max_columns=max_columns,
+            pearson_pairs=pearson_pairs,
+            sample_by=sample_by,
+            check_duplicates=check_duplicates,
             max_plots=max_plots,
             export_html=export_html,
             export_figures=export_figures,

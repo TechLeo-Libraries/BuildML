@@ -101,7 +101,10 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         inputs=("Session dataset with split and target.",),
         outputs=("ProbabilisticFitResult; session.probabilistic.plan attached.",),
         prerequisites=(DATASET, ROLES, SPLIT),
-        ordering=("After ingest → set_roles → split → optional scale/reduce.",),
+        ordering=(
+            "Set the target role and split before fitting. Start from raw numeric features "
+            "when the fit calibrates conformal intervals or sets.",
+        ),
         alternatives=(
             "fit for classical point estimators; calibration for classical reliability diagnostics.",
         ),
@@ -116,6 +119,8 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
         ),
         leakage=(
             "Using validation/test rows for fit or conformal calibration.",
+            "Session-global impute, encode, scale, select, or reduce would let future "
+            "calibration rows influence preprocessing. Conformal fitting rejects that state.",
         ),
         anti_patterns=(
             "Claiming PyMC/Stan MCMC or Bayesian deep nets from this path.",

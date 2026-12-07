@@ -28,7 +28,9 @@ _URL = re.compile(r"^https?://", re.I)
 _PHONE = re.compile(r"^\+?[\d\-\s\(\)]{7,}$")
 
 
-def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
+def analyze_quality(
+    full: pd.DataFrame, sample: pd.DataFrame, *, check_duplicates: bool = True,
+) -> dict[str, Any]:
     """Screen for missingness and structural properties that deserve review.
 
     Six families of problem, each with a rule of thumb behind it.
@@ -68,6 +70,8 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
         The subsample used elsewhere in the EDA pass. Only its size is recorded
         here, so the report can state what the association analyses were
         computed on.
+    check_duplicates:
+        Count duplicate rows in the selected scope.
 
     Returns
     -------
@@ -103,7 +107,11 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
     --------
     buildml.eda.findings.build_findings : What acts on these flags.
     """
-    missing_by_column = {str(k): int(v) for k, v in full.isna().sum().items()}
+    missing = full.isna()
+    missing_by_column = {str(k): int(v) for k, v in missing.sum().items()}
+    row_missingness = missing.sum(axis=1)
+    del missing
+    missing_cell_count = int(row_missingness.sum())
     nonfinite_by_column = {
         str(c): int(full[c].isin([float("inf"), float("-inf")]).sum())
         for c in full.select_dtypes(include="number").columns
@@ -118,7 +126,7 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
         if str(c) not in constant_columns
         and full[c].value_counts(normalize=True, dropna=False).iloc[0] >= 0.95
     ]
-    duplicate_row_count = int(full.duplicated().sum())
+    duplicate_row_count = int(full.duplicated().sum()) if check_duplicates else None
     high_cardinality = [
         str(c)
         for c in full.columns
@@ -139,9 +147,7 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
     mixed_type_suspects = []
     text_cols = full.select_dtypes(include=["object", "string"]).columns
     for col in text_cols:
-        s = full[col].dropna().astype(str).head(500)
-        numeric_like = s.str.match(r"^-?\d+(\.\d+)?$").mean() if len(s) else 0
-        if 0.05 < numeric_like < 0.95:
+        if _mixed_numeric_strings(full[col].dropna().astype(str).head(500)):
             mixed_type_suspects.append(str(col))
 
     pattern_hits: dict[str, dict[str, float]] = {}
@@ -150,16 +156,10 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
         if s.empty:
             continue
         sample_s = s if len(s) <= 5000 else s.sample(5000, random_state=0)
-        pattern_hits[col] = {
-            "email_rate": float(sample_s.str.match(_EMAIL).mean()),
-            "url_rate": float(sample_s.str.match(_URL).mean()),
-            "phone_rate": float(sample_s.str.match(_PHONE).mean()),
-            "blank_like_rate": float(sample_s.str.strip().eq("").mean()),
-        }
+        pattern_hits[col] = _string_pattern_rates(sample_s)
 
-    row_missingness = full.isna().sum(axis=1)
     return {
-        "missing_cell_count": int(full.isna().sum().sum()),
+        "missing_cell_count": missing_cell_count,
         "nonfinite_cell_count": sum(nonfinite_by_column.values()),
         "nonfinite_by_column": nonfinite_by_column,
         "missing_by_column": missing_by_column,
@@ -173,7 +173,9 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
             "max": int(row_missingness.max()),
         },
         "duplicate_row_count": duplicate_row_count,
-        "duplicate_row_rate": float(duplicate_row_count / len(full)) if len(full) else 0.0,
+        "duplicate_row_rate": (
+            duplicate_row_count / max(1, len(full)) if duplicate_row_count is not None else None
+        ),
         "constant_columns": constant_columns,
         "quasi_constant_columns": quasi_constant,
         "high_cardinality_columns": high_cardinality,
@@ -186,7 +188,19 @@ def analyze_quality(full: pd.DataFrame, sample: pd.DataFrame) -> dict[str, Any]:
         "mixed_type_suspect_columns": mixed_type_suspects,
         "string_pattern_hints": pattern_hits,
         "sample_used_for_associations": int(len(sample)),
-        "completeness_score": (
-            float(1.0 - (full.isna().sum().sum() / full.size)) if full.size else 1.0
-        ),
+        "completeness_score": 1.0 - missing_cell_count / full.size if full.size else 1.0,
+    }
+
+
+def _mixed_numeric_strings(values: pd.Series) -> bool:
+    numeric_like = values.str.match(r"^-?\d+(\.\d+)?$").mean() if len(values) else 0
+    return bool(0.05 < numeric_like < 0.95)
+
+
+def _string_pattern_rates(values: pd.Series) -> dict[str, float]:
+    return {
+        "email_rate": float(values.str.match(_EMAIL).mean()),
+        "url_rate": float(values.str.match(_URL).mean()),
+        "phone_rate": float(values.str.match(_PHONE).mean()),
+        "blank_like_rate": float(values.str.strip().eq("").mean()),
     }

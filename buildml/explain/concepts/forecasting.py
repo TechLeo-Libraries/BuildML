@@ -52,7 +52,13 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Random K-fold CV on a single series for the primary forecast claim.",
             ),
             worked_example_pattern=(
-                "set_roles(time+target) → time_split → session.forecast.fit → session.forecast.evaluate.",
+                "Predict next day's demand at midnight. Join a promotion schedule published in "
+                "advance and review whether actual next-day sales appeared in any rolling "
+                "feature.",
+                "Future realized sales would let an earlier forecast use information it could not "
+                "have had. A chronological holdout makes this easier to spot.",
+                "Check every feature's availability at the forecast origin and recompute windows "
+                "from past rows before scoring later data.",
             ),
             related_concepts=("leakage-boundary", "evaluation-partitions", "forecast-lag-features"),
         ),
@@ -99,7 +105,12 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Calling lag_hgb a 'sequence model' or Transformer forecaster.",
             ),
             worked_example_pattern=(
-                "session.forecast.fit(method='lag_ridge', lags=[1,2,3,7]) → session.forecast.generate(horizon=7).",
+                "A shop sold 12, 15 and 18 units over the last three days. Build the next day's "
+                "features before observing its target.",
+                "Lag 1 is 18, lag 2 is 15, and the three-day mean is 15. Including the next day's "
+                "sale in those values would change the experiment.",
+                "Confirm the lag order on a hand-checked row. Then choose the window lengths on "
+                "chronological validation data.",
             ),
             related_concepts=("forecast-horizon-generate", "forecast-temporal-leakage"),
         ),
@@ -137,7 +148,12 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Short train for seasonal ETS; expecting exog on univariate methods.",),
             anti_patterns=("Labeling auto_arima as full pmdarima without reading warnings.",),
             worked_example_pattern=(
-                "time_split → session.forecast.fit(method='ets') → session.forecast.evaluate('validation').",
+                "Forecast weekly orders with a visible seasonal cycle. Compare a seasonal "
+                "smoothing model with a seasonal ARIMA-style model and a same-week baseline.",
+                "One model may describe seasonal movement well in train and still miss peaks in "
+                "future windows. In-sample fit and future error answer different questions.",
+                "Score all candidates from the same origins and horizons. Check stability across "
+                "seasons before choosing by validation error.",
             ),
             related_concepts=("forecast-temporal-leakage", "forecast-univariate-vs-exog"),
         ),
@@ -182,7 +198,12 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Claiming multivariate econometric identification from lag_ridge + exog.",
             ),
             worked_example_pattern=(
-                "session.forecast.fit(exog_columns=['promo']) → session.forecast.generate(future_exog=...).",
+                "Build a demand forecast with past demand as a baseline, then add next week's "
+                "published promotion schedule.",
+                "The schedule is known at the forecast origin. An observed future temperature, by "
+                "contrast, would give the model information unavailable then.",
+                "Test future rows with the covariates that will actually be supplied. Compare the "
+                "added inputs with the univariate baseline at the same horizons.",
             ),
             related_concepts=("forecast-lag-features", "forecast-horizon-generate"),
         ),
@@ -225,7 +246,13 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Publishing only generate plots without holdout metrics.",
             ),
             worked_example_pattern=(
-                "session.forecast.fit(horizon=7) → session.forecast.generate(horizon=7) → inspect predictions.",
+                "Generate three steps from the last observed value of 10. For a simple recursive "
+                "model that adds 2 to its latest input, feed each prediction into the next step.",
+                "The fixed-origin path is 12, 14 and 16. If step one actually turns out to be 8, "
+                "it had no role in generating that path.",
+                "Use the fixed-origin path when the whole horizon is needed upfront. Select and "
+                "measure a separate rolling update policy if actuals will arrive between "
+                "predictions.",
             ),
             related_concepts=("forecast-eval-protocols", "forecast-lag-features"),
         ),
@@ -264,7 +291,12 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Cherry-picking the friendlier protocol without disclosure.",
             ),
             worked_example_pattern=(
-                "session.forecast.evaluate(partition='validation', strategy='rolling_one_step').",
+                "Forecast Monday through Wednesday on Sunday, then run a second evaluation that "
+                "updates the history each evening.",
+                "On Tuesday, the rolling run can use Monday's actual. The Sunday-origin run must "
+                "use the path it generated from Sunday's available data.",
+                "Choose the protocol that matches how often users receive an updated forecast. "
+                "Report which origin, horizon, and history each metric used.",
             ),
             related_concepts=("forecast-horizon-generate", "forecast-metric-limits"),
         ),
@@ -278,7 +310,7 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "business value alone."
             ),
             intuition=(
-                "MAPE blows up when actuals are near zero: like dividing by a whisper."
+                "Dividing by a small observed value can make even a small miss look large in percentage terms."
             ),
             formal_idea=(
                 "MAE = mean(|ŷ−y|), RMSE = sqrt(mean((ŷ−y)^2)), "
@@ -300,7 +332,12 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Publishing MAPE without units or zero-actual warnings.",),
             anti_patterns=("Calling MAPE 'accuracy percent' without caveats.",),
             worked_example_pattern=(
-                "Read metrics['mae'], metrics['rmse']; check warnings for MAPE.",
+                "Three prediction errors have magnitudes of 1, 1, and 7 units. Calculate both "
+                "common absolute-scale summaries.",
+                "MAE is 3 units. RMSE is √17, about 4.12 units, because squaring emphasizes the "
+                "largest error.",
+                "Choose a metric that reflects the cost of a large miss. Check near-zero actuals "
+                "before using a percentage metric.",
             ),
             related_concepts=("forecast-eval-protocols", "evaluation-partitions"),
         ),
@@ -314,11 +351,11 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "persists workflow state without embedding the forecaster."
             ),
             intuition=(
-                "The recipe card is not the kitchen, and the kitchen is not the recipe card."
+                "Load the fitted forecasting plan and restore the appropriate data history for the requested origin."
             ),
             formal_idea=(
-                "Bundle format tag buildml.forecast_bundle.v1 ⇒ meta.json + "
-                "forecast_plan.joblib. Checkpoint load does not restore ForecastPlan."
+                "A forecast bundle with format buildml.forecast_bundle.v1 includes meta.json "
+                "and forecast_plan.joblib. Restore the ForecastPlan from that bundle."
             ),
             why_it_matters=(
                 "Operators otherwise expect checkpoint_load to restore forecasts.",
@@ -337,7 +374,13 @@ FORECASTING_NOTES: dict[str, ConceptNote] = {
                 "Calling a forecast bundle a digital-twin state snapshot.",
             ),
             worked_example_pattern=(
-                "session.forecast.save_bundle(path) → session.forecast.load_bundle(path) → session.forecast.generate.",
+                "Save a forecaster that expects seven demand lags and a promotion flag. Compare a "
+                "short horizon generated before and after reload using identical history and "
+                "future flags.",
+                "Matching values check both the fitted model and the input recipe. Changing the "
+                "history cutoff would also change the meaning of the comparison.",
+                "Save the origin, column order, and time frequency alongside the bundle so the "
+                "next run starts from the intended history.",
             ),
             related_concepts=("forecast-temporal-leakage", "leakage-boundary"),
         ),

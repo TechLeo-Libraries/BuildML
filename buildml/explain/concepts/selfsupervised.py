@@ -14,9 +14,8 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
             title="SSL pretext then supervised head",
             summary="Pretrain a representation on train features (labels ignored), freeze it, then attach a head on labeled train rows only.",
             definition=(
-                "Self-supervised hooks learn f_pretext on X_train, export "
-                "representations z = enc(X), then fit a supervised head g on labeled "
-                "(z_train, y_train) without updating the encoder during head fit."
+                "Fit an encoder on a training pretext task and use it to produce embeddings. "
+                "Train a supervised head from labelled embeddings while keeping the encoder fixed."
             ),
             intuition=(
                 "First practice describing the worksheets without looking at answers; "
@@ -47,15 +46,19 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Calling reconstruction MAE a classification score.",
             ),
             worked_example_pattern=(
-                "session.ssl.fit_pretext(method='simclr_tabular', latent_dim=16, epochs=40) "
-                "→ session.ssl.finetune_head() → session.ssl.evaluate().",
+                "Train a representation from unlabeled training sensor rows, freeze it, and fit a "
+                "classifier head on the labeled training embeddings.",
+                "The head can benefit from structure learned without labels. Compare it with a "
+                "classifier trained directly on the same labeled rows.",
+                "Compare both on untouched data and inspect which downstream classes improve. Use "
+                "reconstruction loss to assess the pretext task.",
             ),
             related_concepts=("ssl-masked-tabular", "semisupervised-label-missingness"),
         ),
         _note(
             key="ssl-masked-tabular",
             title="Masked tabular pretext",
-            summary="A compact complete surface: mask features, reconstruct with an MLP, export the bottleneck as embeddings.",
+            summary="Mask input features, train a reconstruction network and use its intermediate activations as a representation.",
             definition=(
                 "Masked tabular SSL randomly masks a fraction of train features, "
                 "trains a multi-output MLP to reconstruct the original vector, and "
@@ -83,7 +86,15 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
             anti_patterns=(
                 "Choosing a pretext task without checking whether its representations improve held-out performance.",
             ),
-            worked_example_pattern=("session.ssl.fit_pretext(mask_ratio=0.2, latent_dim=8).",),
+            worked_example_pattern=(
+                "Hide one measurement in each training row and train a network to reconstruct "
+                "measurements from its remaining inputs.",
+                "Good reconstruction can show that the network captures relationships among "
+                "columns. It may simply reconstruct dominant variation that is unrelated to the "
+                "eventual label.",
+                "Fit a downstream head on frozen embeddings and compare with raw features on "
+                "validation rows.",
+            ),
             related_concepts=("ssl-pretext-then-head", "ssl-vs-backbone-transfer"),
         ),
         _note(
@@ -96,15 +107,15 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "(or mock/none) and attaches a head; it is not tabular masked AE training."
             ),
             intuition=(
-                "One toolkit learns a small table encoder from your rows; another "
-                "reuses a camera/microphone teacher and only trains the last stickers."
+                "A tabular pretext encoder learns from your training table. A transfer workflow "
+                "starts from existing weights and can keep the backbone frozen while training a head."
             ),
             formal_idea=(
                 "Tabular: fit enc on X_train. Backbone: load f_pretrained; train head "
                 "on frozen or lightly finetuned features."
             ),
             why_it_matters=(
-                "Keeps core light while still offering honest Torch transfer under extras.",
+                "The choice determines what input preprocessing, dependencies and training evidence you need.",
             ),
             how_buildml_uses=(
                 "session.ssl.fit_pretext vs session.dl.load_backbone + session.dl.attach_head.",
@@ -118,7 +129,12 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "Using a tabular masked-reconstruction encoder for images or audio without a suitable representation.",
             ),
             worked_example_pattern=(
-                "Tables → session.ssl.fit_pretext; images → session.dl.load_backbone('vision', architecture='resnet18', weights='pretrained').",
+                "For photographs, evaluate a frozen image encoder and a small supervised head. "
+                "For tabular machine readings, evaluate a masked-feature representation.",
+                "The image encoder uses weights learned on an earlier image task. The masked "
+                "tabular encoder learns from the training table's observed columns.",
+                "Use the approach compatible with your data and evaluation task. Compare with a "
+                "simple supervised baseline under the same labeling budget.",
             ),
             related_concepts=("ssl-pretext-then-head", "ssl-masked-tabular"),
         ),
@@ -132,11 +148,11 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
                 "substitute for it."
             ),
             intuition=(
-                "Saving your homework resume is not the same as shipping the learned encoder."
+                "Restore the learned encoder and head together when the prediction workflow depends on both."
             ),
             formal_idea=(
-                "checkpoint_load ↛ SSL encoder; session.ssl.load_bundle ↛ dataset rows; "
-                "torch_bundle ↛ tabular MaskedTabularEncoder."
+                "Use the SSL bundle to restore the fitted encoder and optional head. "
+                "Restore the Session data and split separately when you need to continue development."
             ),
             why_it_matters=("Loading the wrong artifact can omit model weights or required loader configuration.",),
             how_buildml_uses=("session.ssl.save_bundle / session.ssl.load_bundle.",),
@@ -145,7 +161,12 @@ SELFSUPERVISED_NOTES: dict[str, ConceptNote] = {
             failure_modes=("Expecting checkpoint_load to restore SelfSupervisedPlan.",),
             anti_patterns=("Assuming torch_bundle load restores masked tabular encoders.",),
             worked_example_pattern=(
-                "session.ssl.save_bundle(path); other.ssl.load_bundle(path).",
+                "Save a pretext encoder and its trained supervised head, then reload them and "
+                "transform a small fixed batch.",
+                "Compare embedding shape and values, followed by classifier scores. The head "
+                "requires the same embedding order and scaling it saw during training.",
+                "Version the source feature layout, encoder, and head together before serving new "
+                "rows.",
             ),
             related_concepts=("ssl-pretext-then-head",),
         ),

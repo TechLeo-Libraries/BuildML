@@ -3,8 +3,6 @@
  * Component classes match the Industry blueprint chrome used by the live App.
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Barlow+Condensed:wght@400;600&display=swap");
-
 :root {
   color-scheme: light;
 
@@ -45,10 +43,10 @@
   --color-accent-2-800: #314457;
   --color-accent-2-900: #1f2d3a;
 
-  --font-heading: "Barlow Condensed", "Arial Narrow", "Helvetica Neue Condensed",
+  --font-heading: "Arial Narrow", "Helvetica Neue Condensed",
     "Franklin Gothic Medium", "Segoe UI", sans-serif;
   --font-heading-weight: 600;
-  --font-body: "Barlow", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --font-body: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --space-1: 3.4px;

@@ -4,18 +4,15 @@
 pip install buildml
 ```
 
-`fit` on a train chunk, then `partial_fit` on later train chunks.
-Validation and test are never updated. Silent full refits are refused
-(`allow_refit_fallback` is off). Default estimator is SGD classifier.
-Distributed stream transport must be managed separately.
+Use `session.online` to update a model as new training batches arrive.
+Call `fit()` on the first batch and `partial_fit()` on later batches. Keep
+validation and test rows for scoring. The default classifier is
+`SGDClassifier`. An estimator that needs a full refit requires an explicit
+`allow_refit_fallback=True`.
 
 [Online deep](online-learning-deep.md) ·
 Runnable example: [`examples/online_partial_fit_loop.py`](../examples/online_partial_fit_loop.py) ·
 Evidence: [stream-fraud-online](https://github.com/TechLeo-Libraries/BuildML/tree/main/proofs/stream-fraud-online)
-
-```bash
-pip install buildml
-```
 
 ```python
 import numpy as np

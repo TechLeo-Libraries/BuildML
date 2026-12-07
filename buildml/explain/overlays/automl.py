@@ -46,6 +46,16 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
             _p("time_budget", "float | None", "Optional wall-clock cap (seconds)."),
             _p("cv", "int | splitter", "Inner train folds for CV ranking.", 3),
             _p("outer_cv", "int | splitter", "Outer folds when selection='nested'.", 3),
+            _p(
+                "cv_strategy",
+                "auto | kfold | stratified | group | stratified_group | time",
+                "Fold construction for integer CV counts. Match it to how new rows arrive.",
+                "auto",
+            ),
+            _p(
+                "groups", "Series | None",
+                "Entity labels for group or stratified-group folds.",
+            ),
             _p("ranking_metric", "str | None", "Metric maximized/minimized."),
             _p("families", "sequence[str] | None", "Subset of catalog family names."),
             _p(
@@ -67,6 +77,7 @@ _OPERATIONS: tuple[OperationSpec, ...] = (
                 False,
             ),
             _p("ensemble_mode", "voting | stacking | both", "Ensemble kind when include_ensembles.", "voting"),
+            _p("max_ensemble_bases", "int", "Maximum number of base families in an ensemble trial.", 3),
             _p("preprocess", "PreprocessRecipe | None", "Fixed or base recipe."),
             _p(
                 "allow_session_global_preprocess",

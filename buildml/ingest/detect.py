@@ -37,6 +37,7 @@ import pandas as pd
 
 from buildml.core.errors import ValidationError
 from buildml.core.types import DataMode, EngineName, SchemaField, TableSchema
+from buildml.core.validation import validate_unique_column_names
 
 # Heuristic thresholds (bytes). Documented; always overridable by the user.
 MEMORY_SOFT_LIMIT = 250 * 1024 * 1024  # 250 MiB
@@ -159,6 +160,11 @@ def schema_from_dataframe(frame: pd.DataFrame) -> TableSchema:
         Fields in column order, each with name, dtype string, and observed
         nullability.
 
+    Raises
+    ------
+    ValueError
+        If more than one column has the same name after string conversion.
+
     Notes
     -----
     **Dtypes are recorded as strings**, ``'int64'`` and ``'object'`` rather than
@@ -173,6 +179,7 @@ def schema_from_dataframe(frame: pd.DataFrame) -> TableSchema:
     buildml.core.types.TableSchema : The structure returned.
     buildml.pipeline.contract : Enforcing a schema at score time.
     """
+    validate_unique_column_names(frame.columns)
     fields = tuple(
         SchemaField(
             name=str(col),

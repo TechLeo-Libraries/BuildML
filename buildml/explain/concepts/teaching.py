@@ -63,7 +63,13 @@ TEACHING_NOTES: dict[str, ConceptNote] = {
                 "Skipping assumptions because an operation has a simple interface.",
             ),
             worked_example_pattern=(
-                "session.explain('split') -> read .beginner; session.learn('data-splitting').",
+                "Ask for a beginner explanation of cross-validation before fitting, then open the "
+                "same operation's advanced lesson.",
+                "The beginner explanation tells you what to prepare and why folds matter. The "
+                "advanced specification lists parameters, assumptions, leakage risks, and how to "
+                "read the result.",
+                "Use the beginner material to place the operation in your workflow. Consult the "
+                "full specification when choosing folds or resolving a failed prerequisite.",
             ),
             related_concepts=(
                 "operation-history",

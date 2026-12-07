@@ -66,6 +66,9 @@ installing BuildML 2.7.
    * - Imbalance resample
      - ``buildml[imbalanced]``
      - imbalanced-learn
+   * - Synthetic data with SDV
+     - ``buildml[synthetic-industry]`` with ``sdv<2``
+     - CTGAN, TVAE, and CopulaGAN. See :doc:`quickstart-synthetic` for the install command
    * - Excel input
      - ``buildml[excel]``
      - spreadsheet ingest
@@ -80,7 +83,7 @@ installing BuildML 2.7.
      - dense / rerank backends; LangChain hooks
    * - AI operator
      - ``buildml[ai]``
-     - LLM operator (requires provider credentials)
+     - Mock provider for offline examples and configured providers for live requests
    * - Serve / ONNX
      - ``buildml[serve]``, ``[onnx]``
      - local FastAPI serve; ONNX checker

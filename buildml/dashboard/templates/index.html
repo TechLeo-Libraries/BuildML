@@ -41,7 +41,7 @@
   </div>
 
   <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
-  <aside class="drawer" id="concept-drawer" aria-hidden="true" aria-label="Concept detail">
+  <aside class="drawer" id="concept-drawer" aria-hidden="true" inert>
     <div class="drawer-head">
       <h2 id="drawer-title">Concept</h2>
       <button type="button" class="btn btn-ghost" id="drawer-close" aria-label="Close concept panel">Close</button>
@@ -50,7 +50,7 @@
   </aside>
 
   <div class="gate-drawer-backdrop" id="gate-drawer-backdrop" hidden></div>
-  <aside class="gate-drawer" id="gate-drawer" aria-hidden="true" aria-label="Gate learning panel"></aside>
+  <aside class="gate-drawer" id="gate-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Gate learning panel" inert></aside>
 
   <div class="gate-drawer-backdrop" id="cockpit-drawer-backdrop" hidden></div>
   <aside class="gate-drawer" id="cockpit-drawer" aria-hidden="true" aria-label="Cockpit learning panel"></aside>
@@ -61,6 +61,7 @@
       <button type="submit" class="btn btn-ghost" aria-label="Close figure">Close</button>
     </form>
     <div id="modal-figure" class="modal-figure"></div>
+    <p id="modal-chart-note" class="chart-note" hidden></p>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

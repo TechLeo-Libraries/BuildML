@@ -256,11 +256,14 @@ print(report.selection_rate_by_group)
 print(report.classical_metrics_by_group["A"]["f1"])
 print(report.to_markdown().splitlines()[0])
 
-caps = Session.list_capabilities()
-print([d["domain"] for d in caps["domains"] if d["domain"] == "fairness"])
-# describe_method still keys flat names; preferred call path is session.fairness.evaluate(...)
-print(Session.describe_method("evaluate_fairness")["summary"][:120])
+reference = Session.describe_method("fairness.evaluate")
+print(reference["preferred_path"])
+explanation = session.explain("fairness.evaluate", moment="after")
+print(explanation.parameters["partition"])
 ```
+
+The reference gives the preferred method name. The explanation reads the
+Session's history and shows which partition that evaluation used.
 
 ## Non-goals
 

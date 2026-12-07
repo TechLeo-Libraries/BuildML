@@ -14,7 +14,6 @@ from typing import Any
 from buildml.dashboard.adapt import (
     build_adapt_context,
     fmt_n,
-    list_names,
     plural,
 )
 
@@ -250,15 +249,12 @@ def _glossary_for(key: str) -> dict[str, str]:
 def ledger_purpose_copy() -> dict[str, str]:
     """Section 03 purpose blurb for the readiness sheet."""
     return {
-        "title": "Ledger - every computed number",
+        "title": "Report measurements",
         "purpose": (
-            "The ledger is the audit trail of computed EDA numbers for this frame. "
-            "Each group is a family of measured values (counts, rates, associations, "
-            "exclusions). Use the group links to move to a section of this sheet."
+            "Find the counts, rates and other measurements behind this report."
         ),
         "how_to_use": (
-            "Scan groups that match your risk, open a group to learn what the numbers mean, "
-            "then open a metric for its explanation and a Session example."
+            "Choose a group, then open a measurement to see what the number means and how to check it."
         ),
     }
 
@@ -268,13 +264,10 @@ def assumptions_purpose_copy() -> dict[str, str]:
     return {
         "title": "What each finding assumes",
         "purpose": (
-            "Every automated finding rests on assumptions - what the number means, "
-            "why it matters before modeling, and what to check next. This section "
-            "keeps those limitations alongside the findings they help explain."
+            "These notes explain what the measurements can tell you and where their limits are."
         ),
         "how_to_use": (
-            "Filter by theme, open a footnote for Means / Matters, then use the sidebar "
-            "for explanations at different levels and a runnable Session example using synthetic data."
+            "Choose a topic and open a note to see which evidence would help you interpret the result."
         ),
     }
 
@@ -283,8 +276,8 @@ def _ledger_calc(key: str, items: list[dict[str, str]], ctx: dict[str, Any]) -> 
     if key == "frame":
         by_k = {it.get("k"): it.get("v") for it in items}
         return _calc(
-            label="Frame coverage",
-            formula="rows analysed / rows in frame",
+            label="Rows used for detailed analysis",
+            formula="Compare the number of rows used for detailed analysis with the total rows in this report.",
             inputs={
                 "rows_analysed": by_k.get("rows analysed", " - "),
                 "rows_in_frame": by_k.get("rows in frame", " - "),
@@ -292,52 +285,50 @@ def _ledger_calc(key: str, items: list[dict[str, str]], ctx: dict[str, Any]) -> 
             },
             result=str(by_k.get("sampling") or " - "),
             reading=(
-                "If sampling is not “none disclosed”, later rates describe the analysed "
-                "subset, not necessarily every loaded row."
+                "This is the scope of detailed diagnostics. The quality table may use all report rows."
             ),
         )
     if key == "missing" and items:
         top = items[0]
         return _calc(
-            label="Highest missing rate (this pass)",
-            formula="missing(column) / n_rows_analysed",
-            inputs={"column": top.get("k") or " - ", "rate": top.get("v") or " - "},
-            result=f"{top.get('k')} → {top.get('v')}",
-            reading="Treat rates near 1.0 as near-empty columns for modeling eligibility.",
+            label="Highest reported missing rate",
+            formula="Divide the missing values in the column by the total rows used for the quality check.",
+            inputs={"column": top.get("k") or " - ", "report_rows": ctx.get("n_rows")},
+            result=top.get("v") or "Unavailable",
+            reading="Check why the values are missing before choosing a treatment.",
         )
     if key == "mi" and items:
         top = items[0]
         return _calc(
             label="Leading mutual information vs target",
-            formula="MI(feature; target) under the session estimator",
+            formula="Measure how much knowing the feature reduces uncertainty about the outcome using the paired observations.",
             inputs={
                 "feature": top.get("k") or " - ",
                 "mi": top.get("v") or " - ",
                 "target": ctx.get("target_column") or "undeclared",
             },
             result=f"{top.get('k')} → {top.get('v')}",
-            reading="Higher MI means stronger dependence under this estimator - not causation.",
+            reading="A larger score suggests a stronger association. Check when the feature is recorded before using it to predict.",
         )
     if key == "quality-flags":
         by_k = {it.get("k"): it.get("v") for it in items}
         return _calc(
             label="Quality flag roll-up",
-            formula="count(flagged columns) by quality heuristic",
+            formula="Count the columns or rows flagged by each quality check.",
             inputs={
-                "constant_columns": by_k.get("constant columns", "0"),
-                "identifier_like": by_k.get("identifier-like columns", "0"),
-                "duplicate_rows": by_k.get("duplicate rows", "0"),
+                "constant_columns": by_k.get("constant columns", "Unavailable"),
+                "identifier_like": by_k.get("identifier-like columns", "Unavailable"),
+                "duplicate_rows": by_k.get("duplicate rows", "Unavailable"),
             },
             result=(
-                f"constants={by_k.get('constant columns', '0')}, "
-                f"id-like={by_k.get('identifier-like columns', '0')}"
+                "Review each count alongside the affected columns."
             ),
             reading="Non-zero constants and id-like columns usually leave the eligible feature set.",
         )
     if key == "exclusions" and items:
         return _calc(
             label="Feature analysis exclusions",
-            formula="column ∉ eligible_features because reason(column)",
+            formula="Read the recorded reason for leaving each column out of feature analysis.",
             inputs={
                 "excluded_shown": str(len(items)),
                 "example_column": items[0].get("k") or " - ",
@@ -353,7 +344,7 @@ def _ledger_calc(key: str, items: list[dict[str, str]], ctx: dict[str, Any]) -> 
         by_k = {it.get("k"): it.get("v") for it in items}
         return _calc(
             label="Target contract",
-            formula="target column + task type from roles / declaration",
+            formula="Read the outcome column assigned in the Session and the task type used for this report.",
             inputs={
                 "target_column": by_k.get("target column") or ctx.get("target_column") or " - ",
                 "task": by_k.get("task") or ctx.get("task") or " - ",
@@ -677,74 +668,114 @@ def build_assumption_teaching(note: dict[str, Any], ctx: dict[str, Any]) -> dict
     }
 
 
-def build_finding_teaching(row: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
-    """Teaching payload for a findings-register row click."""
-    key = str(row.get("key") or "")
-    title = str(row.get("title") or key)
-    detail = str(row.get("detail") or "")
-    evidence = str(row.get("evidence") or "")
-    sev = str(row.get("severity") or "info")
-    cols = list(row.get("affected_columns") or [])
-    col_line = list_names(cols, 4) or "no column list on finding"
-    feats = _feature_sample(ctx, 2)
-    target = ctx.get("target_column")
-    header = _ingest_header(ctx)
-    roles = {f: "feature" for f in feats}
-    if target:
-        roles[str(target)] = "target"
-    role_literal = ",\n    ".join(f'"{k}": "{v}"' for k, v in roles.items())
+_FINDING_GUIDANCE = {
+    "eda.scope": ("Analysis scope", "Check whether the detailed analysis included the groups, rare cases and columns that matter to your decision."),
+    "quality.nonfinite": ("Infinite values", "Look at the original values or calculations in these columns. Division by zero and values outside the measured range need different fixes."),
+    "quality.constants": ("Columns with one value", "Check whether these columns can vary in future data before deciding whether to leave them out of the model."),
+    "quality.identifiers": ("Possible identifiers", "Check which fields identify a person, item or event. Keep useful identifiers for joins or grouping and verify their role before fitting."),
+    "quality.near_constant": ("Columns that rarely change", "Look at the few different values. Check whether they record a rare event worth keeping."),
+    "quality.high_cardinality": ("Columns with many categories", "Count the rare categories and decide how future categories will be represented. Learn any category mapping on training rows."),
+    "quality.mixed_types": ("Mixed value formats", "Inspect the original values in each affected column. Confirm the intended units and type before converting them."),
+    "quality.string_patterns": ("Inconsistent text formats", "Compare the flagged spellings or formats with the source. Agree on which ones mean the same thing before combining them."),
+    "quality.text_hygiene": ("Text values to review", "Compare the flagged values with the original records. Clean up spellings or spacing only when the original values mean the same thing."),
+    "quality.duplicates": ("Exact duplicate rows", "Decide what one row represents. Remove confirmed copies before splitting and keep genuine repeat events."),
+    "relationships.mi_leader": ("Most informative feature in this screen", "Check how the feature was collected and when it becomes available. Compare validation results with and without it."),
+    "relationships.correlated_pairs": ("Features that move together", "Plot each flagged pair and check whether both fields measure the same thing. Compare model results before dropping either."),
+    "relationships.vif": ("Overlap among numeric features", "If you plan to interpret a coefficient, compare it across reasonable sets of related inputs and recompute the scores after a change."),
+    "multivariate.clusters": ("Groups of related features", "Inspect the features in each group and compare their units and meaning before choosing which ones to retain."),
+    "multivariate.pca": ("Variation explained by principal components", "Inspect the largest loadings to see which fields shape each component. Evaluate predictive usefulness on held-out data if you use the components for a model."),
+    "outliers.univariate": ("Unusual values in individual columns", "Inspect a few flagged values in the original records. Check the units and measurement range before choosing how to handle them."),
+    "outliers.multivariate": ("Unusual combinations of values", "Compare flagged and typical rows from the same source or group. Check whether the unusual combinations are valid and relevant."),
+    "validation.drift": ("Differences between training and test data", "Compare the flagged distributions and check when and where the rows were collected. Confirm that the split reflects the data the model will see."),
+    "target.summary": ("Prediction target", "Confirm how the outcome was recorded. Check which values are missing and whether the observed outcomes cover the cases you need to predict."),
+}
 
-    beginner = (
-        f"Finding {key} ({sev}): {title}. In plain terms - {detail or 'see evidence line'}."
-    )
-    intermediate = (
-        f"Affected columns / evidence: {col_line}. Evidence pointer: {evidence or 'report'}."
-    )
-    advanced = (
-        "Findings are triage signals with severity, not automatic drops. Confirm the "
-        "analyzer table and assumption footnote before changing production logic."
-    )
 
+def _finding_rate(rate: float, digits: int = 3) -> str:
+    percent = rate * 100
+    step = 10 ** -digits
+    if 0 < percent < step:
+        return f"less than {step:g}%"
+    if 100 - step < percent < 100:
+        return f"more than {100 - step:g}%"
+    return f"{percent:.{digits}f}".rstrip("0").rstrip(".") + "%"
+
+
+def _completeness_reading(measurements: list[Any], ctx: dict[str, Any]) -> dict[str, Any]:
+    values = next(
+        (item.get("value") for item in measurements if isinstance(item, dict)
+         and item.get("key") == "quality.missing_cells"),
+        None,
+    )
+    if not isinstance(values, dict) or values.get("missing_cell_count") is None:
+        return {"title": "Missing values", "means": "This report has no missing-value count."}
+    if ctx.get("missing_cells") is None and values.get("completeness_score") is None:
+        return {"title": "Missing values", "means": "This report has no missing-value count."}
+    count = values["missing_cell_count"]
+    rows, columns = ctx.get("n_rows"), ctx.get("n_columns")
+    cells = rows * columns if isinstance(rows, int) and isinstance(columns, int) else None
+    rates = values.get("missing_rate_by_column") or {}
+    evidence = []
+    if count and isinstance(rates, dict):
+        positive_rates = [(name, rate) for name, rate in rates.items() if isinstance(rate, (int, float)) and rate > 0]
+        evidence = [
+            f"“{name}” is missing a value in {_finding_rate(rate, digits=1)} of rows."
+            for name, rate in sorted(positive_rates, key=lambda item: item[1], reverse=True)[:6]
+        ]
+        if len(positive_rates) > 6:
+            evidence.append(f"Showing the six columns with the highest missing rates out of {fmt_n(len(positive_rates))}.")
+    score = values.get("completeness_score")
+    if cells:
+        if count:
+            result = f"{fmt_n(count)} of {fmt_n(cells)} cells {'is' if count == 1 else 'are'} missing a value."
+            if isinstance(score, (int, float)):
+                result += f" {_finding_rate(score)} of cells have a recorded value."
+        else:
+            result = f"No missing values in the report's {fmt_n(cells)} {plural(cells, 'cell')}."
+    elif count:
+        result = f"{fmt_n(count)} {plural(count, 'cell')} {'is' if count == 1 else 'are'} missing a value."
+    else:
+        result = "No missing values were counted."
     return {
+        "title": "Missing values",
+        "means": result,
+        "observations": evidence,
+        "measurement_notes": (
+            [f"The total comes from all {fmt_n(rows)} rows and {fmt_n(columns)} columns in the report."]
+            if cells else []
+        ),
+        "limitations": ["The count tells you where blanks occur. Their cause still needs checking."] if count else [],
+        "next_checks": [
+            "Start with the affected columns. Check the original records to see why those cells are blank.",
+            "If you fill in values for a model, choose the fill values using training data.",
+        ] if count else [],
+        "worked_example": {
+            "summary": "Use your pandas DataFrame as frame. The output lists the columns with missing values and the count in each one.",
+            "code": "missing_by_column = frame.isna().sum()\nprint(missing_by_column[missing_by_column > 0])",
+        },
+    }
+
+
+def build_finding_teaching(row: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
+    """Build a reading centred on the observed result and a specific next check."""
+    key = str(row.get("key") or "")
+    measurements = row.get("measurements") or []
+    title, next_check = _FINDING_GUIDANCE.get(key, (row.get("title") or key, ""))
+    teaching = {
         "kind": "finding",
         "key": key,
         "title": title,
-        "severity": sev,
-        "means": detail,
-        "why_it_matters": (
-            f"Severity {sev} on the readiness register - resolve blockers before modeling bake-offs."
-        ),
-        "beginner": beginner,
-        "evidence": evidence or detail,
-        "levels": _levels(beginner, intermediate, advanced),
-        "calculation": None,
-        "worked_example": _example(
-            summary=f"Locate finding {key} after an EDA pass on your frame.",
-            code=(
-                f"{header}"
-                "session = Session.ingest(frame).set_roles({\n"
-                f"    {role_literal},\n"
-                "})\n"
-                "report = session.eda(include_plots=False, show=False)\n"
-                f"hit = [f for f in report.findings if f.get('key') == '{key}']\n"
-                "print(hit[0] if hit else 'finding not raised on this frame')\n"
-            ),
-            change_these=[
-                "Use your roles / target.",
-                "Swap the finding key if you are investigating a different register row.",
-            ],
-            flexible=["Open the Academy concept chip on the register when one is linked."],
-            reading="Recommendations in section 04 name Session operations; they do not auto-run.",
-        ),
-        "next_checks": [
-            "Read the matching assumption footnote in section 02.",
-            "Follow a section 04 recommendation only after you accept the caveat.",
-        ],
-        "affected_columns": cols[:12],
-        "session_note": (
-            "Register clicks open teaching only. BuildML never persists gate or cockpit marks."
-        ),
+        "severity": row.get("severity") or "info",
+        "means": row.get("detail") or "",
+        "concept_key": row.get("concept_key"),
+        "concept_title": row.get("concept_title"),
+        "limitations": row.get("caveats") or [],
+        "next_checks": [next_check] if next_check else [],
+        "affected_columns": list(row.get("affected_columns") or []),
     }
+    if key == "quality.completeness":
+        teaching.update(_completeness_reading(measurements, ctx))
+    return teaching
 
 
 def enrich_ledger_group(
@@ -782,7 +813,9 @@ def enrich_assumption_note(note: dict[str, Any], ctx: dict[str, Any]) -> dict[st
 
 def enrich_register_row(row: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
     enriched = dict(row)
-    enriched["teaching"] = build_finding_teaching(row, ctx)
+    if not enriched.get("teaching"):
+        enriched["teaching"] = build_finding_teaching(row, ctx)
+    enriched.pop("measurements", None)
     return enriched
 
 

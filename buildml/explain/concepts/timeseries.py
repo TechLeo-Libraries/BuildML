@@ -58,8 +58,13 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "Assuming decomposition quality equals forecast skill.",
             ),
             worked_example_pattern=(
-                "time_split → session.timeseries.analyze(scope='train', include_decompose=True) "
-                "→ session.forecast.fit informed by seasonal_period.",
+                "Decompose weekly demand with a recurring weekend peak. Look at the trend, "
+                "seasonal component, and residual series.",
+                "If a known holiday appears as a large residual, the regular seasonal pattern did "
+                "not account for it. One residual can still reflect an event or a recording "
+                "issue.",
+                "Inspect the observation and check season length against the calendar before "
+                "choosing explanatory features.",
             ),
             related_concepts=(
                 "forecast-temporal-leakage",
@@ -85,8 +90,7 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "stationary: and many classical models assume you handled that first."
             ),
             formal_idea=(
-                "ADF H0: unit root; reject → evidence against unit root. "
-                "KPSS H0: stationarity; reject → evidence against stationarity."
+                "ADF starts from a unit-root null. KPSS starts from level or trend stationarity, depending on its configuration. Interpret each test against its own null."
             ),
             why_it_matters=(
                 "Misreading stationarity leads to wrong differencing and optimistic scores.",
@@ -110,7 +114,13 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "Treating p-values as proof the series is forecast-ready.",
             ),
             worked_example_pattern=(
-                "session.timeseries.diagnostics(scope='train') → choose lag_ridge lags or seasonal diff.",
+                "Plot a series whose level rises each year. Read ADF and KPSS results alongside "
+                "its trend and autocorrelation plot.",
+                "Different test results can reflect their different null hypotheses, test "
+                "settings, or a short series. A plot often helps identify which assumption needs "
+                "attention.",
+                "Check trend treatment and sample length. Compare an appropriate transform or "
+                "differencing strategy on later observations.",
             ),
             related_concepts=("ts-decomposition", "forecast-lag-features"),
         ),
@@ -154,7 +164,12 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "Refitting changepoint penalty on holdout to minimize forecast error.",
             ),
             worked_example_pattern=(
-                "session.timeseries.analyze(include_changepoints=True) → document breaks before session.forecast.fit.",
+                "A sensor's mean shifts after a replacement date. Run a changepoint screen on the "
+                "training history and compare the candidate date with maintenance records.",
+                "A detected break marks an interval where behavior changed under the detector's "
+                "sensitivity. A point near maintenance provides a hypothesis to investigate.",
+                "Check data quality and rerun with a sensible range of penalty settings. Evaluate "
+                "any model change on later rows.",
             ),
             related_concepts=("ts-decomposition", "forecast-temporal-leakage"),
         ),
@@ -200,7 +215,12 @@ TIMESERIES_NOTES: dict[str, ConceptNote] = {
                 "Expecting changepoint detection to replace a forecast model.",
             ),
             worked_example_pattern=(
-                "set_roles(time+target) → time_split → session.timeseries.analyze() → session.forecast.fit().",
+                "Inspect weekly seasonality and possible level shifts on the training window "
+                "before fitting a demand forecast.",
+                "The analysis suggests features and baselines such as last week's demand. "
+                "Forecast error still has to be measured on later windows.",
+                "Record the structures you found and compare candidate forecasts and the seasonal "
+                "baseline under the same temporal protocol.",
             ),
             related_concepts=(
                 "forecast-temporal-leakage",

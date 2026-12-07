@@ -1,5 +1,6 @@
 import inspect
 import json
+from ast import literal_eval
 
 import pytest
 
@@ -19,6 +20,7 @@ from buildml.explain import (
     WorkflowStep,
     WorkflowStepStatus,
 )
+from buildml.explain.overlays import _OPERATIONS
 
 
 def _public_session_operations() -> set[str]:
@@ -59,6 +61,30 @@ def test_catalog_entries_are_substantive_and_link_known_concepts() -> None:
             assert getattr(operation, field_name), f"{name}.{field_name} is empty"
         assert set(operation.concept_links) <= set(CONCEPT_NOTES)
         json.dumps(operation.to_dict())
+
+
+def test_catalog_defaults_follow_the_installed_signatures() -> None:
+    for name, operation in OPERATION_CATALOG.items():
+        signature = inspect.signature(getattr(Session, name))
+        for argument in operation.parameters:
+            parameter = signature.parameters[argument.name]
+            if parameter.kind in {parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD}:
+                continue
+            required = parameter.default is parameter.empty
+            assert argument.required == required, (name, argument.name)
+            expected = None if required else parameter.default
+            if not required:
+                try:
+                    literal_eval(repr(expected))
+                except (SyntaxError, ValueError):
+                    expected = repr(expected)
+            assert argument.default == expected, (name, argument.name)
+
+
+def test_public_parameters_have_authored_descriptions() -> None:
+    for overlay in _OPERATIONS:
+        described = {item.name for item in overlay.parameters if item.description.strip()}
+        assert described == {item.name for item in OPERATION_CATALOG[overlay.name].parameters}, overlay.name
 
 
 def test_explanation_schemas_serialize_nested_enums_and_mappings() -> None:

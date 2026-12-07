@@ -1,11 +1,9 @@
 /* —— Readiness Gates deep-dive sidebar / learning panel —— */
 
 .gate-card {
-  cursor: pointer;
   transition: background-color 120ms ease;
 }
-.gate-card:hover,
-.gate-card:focus-visible {
+.gate-card:focus-within {
   background: color-mix(in srgb, var(--color-accent) 6%, var(--color-bg));
   outline: none;
 }
@@ -33,6 +31,14 @@
 }
 .gate-card__learn:hover {
   color: var(--color-accent);
+}
+.gate-card__learn:focus-visible {
+  outline-offset: 3px;
+}
+.gate-reminder-note {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--color-neutral-700);
+  font-size: 12px;
 }
 
 .gate-drawer-backdrop {

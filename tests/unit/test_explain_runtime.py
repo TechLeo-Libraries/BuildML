@@ -127,6 +127,27 @@ def test_after_explanation_for_unrun_repeatable_operation_is_explicit() -> None:
     assert explanation.interpretation == ("There is no result to interpret.",)
 
 
+def test_advanced_teaching_preserves_the_operation_contract_and_observed_run() -> None:
+    session = _session()
+    lesson = session.learn("session.data.split", level="advanced")
+    before = session.explain("data.split", level="advanced")
+    assert lesson.kind == "operation"
+    assert lesson.operation.operation == "split"
+    assert lesson.specification is before.specification is OPERATION_CATALOG["split"]
+    assert {"test_size", "stratify"} <= {item.name for item in before.specification.parameters}
+    assert before.specification.leakage_risks and before.specification.result_reading
+    assert session.learn("data.split").specification is None
+    assert session.explain("data.split").specification is None
+    assert session.explain("data.split", moment="after", level="advanced").sequence is None
+
+    session.split(test_size=0.25, random_state=3)
+    observed = session.explain("session.data.split", moment="after", level="advanced")
+    assert observed.parameters["test_size"] == 0.25
+    assert observed.sequence == session.history[-1]["sequence"]
+    assert observed.specification is before.specification
+    assert json.loads(json.dumps(observed.to_dict()))["specification"]["name"] == "split"
+
+
 def test_history_v2_is_sequenced_serializable_and_backward_compatible() -> None:
     session = _session().set_roles(
         {"age": "feature", "city": "feature", "target": "target"}

@@ -144,8 +144,10 @@ def build_findings_register(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "title": item.get("title") or key,
                 "detail": item.get("detail") or item.get("title") or "",
                 "evidence": _evidence_full(item),
+                "measurements": list(item.get("evidence") or []),
                 "concept": concept_key or slug or " - ",
                 "concept_key": concept_key,
+                "concept_title": CONCEPT_NOTES[concept_key].title if concept_key else None,
                 "affected_columns": list(item.get("affected_columns") or []),
                 "caveats": caveats[:3],
                 "section": item.get("section") or key.split(".", 1)[0],
@@ -228,8 +230,7 @@ def build_recommendation_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
         operation = action.get("operation") if isinstance(action, dict) else None
         call = f"session.{operation}(...)" if operation else (item.get("api") or " - ")
         basis = item.get("based_on") or item.get("finding_key") or item.get("basis")
-        if isinstance(basis, list):
-            basis = ", ".join(str(b) for b in basis[:4])
+        basis_keys = [str(key) for key in basis[:4]] if isinstance(basis, (tuple, list)) else [str(basis)] if basis else []
         caveats = item.get("caveats") or []
         if isinstance(caveats, str):
             caveats = [caveats]
@@ -239,7 +240,8 @@ def build_recommendation_rows(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "when": str(item.get("priority") or "next").upper(),
                 "title": item.get("title") or "",
                 "call": call,
-                "basis": str(basis or " - "),
+                "basis": ", ".join(basis_keys) or " - ",
+                "basis_keys": basis_keys,
                 "rationale": item.get("rationale") or "",
                 "caveats": [str(c) for c in caveats[:3]],
             }
@@ -270,22 +272,34 @@ def build_kpi_strip(report: dict[str, Any]) -> dict[str, Any]:
         readiness_note = "no blocking findings raised"
 
     n_rows = adapt.get("n_rows")
-    analysis_rows = adapt.get("analysis_rows") or n_rows
+    analysis_rows = adapt.get("analysis_rows", n_rows)
     n_cols = adapt.get("n_columns")
+    analysis_cols = adapt.get("analysis_column_count", n_cols)
     missing_cells = adapt.get("missing_cells")
     engine = adapt.get("engine") or "pandas"
     mode = adapt.get("mode") or "eager"
-    target_note = ""
-    if adapt.get("target_column"):
-        target_note = f" · {adapt['target_column']} ({adapt.get('task') or 'task undeclared'})"
+    partition = (report.get("overview") or {}).get("analysis_partition", "all")
+    scope_label = "full dataset" if partition == "all" else f"{partition} partition"
+    counts = "Missingness and duplicate counts"
+    if (report.get("quality") or {}).get("duplicate_row_count") is None:
+        counts = "Missingness counts"
+    native_profile = (adapt.get("analysis_coverage") or {}).get("profile")
+    profile_note = f"{_fmt_n(n_cols)} {plural(n_cols or 0, 'column')}"
+    if analysis_rows != n_rows or analysis_cols != n_cols:
+        profile_note += (
+            f". Detailed charts and diagnostics use {_fmt_n(analysis_rows)} {plural(analysis_rows or 0, 'row')} "
+            f"and {_fmt_n(analysis_cols)} {plural(analysis_cols or 0, 'column')}."
+        )
     return {
         "readiness": readiness,
         "readiness_note": readiness_note,
         "scope": f"{_fmt_n(analysis_rows)} / {_fmt_n(n_rows)}",
         "scope_note": (
-            f"{(report.get('overview') or {}).get('analysis_partition', 'all')} rows analysed · "
-            f"{_fmt_n(n_cols)} columns{target_note}"
+            f"Detailed analysis uses {_fmt_n(analysis_cols)} of {_fmt_n(n_cols)} columns. "
+            f"{counts} cover the {scope_label}."
         ),
+        "profile_scope": f"{_fmt_n(n_rows)} {plural(n_rows or 0, 'row')}" if native_profile else "",
+        "profile_note": profile_note if native_profile else "",
         "completeness": _fmt_pct(adapt.get("completeness")),
         "completeness_note": f"{_fmt_n(missing_cells)} missing cells",
         "runtime": str(engine),

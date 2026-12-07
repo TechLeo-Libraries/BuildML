@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from buildml.dashboard.academy_curriculum._helpers import (
+    class_count_scope,
     code_block,
     demo_example,
     first_feature,
@@ -42,7 +43,8 @@ def lessons() -> list[LessonSpec]:
             ),
             formula=None,
             calculation=lambda ctx: (
-                f"This session examined {fmt_n(ctx.get('rows'))} rows x {fmt_n(ctx.get('colCount'))} columns "
+                f"Detailed analysis used {fmt_n(ctx.get('rows'))} rows and "
+                f"{fmt_n(ctx.get('analysisColumns', ctx.get('colCount')))} columns "
                 f"with task hint '{ctx.get('task') or 'unspecified'}'. Framing asks: what decision changes "
                 f"if we predict {target_name(ctx)} vs a different label?"
             ),
@@ -433,7 +435,7 @@ def _target_calc(ctx: dict) -> str:
             if total
         ]
         return (
-            f"Label '{target['name']}' class mix on analysed rows - "
+            f"{class_count_scope(target)} Class breakdown for “{target['name']}” · "
             + "; ".join(parts)
             + ". Confirm this matches the intended positive definition."
         )

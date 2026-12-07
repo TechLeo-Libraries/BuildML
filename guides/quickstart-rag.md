@@ -1,21 +1,18 @@
 # RAG quickstart
 
-Core hashing retrieval runs without an extra. Semantic embeddings need
-`buildml[rag]`. Documents marked `eval_only` are refused at index
-(`LeakageError`) so labeled answers never enter the corpus. This is not
-a hosted vector database and not the NLP text-column path.
-
-**Recommended install (semantic defaults):**
+Use `session.rag` to find passages in a collection of documents. The
+first example uses hashing for retrieval and an offline example provider
+to show a cited answer. It runs with the core installation.
 
 ```bash
-pip install "buildml[rag]"   # sentence-transformers + transformers
-# optional LangChain adapter:
-pip install "buildml[rag-advanced]"
+pip install buildml
 ```
 
-With `buildml[rag]` installed, defaults are **sentence-transformers embeddings**
-and **hybrid BM25+dense retrieval**. Without the extra, BuildML falls back to
-lexical hashing + dense-only retrieve (CI-safe, disclosed in results).
+Install `buildml[rag]` when you want sentence-transformer embeddings and
+hybrid search, which combines keyword and embedding matches. The optional
+LangChain adapter uses `buildml[rag-advanced]`. Keep evaluation-only answers
+in a separate collection. BuildML rejects documents marked `eval_only`
+when it builds the index.
 
 **Go deeper:** [RAG deep](rag-deep.md) ·
 Runnable example: [`examples/rag_hashing_loop.py`](../examples/rag_hashing_loop.py) ·
@@ -68,15 +65,10 @@ docs = [
 session = Session()
 session.rag.ingest_corpus(docs)
 session.rag.chunk(size=160, overlap=32, strategy="recursive")
-session.rag.embed_and_index()  # auto: ST when buildml[rag] installed
+session.rag.embed_and_index(embedder="hashing")
 
-# Default retrieve is hybrid (BM25 + dense RRF) when rag extra is present
-hybrid = session.rag.retrieve("corpus contamination indexed answers", k=3)
-dense = session.rag.retrieve("corpus contamination indexed answers", k=3, mode="dense")
-print(hybrid.mode, dense.hits[0].doc_id)
-
-# Explicit lexical fallback (no model download):
-# session.rag.embed_and_index(embedder="hashing")
+matches = session.rag.retrieve("corpus contamination indexed answers", k=3, mode="dense")
+print(matches.mode, matches.hits[0].doc_id)
 
 from buildml.rag.generate import EchoGroundedProvider
 

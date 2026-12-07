@@ -88,11 +88,13 @@ def analyze_univariate(frame: pd.DataFrame) -> dict[str, Any]:
 
     for col in numeric.columns.astype(str):
         s = numeric[col].dropna()
+        mean = _f(s.mean())
+        std = _f(s.std())
         entry: dict[str, Any] = {
             "kind": "numeric",
             "count": int(s.count()),
-            "mean": _f(s.mean()),
-            "std": _f(s.std()),
+            "mean": mean,
+            "std": std,
             "min": _f(s.min()),
             "q05": _f(s.quantile(0.05)),
             "q25": _f(s.quantile(0.25)),
@@ -105,11 +107,7 @@ def analyze_univariate(frame: pd.DataFrame) -> dict[str, Any]:
             "kurtosis": _f(s.kurtosis()),
             "zeros": int((numeric[col] == 0).sum()),
             "negatives": int((numeric[col] < 0).sum()),
-            "cv": (
-                _f(s.std() / s.mean())
-                if s.mean() not in (0, None) and pd.notna(s.mean())
-                else None
-            ),
+            "cv": std / mean if mean and std is not None else None,
             "entropy_hist": _hist_entropy(s),
             "normality_method": None,
             "normality_sample_size": 0,

@@ -6,8 +6,15 @@ pip install buildml
 # optuna_search: pip install "buildml[optuna]"
 ```
 
-Use these methods to compare estimators, tune a model, or inspect a
-fitted model's errors.
+Choose the method based on the decision you need to make.
+
+| Decision | Call | What you get |
+| --- | --- | --- |
+| Compare named estimators on validation rows | `compare_models(partition="validation")` | A ranked table and the top candidate fitted in the Session |
+| Estimate how one setup works across training folds | `cv_score()` | Scores for each fold |
+| Choose parameter values | `grid_search()`, `randomized_search()`, or `optuna_search()` | Scores for the settings tried and the best setting found |
+| Estimate how the whole tuning procedure performs | `nested_cv_score()` | Scores from outer folds held apart from the tuning folds |
+| Find groups where a fitted model makes more errors | `error_slices()` | Error metrics for the groups observed on the chosen partition |
 
 Pass `partition="validation"` to `compare_models` while choosing a model.
 The default is `test`, and the highest-ranked candidate becomes the
